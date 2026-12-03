@@ -1,59 +1,48 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { Action, Brand, Notice } from '../../ui';
-import { radius, size, space, ticket, type, useTheme } from '../../theme';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react-native';
+import { Action, IconButton, Notice } from '../../ui';
+import { size, space, type, useTheme } from '../../theme';
+import { Illustration } from './illustration';
 
-// A printed sample ticket on the sign-in counter. It contains no account data.
-function Ticket() {
-  const rule = { borderBottomWidth: 1, borderColor: ticket.line, borderStyle: 'dashed' } as const;
-  return <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-    style={{ backgroundColor: ticket.paper, width: size.ticket, padding: space.xl, gap: space.md,
-      transform: [{ rotate: '-6deg' }] }}>
-    <Text style={[type.label, type.mono, { color: ticket.muted }]}>Order ticket</Text>
-    <Text style={[type.title, type.mono, { color: ticket.ink }]}>#1042</Text>
-    <View style={rule} />
-    <Text style={[type.text, type.mono, { color: ticket.ink }]}>2 × Filter coffee</Text>
-    <Text style={[type.text, type.mono, { color: ticket.ink }]}>1 × Masala dosa</Text>
-    <View style={rule} />
-    <Text style={[type.label, type.mono, { color: ticket.muted }]}>Table 04</Text>
-  </View>;
-}
-
-export function LoginView({ busy, error, signIn }: { busy: boolean; error: string; signIn: (email: string, password: string) => void }) {
+export function LoginView({ busy, error, signIn, openPage }: {
+  busy: boolean; error: string; signIn: (email: string, password: string) => void; openPage: (route: 'forgot' | 'signup') => void;
+}) {
   const c = useTheme();
-  const wide = useWindowDimensions().width >= size.desktop;
+  const { height } = useWindowDimensions();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [visible, show] = useState(false);
   const [focus, setFocus] = useState('');
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
   const submit = () => signIn(email, password);
-  const field = (key: string) => [type.text, { minHeight: size.control, paddingHorizontal: space.md, paddingVertical: space.sm,
-    borderRadius: radius, borderWidth: 1, borderColor: focus === key ? c.focus : c.line, backgroundColor: c.paper, color: c.ink }];
-  return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: c.page }}>
-      <View style={{ width: '100%', maxWidth: size.page, flexDirection: wide ? 'row' : 'column', padding: wide ? space.section : space.xl, gap: wide ? space.wide : space.xxl, alignItems: wide ? 'center' : 'stretch' }}>
-        {wide ? <View style={{ flex: 1, minHeight: size.counter, backgroundColor: ticket.counter, padding: space.xxl, gap: space.xxl, borderRadius: radius, overflow: 'hidden' }}>
-          <Brand color={ticket.paper} /><View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}><Ticket /></View>
-        </View> : <View style={{ height: size.mobileCounter, padding: space.xl, justifyContent: 'center', backgroundColor: ticket.counter, borderRadius: radius, overflow: 'hidden' }}>
-          <View pointerEvents="none" style={{ position: 'absolute', left: '60%', top: space.xl }}><Ticket /></View>
-          <Brand color={ticket.paper} />
-        </View>}
-        <View style={{ flex: wide ? 1 : undefined, width: '100%', maxWidth: wide ? size.form : undefined, gap: space.xl }}>
-          <Text accessibilityRole="header" style={[type.title, { color: c.ink }]}>Sign in to Blade</Text>
-          <View style={{ gap: space.sm }}>
-            <Text style={[type.label, { color: c.ink }]}>Email</Text>
-            <TextInput accessibilityLabel="Email" value={email} onChangeText={setEmail} autoComplete="email" keyboardType="email-address"
-              autoCapitalize="none" autoCorrect={false} editable={!busy} returnKeyType="next" onSubmitEditing={() => passwordRef.current?.focus()}
-              onFocus={() => setFocus('email')} onBlur={() => setFocus('')} style={field('email')} />
-          </View>
-          <View style={{ gap: space.sm }}>
-            <Text style={[type.label, { color: c.ink }]}>Password</Text>
-            <TextInput accessibilityLabel="Password" ref={passwordRef} value={password} onChangeText={setPassword} autoComplete="current-password"
-              autoCapitalize="none" secureTextEntry editable={!busy} returnKeyType="go" onSubmitEditing={submit}
-              onFocus={() => setFocus('password')} onBlur={() => setFocus('')} style={field('password')} />
-          </View>
-          <Notice text={error} />
+  const field = (name: string) => ({ flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10,
+    backgroundColor: c.tile, paddingHorizontal: 14, minHeight: 54, borderRadius: 16, borderWidth: 1, borderColor: focus === name ? c.focus : c.line });
+  const input = [type.text, { flex: 1, color: c.ink, minHeight: 50 }];
+  const Visibility = visible ? EyeOff : Eye;
+  return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, backgroundColor: c.dark ? '#25333b' : '#e4f2fa' }}>
+      <View style={{ height: height * 0.45, paddingBottom: 24 }}><Illustration /></View>
+      <View style={{ flexGrow: 1, alignItems: 'center', marginTop: -26, borderTopLeftRadius: 36, borderTopRightRadius: 36, backgroundColor: c.paper }}>
+        <View style={{ width: '100%', maxWidth: size.form, padding: space.xl, gap: space.md }}>
+          <Text accessibilityRole="header" style={[type.title, { color: c.ink }]}>Welcome back</Text>
+          <Text style={[type.text, { color: c.muted, marginBottom: 6 }]}>Sign in to Blade</Text>
+          <View style={field('email')}><Mail size={20} color={c.muted} />
+            <TextInput accessibilityLabel="Email" placeholder="Email" placeholderTextColor={c.muted} style={input}
+              value={email} onChangeText={setEmail} autoComplete="email" keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
+              editable={!busy} returnKeyType="next" onSubmitEditing={() => passwordRef.current?.focus()} onFocus={() => setFocus('email')} onBlur={() => setFocus('')} /></View>
+          <View style={field('password')}><LockKeyhole size={20} color={c.muted} />
+            <TextInput ref={passwordRef} accessibilityLabel="Password" placeholder="Password" placeholderTextColor={c.muted} style={input}
+              value={password} onChangeText={setPassword} autoComplete="current-password" autoCapitalize="none" autoCorrect={false}
+              secureTextEntry={!visible} editable={!busy} returnKeyType="go" onSubmitEditing={submit} onFocus={() => setFocus('password')} onBlur={() => setFocus('')} />
+            <IconButton label={visible ? 'Hide password' : 'Show password'} onPress={() => show(!visible)}><Visibility size={18} color={c.ink} /></IconButton></View>
+          <Pressable accessibilityRole="link" onPress={() => openPage('forgot')} style={{ alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center' }}>
+            <Text style={[type.label, { color: c.muted }]}>Forgot password?</Text></Pressable>
           <Action primary label={busy ? 'Signing in…' : 'Sign in'} onPress={submit} disabled={busy} />
+          <Notice text={error} />
+          <Pressable accessibilityRole="link" onPress={() => openPage('signup')} style={{ alignItems: 'center', minHeight: 48, justifyContent: 'center' }}>
+            <Text style={{ color: c.muted }}>New to Blade? <Text style={[type.label, { color: c.ink, textDecorationLine: 'underline' }]}>Create an account</Text></Text>
+          </Pressable>
         </View>
       </View>
     </ScrollView>

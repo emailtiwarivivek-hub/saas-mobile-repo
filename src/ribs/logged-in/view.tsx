@@ -1,20 +1,21 @@
 import type { ReactNode } from 'react';
+import { ArrowLeft, LogOut } from 'lucide-react-native';
 import { ActivityIndicator, View } from 'react-native';
-import { Action, Notice } from '../../ui';
+import { Action, Brand, IconButton, Notice } from '../../ui';
 import { size, space, useTheme } from '../../theme';
 
 export function LoggedInView({ children, busy, error, back, logout, retry }: {
   children?: ReactNode; busy: boolean; error: string; back?: () => void; logout?: () => void; retry?: () => void;
 }) {
   const c = useTheme();
-  return <View style={{ width: '100%', maxWidth: size.page, alignSelf: 'center', flex: 1 }}>
-    {logout && <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm }}>
-      {back && <Action label="Back" onPress={back} disabled={busy} />}
-      <View style={{ flex: 1 }} /><Action label="Sign out" onPress={logout} disabled={busy} />
+  return <View style={{ width: '100%', maxWidth: size.page, alignSelf: 'center', flex: 1, backgroundColor: logout ? '#090909' : c.page }}>
+    {logout && <View style={{ flexDirection: 'row', alignItems: 'center', padding: space.lg, gap: space.md }}>
+      {back && <IconButton dark disabled={busy} label="Back to business" onPress={back}><ArrowLeft color="#fff" /></IconButton>}<Brand />
+      <View style={{ flex: 1 }} /><IconButton dark disabled={busy} label="Sign out" onPress={logout}><LogOut color="#fff" /></IconButton>
     </View>}
     {busy && <ActivityIndicator accessibilityLabel="Loading" color={c.muted} />}
-    {!!error && <View style={{ padding: space.lg }}><Notice text={error} /></View>}
-    {retry && <Action label="Try again" onPress={retry} />}
+    {!!error && <View style={{ padding: space.lg, backgroundColor: c.paper }}><Notice text={error} /></View>}
+    {retry && <Action primary label="Try again" onPress={retry} />}
     {children}
   </View>;
 }

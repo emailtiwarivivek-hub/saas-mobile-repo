@@ -1,8 +1,11 @@
+import { Appearance, Platform } from 'react-native';
 import { useState } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { buildRoot } from './src/ribs/root/builder';
 import { RootRouter } from './src/ribs/root/router';
+
+if (Platform.OS === 'android') Appearance.setColorScheme('auto');
 
 export default function App() {
   const [root] = useState(buildRoot);

@@ -25,9 +25,9 @@ Run lint and typecheck before declaring any task done.
 
 ## Navigation & Routing
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+- RIBs drive navigation. Root routes to LoggedOut or LoggedIn. LoggedIn routes to BusinessPicker or Home. Home routes to its tabs or OrderDetail.
+- Web is only a test target. The routers handle Android back with `BackHandler`.
+- Do not add Expo Router or another navigation library unless the owner decides to adopt it.
 
 ## Building with EAS
 

@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { useSyncExternalStore } from 'react';
 
 export class Store<S> {
@@ -16,4 +17,12 @@ export class Store<S> {
 
 export function useStore<S>(store: Store<S>) {
   return useSyncExternalStore(store.subscribe, store.snapshot, store.snapshot);
+}
+
+function subscribeActive(listener: () => void) {
+  const subscription = AppState.addEventListener('change', listener);
+  return () => subscription?.remove();
+}
+export function useAppActive() {
+  return useSyncExternalStore(subscribeActive, () => AppState.currentState === 'active', () => false);
 }

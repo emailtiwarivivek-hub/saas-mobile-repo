@@ -8,7 +8,7 @@ export function buildLoggedIn(deps: Dependencies) {
   const interactor = new LoggedInInteractor(deps);
   return {
     interactor,
-    home: (me: Me) => buildHome(me.tenant, interactor.openPicker),
+    home: (me: Me) => buildHome(deps, me, interactor.openPicker, interactor.logout),
     picker: (me: Me) => buildBusinessPicker(me.orgs, interactor.switchBusiness),
   };
 }
