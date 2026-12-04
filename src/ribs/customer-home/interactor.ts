@@ -57,13 +57,24 @@ export class CustomerHomeInteractor {
   date = (value: string) =>
     (value.length === 10 ? this.calendarDateFormat : this.dateFormat).format(new Date(value));
   timestamp = (value: string) => this.timestampFormat.format(new Date(value));
-  clock = () => {
-    const parts = this.clockFormat.formatToParts(new Date());
+  clock = (at = Date.now()) => {
+    const parts = this.clockFormat.formatToParts(at);
     const get = (key: string) => parts.find((p) => p.type === key)!.value;
     return {
       day: [get('year'), get('month'), get('day')].join('-'),
       time: get('hour') + ':' + get('minute'),
     };
   };
+  nextMidnight(day: string) {
+    // Find the first minute of the next local day, including across DST changes.
+    let low = Math.floor(Date.now() / 60000);
+    let high = low + 48 * 60;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (this.clock(mid * 60000).day === day) low = mid + 1;
+      else high = mid;
+    }
+    return low * 60000;
+  }
 }
 export type Portal = CustomerHomeInteractor;

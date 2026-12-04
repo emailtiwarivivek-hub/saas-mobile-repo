@@ -16,7 +16,7 @@ type Cart = { lines: Line[]; note: string; coupon: string; fields: Record<string
 const empty = (): Cart => ({ lines: [], note: '', coupon: '', fields: {}, agree: false });
 export class MenuInteractor extends Store<{ cart: Cart; outlet: string; busy: boolean; error: string }> {
   private carts = new Map<string, Cart>();
-  private attempts = new Map<string, { body: string; id: string }>();
+  private attempts = new Map<string, string>();
   constructor(private rib: Portal) {
     super({ cart: empty(), outlet: '', busy: false, error: '' });
   }
@@ -33,8 +33,9 @@ export class MenuInteractor extends Store<{ cart: Cart; outlet: string; busy: bo
   place = async (outlet: Outlet): Promise<PlaceOrderResponse | undefined> => {
     const { cart, busy } = this.state;
     if (busy) return;
+    const items = new Map(outlet.items.map((item) => [item.id, item]));
     const invalid = cart.lines.some((line) => {
-      const item = outlet.items.find((i) => i.id === line.item.id);
+      const item = items.get(line.item.id);
       return (
         !item?.available ||
         line.ids.some((id) => !item.groups.some((g) => g.options.some((o) => o.id === id))) ||
@@ -46,6 +47,17 @@ export class MenuInteractor extends Store<{ cart: Cart; outlet: string; busy: bo
     });
     if (!outlet.open || invalid) {
       this.update({ error: 'An item or outlet is unavailable. Review your cart.' });
+      return;
+    }
+    const lines = cart.lines.map((line) => ({ ...line, item: items.get(line.item.id)! }));
+    const repriced = lines.some(({ item, ids }, index) => {
+      const previous = cart.lines[index].item;
+      if (previous.price !== item.price) return true;
+      const prices = new Map(previous.groups.flatMap((g) => g.options.map((o) => [o.id, o.price_delta] as const)));
+      return item.groups.some((g) => g.options.some((o) => ids.includes(o.id) && prices.get(o.id) !== o.price_delta));
+    });
+    if (repriced) {
+      this.update({ cart: { ...cart, lines }, error: 'Prices changed since you added these items' });
       return;
     }
     const required = outlet.fields.find((f) => f.is_required && !cart.fields[f.key]?.trim());
@@ -63,33 +75,36 @@ export class MenuInteractor extends Store<{ cart: Cart; outlet: string; busy: bo
     }
     const body: Omit<PlaceOrderRequest, 'request_id'> = {
       outlet_id: outlet.outlet_id,
-      items: cart.lines.map((l) => ({ item_id: l.item.id, qty: l.qty, option_ids: l.ids })),
+      items: cart.lines
+        .map((l) => ({ item_id: l.item.id, qty: l.qty, option_ids: [...l.ids].sort() }))
+        .sort((a, b) => {
+          const left = JSON.stringify(a);
+          const right = JSON.stringify(b);
+          return left < right ? -1 : left > right ? 1 : 0;
+        }),
       note: cart.note.trim() || undefined,
       coupon_code: cart.coupon.trim() || undefined,
-      fields: cart.fields,
+      fields: Object.fromEntries(Object.keys(cart.fields).sort().map((key) => [key, cart.fields[key]])),
       agree_terms: cart.agree || undefined,
     };
     const json = JSON.stringify(body);
-    let attempt = this.attempts.get(outlet.outlet_id);
-    if (!attempt || attempt.body !== json) {
-      attempt = {
-        body: json,
-        id:
-          Date.now().toString(36) +
-          '-' +
-          Math.random().toString(36).slice(2) +
-          '-' +
-          Math.random().toString(36).slice(2),
-      };
-      this.attempts.set(outlet.outlet_id, attempt);
+    let requestId = this.attempts.get(json);
+    if (!requestId) {
+      requestId =
+        Date.now().toString(36) +
+        '-' +
+        Math.random().toString(36).slice(2) +
+        '-' +
+        Math.random().toString(36).slice(2);
+      this.attempts.set(json, requestId);
     }
     this.update({ busy: true, error: '' });
     try {
       const receipt = await this.rib.deps.api.request<PlaceOrderResponse>(this.rib.base + '/orders', 'POST', {
         ...body,
-        request_id: attempt.id,
+        request_id: requestId,
       });
-      this.attempts.delete(outlet.outlet_id);
+      this.attempts.delete(json);
       this.update({ cart: empty() });
       return receipt;
     } catch (e) {

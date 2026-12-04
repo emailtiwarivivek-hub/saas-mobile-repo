@@ -46,8 +46,9 @@ export function CustomerHomeRouter({
   const c = useTheme();
   const { config, profile } = rib;
   const food = config.tabs.includes('Order');
+  const day = rib.clock().day;
   const home = useQuery({
-    queryKey: ['portal', profile.person_id, 'home'],
+    queryKey: ['portal', profile.person_id, 'home', ...(food ? [day] : [])],
     queryFn: rib.home,
     enabled: active,
     refetchInterval: (query) => {
@@ -63,19 +64,19 @@ export function CustomerHomeRouter({
   });
   const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60000));
   useEffect(() => {
-    if (!active || !['school', 'hospital', 'gym'].includes(config.layout)) return;
-    const timer = setTimeout(() => setMinute(Math.floor(Date.now() / 60000)), 60000 - (Date.now() % 60000));
+    if (!active || (!food && !['school', 'hospital', 'gym'].includes(config.layout))) return;
+    const delay = food ? rib.nextMidnight(day) - Date.now() : 60000 - (Date.now() % 60000);
+    const timer = setTimeout(() => setMinute(Math.floor(Date.now() / 60000)), delay);
     return () => clearTimeout(timer);
-  }, [minute, config.layout, active]);
-  const day = rib.clock().day;
+  }, [minute, config.layout, active, food, rib, day]);
   const previousDay = useRef(day);
   const refetchHome = home.refetch;
   useEffect(() => {
-    if (active && previousDay.current !== day) {
+    if (active && !food && previousDay.current !== day) {
       previousDay.current = day;
       void refetchHome();
     }
-  }, [active, day, refetchHome]);
+  }, [active, food, day, refetchHome]);
   const orders = ordersOf(home.data);
   const previous = useRef(new Map<number, string>());
   const shipmentStatuses = useRef(new Map<string, string>());
