@@ -15,7 +15,7 @@ export class CustomerCodeInteractor extends Store<{ code: string; busy: boolean;
     try {
       const { token } = await this.deps.api.request<{ token: string }>('/api/portal/verify', 'POST', { email: this.email, code });
       if (!token) throw new Error('Missing token');
-      if (this.attached) await this.deps.session.save(token, null, 'customer');
+      if (this.attached) await this.deps.session.save(token);
     } catch (e) { this.update({ error: message(e), code: '' }); }
     finally { this.update({ busy: false }); }
   };

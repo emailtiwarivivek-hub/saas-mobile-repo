@@ -6,5 +6,5 @@ import { CustomerLoggedInInteractor } from './interactor';
 export function buildCustomerLoggedIn(deps: Dependencies) {
   const flow = new CustomerLoggedInInteractor(deps);
   return { flow, picker: (me: PortalMe) => buildProfilePicker(me.profiles, flow.choose),
-    home: (profile: PortalProfile, me: PortalMe) => buildCustomerHome(profile, me.email, me.profiles.length > 1 ? flow.switchProfile : undefined, flow.logout) };
+    home: (profile: PortalProfile, me: PortalMe) => buildCustomerHome(deps, profile, me.email, me.profiles.length > 1 ? flow.switchProfile : undefined, flow.logout) };
 }

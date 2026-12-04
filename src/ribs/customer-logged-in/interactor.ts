@@ -10,7 +10,7 @@ export class CustomerLoggedInInteractor extends Store<{ me: PortalMe | null; sel
     this.update({ busy: true, error: '' });
     try {
       const me = await this.deps.api.request<PortalMe>('/api/portal/me');
-      const selected = me.profiles.length === 1 ? me.profiles[0].person_id : null;
+      const selected = me.profiles.length === 1 ? me.profiles[0].person_id : me.profiles.some(p => p.person_id === this.state.selected) ? this.state.selected : null;
       this.update({ me, selected, picking: me.profiles.length > 1 });
     } catch (e) { this.update({ error: message(e) }); }
     finally { this.update({ busy: false }); }

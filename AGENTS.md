@@ -25,7 +25,8 @@ Run lint and typecheck before declaring any task done.
 
 ## Navigation & Routing
 
-- RIBs drive navigation. Root routes to LoggedOut, StaffLoggedIn or CustomerLoggedIn. StaffLoggedIn routes to BusinessPicker or Home. CustomerLoggedIn routes to ProfilePicker or CustomerHome. Home routes to its tabs or OrderDetail.
+- This mobile app is for customers. Staff and owner features belong in the Blade web app.
+- Root attaches LoggedOut (Welcome → SignIn → CustomerCode) or CustomerLoggedIn (ProfilePicker or CustomerHome). CustomerHome attaches Home, the tabs configured for the profile in src/verticals.ts, and Profile. Order and Orders present their own sheets.
 - Web is only a test target. The routers handle Android back with `BackHandler`.
 - Do not add Expo Router or another navigation library unless the owner decides to adopt it.
 
@@ -42,7 +43,7 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## UI checklist
 
-1. Give each screen one focal point. Lead Home with its banner. Keep pull-to-refresh on Home, Orders and Check-ins. Order cards lead with number and amount and have a compact secondary status action. OrderDetail has the large primary action.
+1. Give each screen one focal point. Lead Home with the open order or the business-specific summary. Keep pull-to-refresh on customer lists. Order cards show the number, amount and live progress.
 2. Use a 4/8 spacing scale, usually 8, 16, 24 and 32. Keep labels close to inputs and separate groups. Use three columns for five or six tools and four for four or eight. Keep long labels readable.
 3. Use one font and a small type scale. Distinguish headings with weight, tighter tracking and stronger contrast. Use muted grey for supporting text.
 4. Use neutral surfaces and reserve vertical accents for banners, amounts, focus and selection. Check light and dark modes.

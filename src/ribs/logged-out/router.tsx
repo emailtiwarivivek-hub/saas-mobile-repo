@@ -8,8 +8,8 @@ import type { buildLoggedOut } from './builder';
 
 export function LoggedOutRouter({ build }: { build: () => ReturnType<typeof buildLoggedOut> }) {
   const [rib] = useState(build);
-  const { screen, email, customer } = useStore(rib.flow);
+  const { screen, email } = useStore(rib.flow);
   if (screen === 'welcome') return <WelcomeRouter build={rib.welcome}/>;
   return <SheetNavigation enabled>{screen === 'code' ? <CustomerCodeRouter build={() => rib.code(email)} back={rib.flow.back}/> :
-    <SignInRouter build={rib.signIn} back={rib.flow.back} email={email} customer={customer}/>}</SheetNavigation>;
+    <SignInRouter build={rib.signIn} back={rib.flow.back} email={email}/>}</SheetNavigation>;
 }

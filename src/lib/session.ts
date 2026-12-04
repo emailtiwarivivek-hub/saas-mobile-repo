@@ -2,9 +2,8 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { Store } from '../ribs/core';
 
-export type SessionKind = 'staff' | 'customer';
-type Session = { generation: number; kind: SessionKind | null; token: string | null; business: string | null };
-const empty: Session = { generation: 0, kind: null, token: null, business: null };
+type Session = { generation: number; token: string | null };
+const empty: Session = { generation: 0, token: null };
 const key = 'blade.session';
 
 export class SessionStore extends Store<Session> {
@@ -15,21 +14,15 @@ export class SessionStore extends Store<Session> {
     if (!raw) return;
     let saved;
     try { saved = JSON.parse(raw); } catch { /* Discard an unreadable session. */ }
-    if (typeof saved?.token === 'string' && saved.token) {
-      if (saved.kind !== undefined && saved.kind !== 'customer' && saved.kind !== 'staff') return this.clear();
-      const business = typeof saved.business === 'string' ? saved.business : null;
-      if (saved.kind === undefined) await this.save(saved.token, business, 'staff');
-      else this.update({ token: saved.token, business, kind: saved.kind });
-    } else {
-      await this.clear();
-    }
+    if (saved?.kind === 'customer' && typeof saved.token === 'string' && saved.token) this.update({token: saved.token});
+    else await this.clear();
   }
 
-  async save(token: string, business: string | null = null, kind: SessionKind = 'staff') {
-    const value = JSON.stringify({ kind, token, business });
+  async save(token: string) {
+    const value = JSON.stringify({ kind: 'customer', token });
     if (Platform.OS === 'web') localStorage.setItem(key, value);
     else await SecureStore.setItemAsync(key, value);
-    this.update({ kind, token, business });
+    this.update({ token });
   }
 
   async clear() {

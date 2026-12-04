@@ -1,6 +1,69 @@
-import type { PortalProfile } from '../../lib/portal';
+import type { Dependencies } from '../root/builder';
+import type { Home, Menu, OrderSummary, PortalProfile } from '../../lib/portal';
 import { verticalConfig } from '../../verticals';
-export class CustomerHomeInteractor {
-  constructor(readonly profile: PortalProfile, readonly email: string, readonly picker: (() => void) | undefined, readonly logout: () => void) {}
-  get config() { return verticalConfig(this.profile.vertical); }
+
+export const openOrder = (order: OrderSummary) => ['placed', 'preparing', 'ready'].includes(order.status);
+export function shipmentLabel(status: string) {
+  const words = status.replace(/_/g, ' ').trim().toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
+export function ordersOf(home?: Home) {
+  const orders = new Map<number, OrderSummary>();
+  for (const order of [...(home?.orders ?? []), ...(home?.room_orders ?? [])])
+    orders.set(order.number, order);
+  return [...orders.values()].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+}
+export class CustomerHomeInteractor {
+  readonly config;
+  private readonly currencyFormat;
+  private readonly dateFormat;
+  private readonly timestampFormat;
+  private readonly clockFormat;
+  private readonly calendarDateFormat = new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  });
+  constructor(
+    readonly deps: Dependencies,
+    readonly profile: PortalProfile,
+    readonly email: string,
+    readonly picker: (() => void) | undefined,
+    readonly logout: () => void,
+  ) {
+    this.config = verticalConfig(profile.vertical, profile.kind);
+    this.currencyFormat = new Intl.NumberFormat(undefined, { style: 'currency', currency: profile.currency });
+    this.dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: profile.timezone });
+    this.timestampFormat = new Intl.DateTimeFormat(undefined, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: profile.timezone,
+    });
+    this.clockFormat = new Intl.DateTimeFormat('en-GB', {
+      timeZone: profile.timezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+  }
+  get base() {
+    return '/api/portal/people/' + encodeURIComponent(this.profile.person_id);
+  }
+  home = () => this.deps.api.request<Home>(this.base + '/home');
+  menu = () => this.deps.api.request<Menu>(this.base + '/menu');
+  money = (amount: number) => this.currencyFormat.format(amount);
+  date = (value: string) =>
+    (value.length === 10 ? this.calendarDateFormat : this.dateFormat).format(new Date(value));
+  timestamp = (value: string) => this.timestampFormat.format(new Date(value));
+  clock = () => {
+    const parts = this.clockFormat.formatToParts(new Date());
+    const get = (key: string) => parts.find((p) => p.type === key)!.value;
+    return {
+      day: [get('year'), get('month'), get('day')].join('-'),
+      time: get('hour') + ':' + get('minute'),
+    };
+  };
+}
+export type Portal = CustomerHomeInteractor;

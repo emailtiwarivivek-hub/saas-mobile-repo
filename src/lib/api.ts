@@ -13,24 +13,22 @@ export function message(error: unknown) {
 export class ApiClient {
   constructor(private session: SessionStore) {}
 
-  async request<T>(path: string, method: 'GET' | 'POST' | 'PATCH' = 'GET', body?: unknown): Promise<T> {
-    const login = path === '/api/auth/login';
+  async request<T>(path: string, method: 'GET' | 'POST' | 'DELETE' = 'GET', body?: unknown): Promise<T> {
     const session = this.session.snapshot();
     const token = session.token;
     const headers: Record<string, string> = { Accept: 'application/json' };
-    if (login) headers['X-Client'] = 'mobile';
-    else if (token) headers.Authorization = 'Bearer ' + token;
-    if (method !== 'GET') headers['Content-Type'] = 'application/json';
+    if (token) headers.Authorization = 'Bearer ' + token;
+    if (method === 'POST') headers['Content-Type'] = 'application/json';
     let response;
     try {
       response = await fetch(origin + path, {
         method, headers, credentials: 'omit',
-        body: method === 'GET' ? undefined : JSON.stringify(body ?? {}),
+        body: method === 'POST' ? JSON.stringify(body ?? {}) : undefined,
       });
     } catch {
       throw new ApiError(0, 'Can’t reach Blade. Check your connection and try again.');
     }
-    if (response.status === 401 && session.generation === this.session.snapshot().generation && token === this.session.snapshot().token) {
+    if (response.status === 401 && token && session.generation === this.session.snapshot().generation && token === this.session.snapshot().token) {
       await this.session.clear();
     }
     if (!response.ok) {

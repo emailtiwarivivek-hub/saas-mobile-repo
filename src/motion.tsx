@@ -69,10 +69,10 @@ export function Sheet({ children, dismiss }: { children: ReactNode; dismiss?: ()
   });
   return <Animated.View style={{ flex: 1, backgroundColor: c.paper, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden', transform: [{ translateY: y }] }}>
     <View {...pan.panHandlers} style={{ alignItems: 'center' }}>
-      <Pressable disabled={!dismiss} accessible={!!dismiss} accessibilityRole="button" accessibilityLabel="Dismiss sheet" onPress={close}
-        style={{ height: dismiss ? 44 : 24, width: '100%', alignItems: 'center', justifyContent: 'center' }}>
-        {dismiss && <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: c.line }} />}
-      </Pressable>
+      {dismiss ? <Pressable accessibilityRole="button" accessibilityLabel="Dismiss sheet" onPress={close}
+        style={{ height: 44, width: '100%', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: c.line }} />
+      </Pressable> : <View style={{ height: 24 }} />}
     </View>{children}
   </Animated.View>;
 }

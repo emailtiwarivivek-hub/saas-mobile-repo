@@ -21,12 +21,12 @@ export function Illustration({ compact = false }: { compact?: boolean }) {
       <G transform="rotate(7 209 106)" stroke="#f3f3ee">
         <Rect x="166" y="30" width="77" height="132" rx="12" fill="#373a3b"/><Rect x="172" y="36" width="65" height="120" rx="8" fill="#17191a"/>
         <Path d="M191 40h26" stroke="#929699"/><Path d="M183 61h43v58l-6-4-5 4-6-4-5 4-6-4-5 4-5-4-5 4z" fill="#eeeee7"/>
-        <Path d="M191 74h25m-25 9h18m-18 11h24" stroke="#575b5b"/><Circle cx="204" cy="138" r="7" fill="#94d7c5" stroke="none"/>
+        <Path d="M191 74h25m-25 9h18m-18 11h24" stroke="#575b5b"/><Circle cx="204" cy="138" r="7" fill="#c4c6c4" stroke="none"/>
       </G>
-      <G stroke="#deded9" fill="#444749"><Path d="M35 115h47l-6 43H42z"/><Path d="M31 115l3-8h49l4 8z" fill="#eeeeea"/><Path d="M39 128h41l-2 15H41z" fill="#96bea4"/></G>
-      <G transform="rotate(-15 114 148)" fill="#343536" stroke="#e6e5e0"><Path d="M92 143h47v8H92z"/><Rect x="88" y="135" width="10" height="25" rx="3"/><Rect x="133" y="135" width="10" height="25" rx="3"/><Path d="M102 147h27" stroke="#efb591"/></G>
-      <G stroke="#e0e2e2" fill="#36383d"><Path d="M268 84q0-18 15-18t14 18"/><Rect x="253" y="78" width="60" height="77" rx="17"/><Rect x="261" y="112" width="44" height="30" rx="7" fill="#798aa5"/><Path d="M267 121h30m-2 0v6"/></G>
-      <G stroke="#e2ded9"><Path d="m302 124 31-12 35 11-30 14z" fill="#bcbcc2"/><Path d="m302 124 36 13v28l-36-14z" fill="#56575c"/><Path d="m338 137 30-14v28l-30 14z" fill="#35363a"/><Path d="m317 119 36 11v10" fill="none" stroke="#cabce7" strokeWidth="5"/></G>
+      <G stroke="#deded9" fill="#444749"><Path d="M35 115h47l-6 43H42z"/><Path d="M31 115l3-8h49l4 8z" fill="#eeeeea"/><Path d="M39 128h41l-2 15H41z" fill="#989d99"/></G>
+      <G transform="rotate(-15 114 148)" fill="#343536" stroke="#e6e5e0"><Path d="M92 143h47v8H92z"/><Rect x="88" y="135" width="10" height="25" rx="3"/><Rect x="133" y="135" width="10" height="25" rx="3"/><Path d="M102 147h27" stroke="#c6c6c4"/></G>
+      <G stroke="#e0e2e2" fill="#36383d"><Path d="M268 84q0-18 15-18t14 18"/><Rect x="253" y="78" width="60" height="77" rx="17"/><Rect x="261" y="112" width="44" height="30" rx="7" fill="#898b8e"/><Path d="M267 121h30m-2 0v6"/></G>
+      <G stroke="#e2ded9"><Path d="m302 124 31-12 35 11-30 14z" fill="#bcbcc2"/><Path d="m302 124 36 13v28l-36-14z" fill="#56575c"/><Path d="m338 137 30-14v28l-30 14z" fill="#35363a"/><Path d="m317 119 36 11v10" fill="none" stroke="#bababe" strokeWidth="5"/></G>
     </G>
   </Svg>;
 }

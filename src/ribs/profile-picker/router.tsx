@@ -1,7 +1,7 @@
-import { useState } from 'react';
+
 import type { buildProfilePicker } from './builder';
 import { ProfilePickerView } from './view';
-export function ProfilePickerRouter({ build, ...props }: { build: () => ReturnType<typeof buildProfilePicker>; busy: boolean; selected: string | null }) {
-  const [rib] = useState(build);
+export function ProfilePickerRouter({ build, ...props }: { build: () => ReturnType<typeof buildProfilePicker>; refresh: () => void; busy: boolean; selected: string | null }) {
+  const rib = build();
   return <ProfilePickerView {...props} choices={rib.choices()} choose={rib.choose}/>;
 }

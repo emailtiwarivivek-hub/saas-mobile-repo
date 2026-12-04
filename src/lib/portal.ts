@@ -1,5 +1,198 @@
 export type PortalProfile = {
-  person_id: string; tenant_id: string; business: string; vertical: string; currency: string;
-  timezone: string; kind: string; name: string; relation: 'self' | 'guardian';
+  person_id: string;
+  tenant_id: string;
+  business: string;
+  vertical: string;
+  currency: string;
+  timezone: string;
+  kind: string;
+  name: string;
+  relation: 'self' | 'guardian';
 };
 export type PortalMe = { email: string; profiles: PortalProfile[] };
+export type ID = string;
+export type DateOnly = string;
+export type Timestamp = string;
+export type LocalTime = string;
+
+type ShipmentEvent = { status: string; at: Timestamp };
+
+export type OrderSummary = {
+  number: number;
+  status: 'placed' | 'preparing' | 'ready' | 'delivered' | 'cancelled';
+  total: number;
+  created_at: Timestamp;
+  items: {
+    name: string;
+    qty: number;
+    line_total: number;
+    free_qty: number;
+    options: string | null; // Selected option names, comma-separated
+  }[];
+};
+
+export type Due = { number: number; title: string; amount: number; due_on: DateOnly };
+export type StayCharge = { stay_id: ID; number: number; created_at: Timestamp; amount: number };
+
+export type GymClass = {
+  class_id: ID;
+  on_date: DateOnly;
+  name: string;
+  starts_at: LocalTime;
+  minutes: number;
+  capacity: number;
+  trainer: string | null;
+  site: string | null;
+};
+
+export type Lesson = {
+  weekday: number; // Monday = 1, Sunday = 7
+  starts_at: LocalTime;
+  ends_at: LocalTime;
+  subject: string;
+  teacher: string | null;
+  room: string | null;
+};
+
+export type Home = {
+  // Food
+  wallet_balance?: number;
+  points_balance?: number;
+  plan_starts_on?: DateOnly;
+  plan_ends_on?: DateOnly;
+  plan_meals?: { number: string; created_at: Timestamp; period: string; outlet: string }[];
+  orders?: OrderSummary[]; // Latest 10
+
+  // Gym member
+  membership?: {
+    plan_name: string;
+    starts_on: DateOnly;
+    ends_on: DateOnly;
+    status: 'upcoming' | 'active' | 'frozen' | 'ended';
+  };
+  dues?: Due[]; // amount is the unpaid balance
+  checkins?: { id: ID; at: Timestamp; site: string | null }[]; // Latest 20
+  class_bookings?: (GymClass & { id: ID })[]; // id is the cancellation ID
+  classes?: GymClass[]; // Bookable occurrences in the next 7 days
+
+  // School student, including guardian access
+  class_name?: string;
+  timetable_today?: Lesson[];
+  timetable_week?: Lesson[];
+  attendance?: {
+    days: { on_date: DateOnly; status: 'present' | 'absent' | 'late' | 'leave' }[];
+    pct: number;
+  };
+  fees_due?: Due[];
+  fee_schedules?: { title: string; amount: number; next_due_on: DateOnly; every_months: number }[];
+  exam_marks?: {
+    exam: string;
+    subject: string;
+    marks: number | null;
+    absent: boolean;
+    max_marks: number;
+    pass_marks: number;
+  }[];
+
+  // Hotel guest or resident
+  stays?: {
+    id: ID;
+    room: string;
+    check_in: Timestamp;
+    check_out: Timestamp | null;
+    status: 'current' | 'upcoming';
+    bill: number;
+  }[];
+  room_orders?: OrderSummary[]; // Latest 10 room orders
+  stay_charges?: StayCharge[]; // Also returned for hospital patients
+
+  // Hospital patient
+  admission?: { id: ID; started_at: Timestamp; bed: string; ward: string | null; bill: number };
+  prescriptions?: {
+    medicine: string;
+    notes: string | null;
+    dose: string;
+    route: string;
+    times: string[]; // HH:MM
+    food: string;
+    starts_on: DateOnly;
+    ends_on: DateOnly | null;
+  }[];
+  bills?: { number: number; title: string; amount: number; due: number; due_on: DateOnly }[];
+
+  // Logistics customer
+  shipments?: {
+    number: number;
+    status: string;
+    track_token: string;
+    latest_event: ShipmentEvent | null;
+    events?: ShipmentEvent[];
+  }[]; // Latest 20
+};
+
+export type Menu = {
+  outlets: {
+    outlet_id: ID;
+    org: string;
+    vertical: string;
+    currency: string;
+    timezone: string;
+    site: string;
+    outlet: string;
+    location: string | null;
+    location_kind: string | null;
+    payment_mode: 'account' | 'cash';
+    channel: 'app';
+    open: boolean;
+    banners: { title: string; body: string | null; coupon_code: string | null }[];
+    items: {
+      id: ID;
+      name: string;
+      category: string;
+      price: number;
+      tax_pct: number;
+      available: boolean;
+      tags: string[];
+      meal_period_ids: ID[];
+      popular: boolean;
+      rating: number | null;
+      reviews: number;
+      groups: {
+        id: ID;
+        name: string;
+        required: boolean;
+        multiple: boolean;
+        options: { id: ID; name: string; price_delta: number }[];
+      }[];
+    }[];
+    pages: { id: ID; title: string; body: string; is_terms: boolean }[];
+    periods: {
+      id: ID;
+      name: string;
+      starts_at: LocalTime;
+      ends_at: LocalTime;
+      days: string[];
+      is_active: boolean;
+    }[];
+    fields: {
+      key: string;
+      label: string;
+      type: 'text' | 'number' | 'email' | 'select' | 'textarea';
+      options: string[];
+      is_required: boolean;
+      sort_order: number;
+    }[];
+  }[];
+};
+
+export type PlaceOrderRequest = {
+  outlet_id: ID;
+  request_id: string;
+  items: { item_id: ID; qty: number; option_ids?: ID[] }[];
+  note?: string;
+  coupon_code?: string;
+  fields?: Record<string, string>; // Menu field key → answer
+  agree_terms?: boolean;
+};
+
+export type PlaceOrderResponse = { number: number; total: number; token: string };
