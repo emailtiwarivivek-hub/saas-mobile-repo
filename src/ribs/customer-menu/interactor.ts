@@ -1,7 +1,6 @@
 import type { Menu, PlaceOrderRequest, PlaceOrderResponse } from '../../lib/portal';
 import { Store } from '../core';
-import type { Portal } from '../customer-home/interactor';
-import { message } from '../../lib/api';
+import { message, type ApiClient } from '../../lib/api';
 
 export type Outlet = Menu['outlets'][number];
 export type Item = Outlet['items'][number];
@@ -14,12 +13,16 @@ export const unit = (line: Line) =>
     .reduce((s, o) => s + o.price_delta, 0);
 type Cart = { lines: Line[]; note: string; coupon: string; fields: Record<string, string>; agree: boolean };
 const empty = (): Cart => ({ lines: [], note: '', coupon: '', fields: {}, agree: false });
-export class MenuInteractor extends Store<{ cart: Cart; outlet: string; busy: boolean; error: string }> {
+export class MenuInteractor extends Store<{
+  cart: Cart; outlet: string; busy: boolean; error: string;
+  tokens: Record<number, string>; pending: PlaceOrderResponse | null;
+}> {
   private carts = new Map<string, Cart>();
-  private attempts = new Map<string, string>();
-  constructor(private rib: Portal) {
-    super({ cart: empty(), outlet: '', busy: false, error: '' });
+  private attempts = new Map<string, Map<string, string>>();
+  constructor(private api: ApiClient, private base: string) {
+    super({ cart: empty(), outlet: '', busy: false, error: '', tokens: {}, pending: null });
   }
+  clearPending = () => this.update({ pending: null });
   outlet = (id: string) => {
     if (this.state.busy || this.state.outlet === id) return;
     this.carts.set(this.state.outlet, this.state.cart);
@@ -88,7 +91,8 @@ export class MenuInteractor extends Store<{ cart: Cart; outlet: string; busy: bo
       agree_terms: cart.agree || undefined,
     };
     const json = JSON.stringify(body);
-    let requestId = this.attempts.get(json);
+    const attempts = this.attempts.get(outlet.outlet_id) ?? new Map<string, string>();
+    let requestId = attempts.get(json);
     if (!requestId) {
       requestId =
         Date.now().toString(36) +
@@ -96,16 +100,17 @@ export class MenuInteractor extends Store<{ cart: Cart; outlet: string; busy: bo
         Math.random().toString(36).slice(2) +
         '-' +
         Math.random().toString(36).slice(2);
-      this.attempts.set(json, requestId);
+      attempts.set(json, requestId);
+      this.attempts.set(outlet.outlet_id, attempts);
     }
     this.update({ busy: true, error: '' });
     try {
-      const receipt = await this.rib.deps.api.request<PlaceOrderResponse>(this.rib.base + '/orders', 'POST', {
+      const receipt = await this.api.request<PlaceOrderResponse>(this.base + '/orders', 'POST', {
         ...body,
         request_id: requestId,
       });
-      this.attempts.delete(json);
-      this.update({ cart: empty() });
+      this.attempts.delete(outlet.outlet_id);
+      this.update({ cart: empty(), pending: receipt, tokens: { ...this.state.tokens, [receipt.number]: receipt.token } });
       return receipt;
     } catch (e) {
       this.update({ error: message(e) });

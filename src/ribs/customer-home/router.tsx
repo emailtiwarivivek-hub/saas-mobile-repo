@@ -7,12 +7,11 @@ import { BusinessStyle, type, useTheme } from '../../theme';
 import { TabContent } from '../../motion';
 import { message } from '../../lib/api';
 import { openWebPage } from '../../lib/web';
-import type { PlaceOrderResponse } from '../../lib/portal';
 import type { Tab } from '../../verticals';
 import { useAppActive, useStore } from '../core';
 import { CustomerProfileRouter } from '../customer-profile/router';
 import { CustomerMenuRouter } from '../customer-menu/router';
-import { MenuInteractor } from '../customer-menu/interactor';
+import type { MenuInteractor } from '../customer-menu/interactor';
 import { CustomerOrdersRouter } from '../customer-orders/router';
 import { CustomerClassesRouter } from '../customer-classes/router';
 import type { buildCustomerHome } from './builder';
@@ -31,15 +30,12 @@ export function CustomerHomeRouter({
   build,
   busy,
 }: {
-  build: () => ReturnType<typeof buildCustomerHome>;
+  build: () => { rib: ReturnType<typeof buildCustomerHome>; flow: MenuInteractor };
   busy: boolean;
 }) {
-  const [rib] = useState(build);
-  const [flow] = useState(() => new MenuInteractor(rib));
-  const { outlet } = useStore(flow);
+  const [{ rib, flow }] = useState(build);
+  const { outlet, tokens, pending } = useStore(flow);
   const [tab, select] = useState<Tab>('Home');
-  const [tokens, setTokens] = useState<Record<number, string>>({});
-  const [pending, setPending] = useState<PlaceOrderResponse | null>(null);
   const [trackingError, setTrackingError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const active = useAppActive();
@@ -48,7 +44,7 @@ export function CustomerHomeRouter({
   const food = config.tabs.includes('Order');
   const day = rib.clock().day;
   const home = useQuery({
-    queryKey: ['portal', profile.person_id, 'home', ...(food ? [day] : [])],
+    queryKey: ['portal', profile.person_id, 'home'],
     queryFn: rib.home,
     enabled: active,
     refetchInterval: (query) => {
@@ -72,11 +68,11 @@ export function CustomerHomeRouter({
   const previousDay = useRef(day);
   const refetchHome = home.refetch;
   useEffect(() => {
-    if (active && !food && previousDay.current !== day) {
+    if (active && previousDay.current !== day) {
       previousDay.current = day;
       void refetchHome();
     }
-  }, [active, food, day, refetchHome]);
+  }, [active, day, refetchHome]);
   const orders = ordersOf(home.data);
   const previous = useRef(new Map<number, string>());
   const shipmentStatuses = useRef(new Map<string, string>());
@@ -97,8 +93,8 @@ export function CustomerHomeRouter({
       }
     }
     previous.current = new Map(latest.map((order) => [order.number, order.status]));
-    if (pending && latest.some((order) => order.number === pending.number)) setPending(null);
-  }, [home.data, pending]);
+    if (pending && latest.some((order) => order.number === pending.number)) flow.clearPending();
+  }, [home.data, pending, flow]);
   useEffect(() => {
     if (tab === 'Home') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -118,9 +114,7 @@ export function CustomerHomeRouter({
       setRefreshing(false);
     }
   };
-  const placed = (receipt: PlaceOrderResponse) => {
-    setTokens((current) => ({ ...current, [receipt.number]: receipt.token }));
-    setPending(receipt);
+  const placed = () => {
     setTrackingError('');
     select('Home');
     void home.refetch();
