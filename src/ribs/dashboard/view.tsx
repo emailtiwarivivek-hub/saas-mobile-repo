@@ -1,4 +1,4 @@
-import { Platform, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { space, type, useTheme } from '../../theme';
 import { Action, Banner, Card, Notice, SearchField, Tile } from '../../ui';
 import type { TileSpec, VerticalConfig } from '../../verticals';
@@ -17,8 +17,9 @@ export function DashboardView({ config, searchOpen, bannerAction, search, change
     refreshControl={refresh && <RefreshControl refreshing={!!refreshing} onRefresh={refresh} tintColor={c.muted} />}>
     {searchOpen && <SearchField value={search} change={change} label={config.live === 'Orders' ? 'Search tiles or order number' : 'Search tiles'} />}
     <Banner open={bannerAction} config={config} value={config.banner.figure && (summary?.value ?? (loading ? 'Loading…' : 'Unavailable'))} comparison={summary?.comparison} />
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 }}>
-      {tiles.map(tile => <Tile key={tile.label} tile={tile} open={() => openTile(tile)} />)}
+    <Text accessibilityRole="header" style={[type.heading, { color: c.ink, marginBottom: -8 }]}>Business tools</Text>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
+      {tiles.map(tile => <Tile key={tile.label} columns={tiles.length === 4 || tiles.length === 8 ? 4 : Math.min(tiles.length, 3)} tile={tile} open={() => openTile(tile)} />)}
     </View>
     {findOrder ? <Action label={'Find order ' + search.trim()} onPress={findOrder} /> : !tiles.length &&
       <Text style={[type.text, { color: c.muted }]}>No matching tiles.</Text>}
@@ -30,6 +31,5 @@ export function DashboardView({ config, searchOpen, bannerAction, search, change
       {summary.stats.map(stat => <Card key={stat.label} style={{ minWidth: 148 }}><Text style={[type.label, { color: c.muted }]}>{stat.label}</Text>
         <Text style={[type.heading, { color: c.ink }]}>{stat.value}</Text></Card>)}
     </ScrollView>}
-    {Platform.OS === 'web' && refresh && !error && <Action label="Refresh" disabled={loading || refreshing} onPress={refresh} />}
   </ScrollView>;
 }

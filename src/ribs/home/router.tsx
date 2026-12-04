@@ -3,6 +3,7 @@ import { BackHandler, Platform, View } from 'react-native';
 import { useStore } from '../core';
 import { DashboardRouter } from '../dashboard/router';
 import { OrderDetailRouter } from '../order-detail/router';
+import type { CardOrigin } from '../orders/view';
 import { OrdersRouter } from '../orders/router';
 import { CheckinsRouter } from '../checkins/router';
 import { ProfileRouter } from '../profile/router';
@@ -16,7 +17,7 @@ export function HomeRouter({ build }: { build: () => ReturnType<typeof buildHome
   const { search, orderNumber, linkError } = useStore(home.interactor);
   const { config, me, interactor } = home;
   const [active, select] = useState<Tab>('Home');
-  const [detail, setDetail] = useState<string | null>(null);
+  const [detail, setDetail] = useState<{ id: string; origin: CardOrigin } | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   useEffect(() => {
     if (Platform.OS !== 'android' || active === 'Home') return;
@@ -39,10 +40,10 @@ export function HomeRouter({ build }: { build: () => ReturnType<typeof buildHome
         findOrder={home.orders && orderInSearch ? () => { interactor.setOrderNumber(orderInSearch); select('Orders'); } : undefined} />}
     {active === 'Orders' && home.orders && <View style={{ flex: 1 }} pointerEvents={detail ? 'none' : 'auto'}
       aria-hidden={!!detail} accessibilityElementsHidden={!!detail} importantForAccessibility={detail ? 'no-hide-descendants' : 'auto'}>
-      <OrdersRouter open={setDetail} orders={home.orders} search={orderNumber} change={interactor.setOrderNumber} accent={config.accent} />
+      <OrdersRouter open={(id, origin) => setDetail({ id, origin })} orders={home.orders} search={orderNumber} change={interactor.setOrderNumber} accent={config.accent} />
     </View>}
     {active === 'Check-ins' && home.checkins && <CheckinsRouter checkins={home.checkins} />}
     {active === 'Profile' && <ProfileRouter profile={home.profile} />}
-    {detail && home.orderDetail && <OrderDetailRouter build={() => home.orderDetail!(detail)} accent={config.accent} close={() => setDetail(null)} />}
+    {detail && home.orderDetail && <OrderDetailRouter build={() => home.orderDetail!(detail.id)} origin={detail.origin} accent={config.accent} close={() => setDetail(null)} />}
   </HomeView>;
 }

@@ -1,32 +1,32 @@
-import Svg, { Defs, G, Path, RadialGradient, Rect, Stop, Text } from 'react-native-svg';
-import { verticalConfig } from '../../verticals';
+import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
-const characters = [
-  { key: 'school', x: 78, y: 116, angle: -15, shape: 'M-52 5 Q-59-23-36-40 Q-17-59 10-42 Q50-37 54-6 Q61 24 37 43 Q11 59-19 43 Q-49 39-52 5Z' },
-  { key: 'gym', x: 205, y: 107, angle: 9, shape: 'M-53 5 Q-65-15-44-38 Q-25-51-6-49 Q28-65 45-35 Q63-4 49 23 Q36 53 1 48 Q-41 61-53 5Z' },
-  { key: 'hospital', x: 316, y: 160, angle: 14, shape: 'M-48 5 Q-58-26-33-44 Q-12-59 16-44 Q54-40 54-7 Q62 24 33 44 Q7 60-18 43 Q-48 47-48 5Z' },
-  { key: 'cafeteria', x: 125, y: 213, angle: -6, shape: 'M-66 3 Q-69-35-37-43 Q-20-63 6-49 Q43-58 55-23 Q76 8 49 36 Q29 63-2 52 Q-52 65-66 3Z' },
-  { key: 'logistics', x: 231, y: 233, angle: 8, shape: 'M-48 3 Q-51-19-34-39 Q-13-60 9-42 Q41-42 50-16 Q61 18 38 38 Q13 56-17 44 Q-46 42-48 3Z' },
-] as const;
-
-export function Illustration() {
-  return <Svg accessible={false} aria-hidden width="100%" height="100%" viewBox="0 0 390 300">
-    <Defs>{characters.map(({ key }) => {
-      const { tint, accent } = verticalConfig(key);
-      return <RadialGradient key={key} id={key} cx="32%" cy="24%" r="87%">
-        <Stop offset="0" stopColor={tint} /><Stop offset=".55" stopColor={tint} />
-        <Stop offset="1" stopColor={accent} /></RadialGradient>;
-    })}</Defs>
-    <G stroke="#202020" fill="none" strokeLinecap="round" strokeWidth={2.6}>
-      <Path d="M36 63q-10-2-13-12m23 5q0-9-5-14M279 88q15-16 27-10q10 8-4 12q-9 0-1-10" />
-      <Path d="M43 209q-18 9-8 19q6 5 13-2m284-10q17-4 22-16" /></G>
-    {characters.map(({ key, x, y, angle, shape }) => <G key={key} transform={`translate(${x} ${y}) rotate(${angle})`}>
-      <Path d={shape} fill={'url(#' + key + ')'} />
-      <G stroke="#161816" strokeWidth={3.8} fill="none" strokeLinecap="round">
-        <Path d="M-16-7l0 5" /><Path d={key === 'gym' ? 'M7-3q5-7 11-2' : 'M13-8l0 5'} />
-        <Path d="M-10 10q11 14 23-1" /></G>
-    </G>)}
-    <G transform="translate(251 21) rotate(-6)"><Rect width={88} height={44} rx={22} fill="#101010" />
-      <Path d="M17 37l-5 16 20-13" fill="#101010" /><Text x={44} y={29} textAnchor="middle" fill="#fff" fontWeight="bold" fontSize={20}>Hello</Text></G>
+function Gear({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
+  return <G transform={`translate(${x} ${y}) scale(${scale})`} stroke="#96999a" fill="#202223">
+    <Path d="m-3-12 6 0 1 3 3 2 3-1 3 5-2 3v3l2 3-3 5-4-1-2 1-1 4h-6l-1-4-3-1-3 1-3-5 2-3v-3l-2-3 3-5 3 1 3-2z" />
+    <Circle cy="2" r="4" />
+  </G>;
+}
+export function Illustration({ compact = false }: { compact?: boolean }) {
+  return <Svg accessible={false} width="100%" height="100%" viewBox={compact ? "130 16 190 172" : "0 -65 400 328"} style={{ overflow: 'hidden' }}>
+    <G strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      {!compact && <G stroke="#575a5b" fill="none">
+        <Path d="M26 144V-24q0-16 16-16h315q16 0 16 16v168" />
+        <Path d="M24-23h351l8 19q-12 10-22 0-11 10-22 0-11 10-22 0-11 10-22 0-11 10-22 0-11 10-22 0-11 10-22 0-11 10-22 0-11 10-22 0-11 10-22 0-11 10-22 0-11 10-22 0-11 10-22 0-11 10-22 0-11 10-22 0-11 10-22 0-11 10-16 0z" fill="#202223"/>
+        <Path d="M46 180v48h307v-48m-293 0v34h279v-34M23 239h355" />
+        <Path d="M51 0v30m-12 9q12-20 24 0zm10 5h5" stroke="#aaaead"/>
+      </G>}
+      <Path d="M25 130C0 55 112 12 150 65S253 171 294 101 381 52 376 126" stroke="#717578" fill="none" strokeDasharray="2 7"/>
+      <Gear x={110} y={46}/><Gear x={295} y={34} scale={0.7}/>
+      <Path d="M16 167h368l-17 12H36z" fill="#343637" stroke="#b4b7b7"/><Path d="M40 180v12m317-12v12" stroke="#797c7c"/>
+      <G transform="rotate(7 209 106)" stroke="#f3f3ee">
+        <Rect x="166" y="30" width="77" height="132" rx="12" fill="#373a3b"/><Rect x="172" y="36" width="65" height="120" rx="8" fill="#17191a"/>
+        <Path d="M191 40h26" stroke="#929699"/><Path d="M183 61h43v58l-6-4-5 4-6-4-5 4-6-4-5 4-5-4-5 4z" fill="#eeeee7"/>
+        <Path d="M191 74h25m-25 9h18m-18 11h24" stroke="#575b5b"/><Circle cx="204" cy="138" r="7" fill="#94d7c5" stroke="none"/>
+      </G>
+      <G stroke="#deded9" fill="#444749"><Path d="M35 115h47l-6 43H42z"/><Path d="M31 115l3-8h49l4 8z" fill="#eeeeea"/><Path d="M39 128h41l-2 15H41z" fill="#96bea4"/></G>
+      <G transform="rotate(-15 114 148)" fill="#343536" stroke="#e6e5e0"><Path d="M92 143h47v8H92z"/><Rect x="88" y="135" width="10" height="25" rx="3"/><Rect x="133" y="135" width="10" height="25" rx="3"/><Path d="M102 147h27" stroke="#efb591"/></G>
+      <G stroke="#e0e2e2" fill="#36383d"><Path d="M268 84q0-18 15-18t14 18"/><Rect x="253" y="78" width="60" height="77" rx="17"/><Rect x="261" y="112" width="44" height="30" rx="7" fill="#798aa5"/><Path d="M267 121h30m-2 0v6"/></G>
+      <G stroke="#e2ded9"><Path d="m302 124 31-12 35 11-30 14z" fill="#bcbcc2"/><Path d="m302 124 36 13v28l-36-14z" fill="#56575c"/><Path d="m338 137 30-14v28l-30 14z" fill="#35363a"/><Path d="m317 119 36 11v10" fill="none" stroke="#cabce7" strokeWidth="5"/></G>
+    </G>
   </Svg>;
 }

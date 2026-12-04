@@ -1,22 +1,24 @@
-import type { ReactNode } from 'react';
-import { Image, Pressable, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
-import { Bell, ClipboardCheck, House, ReceiptText, Search, UserRound, X } from 'lucide-react-native';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Animated, Image, Pressable, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ChevronDown, ClipboardCheck, House, ReceiptText, Search, UserRound, X } from 'lucide-react-native';
 import { radius, shadow, size, space, type, useTheme } from './theme';
+import { animate, useReducedMotion } from './motion';
 import type { Live, TileSpec, VerticalConfig } from './verticals';
 
 const row = { flexDirection: 'row', alignItems: 'center', gap: space.sm } as const;
 const center = { alignItems: 'center', justifyContent: 'center' } as const;
 const circle = { ...center, width: 48, height: 48, borderRadius: 24 } as const;
 
-export function Brand() {
+export function Brand({ onPaper = false }: { onPaper?: boolean }) {
+  const c = useTheme();
   return <View style={row}><View style={[center, { width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff' }]}>
     <Image accessible={false} source={require('../assets/razorbill.png')} style={{ width: size.mark, height: size.mark }} /></View>
-    <Text style={[type.brand, { color: '#fff' }]}>Blade</Text></View>;
+    <Text style={[type.brand, { color: onPaper ? c.ink : '#fff' }]}>Blade</Text></View>;
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const c = useTheme();
-  return <View style={[shadow, { backgroundColor: c.paper, borderRadius: radius, padding: space.lg, gap: space.sm }, style]}>{children}</View>;
+  return <View style={[shadow, { backgroundColor: c.paper, borderRadius: radius, padding: space.lg, gap: space.sm, borderWidth: 1, borderColor: c.line }, style]}>{children}</View>;
 }
 
 export function Action({ label, onPress, disabled = false, primary = false }: {
@@ -25,7 +27,7 @@ export function Action({ label, onPress, disabled = false, primary = false }: {
   const c = useTheme();
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
     style={({ pressed }) => ({ ...center, minHeight: size.control, paddingHorizontal: space.lg, borderRadius: 24,
-      backgroundColor: primary ? '#090909' : 'transparent', opacity: disabled || pressed ? 0.65 : 1 })}>
+      backgroundColor: primary ? '#090909' : 'transparent', borderWidth: primary && c.dark ? 1 : 0, borderColor: c.line, opacity: disabled || pressed ? 0.65 : 1 })}>
     <Text style={[type.label, { color: primary ? '#fff' : c.ink }]}>{label}</Text>
   </Pressable>;
 }
@@ -66,13 +68,13 @@ export function Signature({ text }: { text: string }) {
 
 export function Header({ name, config, picker, profile, search }: { name: string; config: VerticalConfig; picker: () => void; profile: () => void; search: () => void }) {
   const c = useTheme();
-  return <View style={[row, { paddingHorizontal: space.xl, paddingVertical: space.md }]}>
-    <IconButton label="Search business tools" onPress={search}><Search color={c.ink} size={20} /></IconButton>
-    <Pressable onPress={picker} accessibilityRole="button" accessibilityLabel={'Switch business, ' + name} style={[center, { flex: 1, minHeight: 48 }]}>
-      <Text style={{ color: c.muted }}>Business</Text>
-      <View style={row}><Dot color={config.accent} /><Text numberOfLines={1} style={[type.label, { flexShrink: 1, color: c.ink }]}>{name}</Text></View>
+  return <View style={[row, { paddingHorizontal: 24, paddingTop: 16 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={'Switch business, ' + name} onPress={picker} style={{ flex: 1, minHeight: 48, justifyContent: 'center' }}>
+      <Text style={[type.label, { color: c.muted }]}>{config.name}</Text>
+      <View style={row}><Text numberOfLines={1} style={[type.text, { flexShrink: 1, color: c.ink, fontWeight: '700' }]}>{name}</Text><ChevronDown size={16} color={c.muted}/></View>
     </Pressable>
-    <IconButton label="Notifications, open profile" onPress={profile}><Bell color={c.ink} size={20} /></IconButton>
+    <IconButton label="Search business tools" onPress={search}><Search color={c.ink} size={20}/></IconButton>
+    <IconButton label="Open profile" onPress={profile}><UserRound color={c.ink} size={20}/></IconButton>
   </View>;
 }
 
@@ -87,19 +89,19 @@ export function SearchField({ value, change, label }: { value: string; change: (
   </View>;
 }
 
-export function Tile({ tile, open }: { tile: TileSpec; open: () => void }) {
+export function Tile({ tile, open, columns }: { columns: number; tile: TileSpec; open: () => void }) {
   const c = useTheme();
-  return <View style={{ width: '25%', padding: 3 }}>
+  return <View style={{ width: `${100 / columns}%`, padding: 4 }}>
     <Pressable accessibilityRole="button" accessibilityLabel={tile.label} onPress={open} style={({ pressed }) =>
-      [center, { aspectRatio: 1, minHeight: 78, paddingVertical: 8, borderRadius: 16, backgroundColor: c.tile, gap: space.xs, opacity: pressed ? 0.7 : 1 }]}>
-      <View style={[center, { width: 36, height: 36, borderRadius: 18, backgroundColor: c.paper }]}><Text accessible={false} style={{ fontSize: 22 }}>{tile.illustration}</Text></View>
+      [center, { minHeight: 96, paddingVertical: 12, paddingHorizontal: 2, borderWidth: 1, borderColor: c.line, borderRadius: 16, backgroundColor: c.paper, gap: space.xs, opacity: pressed ? 0.7 : 1 }]}>
+      <View style={[center, { width: 36, height: 36, borderRadius: 18, backgroundColor: c.tile }]}><Text accessible={false} style={{ fontSize: 20 }}>{tile.illustration}</Text></View>
       <Text style={[type.label, { color: c.ink, fontSize: 13, textAlign: 'center' }]}>{tile.label}</Text>
     </Pressable></View>;
 }
 
 export function Banner({ config, value, comparison, open }: { config: VerticalConfig; value?: string; comparison?: string; open: () => void }) {
-  return <View style={[row, { padding: space.xl, borderRadius: 20, backgroundColor: config.accent }]}>
-    <View style={{ flex: 1, gap: space.xs }}><Text style={[type.label, { color: '#fff' }]}>{config.banner.figure ?? config.headline.join(' ')}</Text>
+  return <View style={[row, { minHeight: 168, padding: space.xl, borderRadius: 24, backgroundColor: config.accent }]}>
+    <View style={{ flex: 1, gap: space.xs }}><Text style={[config.banner.figure ? type.label : type.heading, { color: '#fff' }]}>{config.banner.figure ?? config.headline.join(' ')}</Text>
       {value != null && <Text style={[type.title, { color: '#fff' }]}>{value}</Text>}
       {value != null && <Text style={{ color: '#fff' }}>{comparison || 'Today so far'}</Text>}
       <View style={{ alignSelf: 'flex-start', marginTop: 8 }}><Action primary onPress={open}
@@ -114,14 +116,22 @@ export type Tab = 'Home' | Live | 'Profile';
 const icons = { Home: House, Orders: ReceiptText, 'Check-ins': ClipboardCheck, Profile: UserRound };
 export function PillTabBar({ live, active, select }: { live: Live | null; active: Tab; select: (tab: Tab) => void }) {
   const tabs: Tab[] = live ? ['Home', live, 'Profile'] : ['Home', 'Profile'];
-  return <View accessibilityRole="tablist" style={[row, shadow, { alignSelf: 'center', backgroundColor: '#090909', borderRadius: 32,
-    marginHorizontal: space.lg, marginVertical: space.sm, padding: 6, gap: space.md }]}>
+  const reduced = useReducedMotion();
+  const index = tabs.indexOf(active);
+  const position = useRef(new Animated.Value(index)).current;
+  useEffect(() => {
+    if (reduced === false) animate(position, index, 160); else position.setValue(index);
+    return () => position.stopAnimation();
+  }, [index, position, reduced]);
+  return <View accessibilityRole="tablist" style={[row, shadow, { alignSelf: 'center', backgroundColor: '#0b0b0c', gap: 0, padding: 4, borderRadius: 32, marginVertical: 8 }]}>
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 4, top: 4, bottom: 4, width: 86, borderRadius: 24, backgroundColor: '#373839', transform: [{ translateX: Animated.multiply(position, 86) }] }}/>
     {tabs.map(tab => {
       const Icon = icons[tab];
       const selected = tab === active;
+      const color = selected ? '#fff' : '#bcbdbd';
       return <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={tab} onPress={() => select(tab)}
-        style={[row, center, { minHeight: 46, minWidth: 54, borderRadius: 26, backgroundColor: selected ? '#292929' : 'transparent' }]}>
-        <Icon size={21} color={selected ? '#fff' : '#a4a4a4'} />
+        style={[center, { minHeight: 48, width: 86 }]}>
+        <Icon size={20} color={color}/><Text style={{ fontSize: 12, color, fontWeight: '600' }}>{tab}</Text>
       </Pressable>;
     })}
   </View>;

@@ -2,8 +2,9 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { Store } from '../ribs/core';
 
-type Session = { token: string | null; business: string | null };
-const empty: Session = { token: null, business: null };
+export type SessionKind = 'staff' | 'customer';
+type Session = { generation: number; kind: SessionKind | null; token: string | null; business: string | null };
+const empty: Session = { generation: 0, kind: null, token: null, business: null };
 const key = 'blade.session';
 
 export class SessionStore extends Store<Session> {
@@ -15,17 +16,20 @@ export class SessionStore extends Store<Session> {
     let saved;
     try { saved = JSON.parse(raw); } catch { /* Discard an unreadable session. */ }
     if (typeof saved?.token === 'string' && saved.token) {
-      this.update({ token: saved.token, business: typeof saved.business === 'string' ? saved.business : null });
+      if (saved.kind !== undefined && saved.kind !== 'customer' && saved.kind !== 'staff') return this.clear();
+      const business = typeof saved.business === 'string' ? saved.business : null;
+      if (saved.kind === undefined) await this.save(saved.token, business, 'staff');
+      else this.update({ token: saved.token, business, kind: saved.kind });
     } else {
       await this.clear();
     }
   }
 
-  async save(token: string, business: string | null = null) {
-    const value = JSON.stringify({ token, business });
+  async save(token: string, business: string | null = null, kind: SessionKind = 'staff') {
+    const value = JSON.stringify({ kind, token, business });
     if (Platform.OS === 'web') localStorage.setItem(key, value);
     else await SecureStore.setItemAsync(key, value);
-    this.update({ token, business });
+    this.update({ kind, token, business });
   }
 
   async clear() {
@@ -33,7 +37,7 @@ export class SessionStore extends Store<Session> {
       if (Platform.OS === 'web') localStorage.removeItem(key);
       else await SecureStore.deleteItemAsync(key);
     } finally {
-      this.update(empty);
+      this.update({ ...empty, generation: this.state.generation + 1 });
     }
   }
 }

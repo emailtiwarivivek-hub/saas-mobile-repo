@@ -1,6 +1,6 @@
 # Blade mobile
 
-Blade gives owners and staff a mobile home for their active business. Food businesses have live order tickets. Gyms have a list of today’s check-ins. All seven business types have a searchable home screen and a profile.
+Staff sign in with email and password and work in their active business. Customers sign in with a six-digit email code and choose their own or a guardian-linked profile. Customer Home currently shows the selected business and person, with profile switching and sign-out. Food businesses have live order tickets. Gyms have a list of today’s check-ins. All seven business types have a searchable home screen and a profile.
 
 ## Run
 
@@ -21,8 +21,11 @@ Use reachable origins without an `/api` suffix. The API origin defaults to `http
 index.ts             Registers App with Expo
 src/ribs/
   root/
-    logged-out/      Sign in
-    logged-in/
+    LoggedOut        Welcome → SignIn (staff or customer) → CustomerCode
+    CustomerLoggedIn
+      ProfilePicker  Choose among customer or guardian-linked profiles
+      CustomerHome   Home and Profile tabs
+    StaffLoggedIn    Existing logged-in/ RIB
       business-picker/
       home/          Active tenant, tile search and tab routing
         dashboard/   Home tiles and daily analytics
@@ -36,7 +39,7 @@ The tree shows RIB attachment. Feature directories are siblings on disk. Builder
 
 `src/verticals.ts` owns the palette, illustrations, copy, tile destinations and live tab for each API vertical. Kitchen and Orders share the live kitchen board. Hospital admissions use Wards, where staff select a bed. Drivers and cash on delivery open Shipments, where the web app handles assignment and collection.
 
-`src/ui.tsx` contains shared controls. `src/theme.ts` holds light and dark palettes, typography, spacing, radii and shadows. `src/lib` handles the API, business types and session storage. Native uses SecureStore and web uses localStorage.
+`src/ui.tsx` contains shared controls. `src/theme.ts` holds light and dark palettes, typography, spacing, radii and shadows. `src/lib` handles the API, business types and session storage. Native uses SecureStore and web uses localStorage. Sessions record the token and its kind. Existing staff sessions retain their active business during migration. Customer verification, profile lookup and logout use /api/portal. A 401 for the current session returns to Welcome. Changing tokens clears the query cache.
 
 ## Live data
 

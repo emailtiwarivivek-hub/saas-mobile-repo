@@ -1,3 +1,11 @@
 import type { Dependencies } from '../root/builder';
-import { LoginInteractor } from './interactor';
-export const buildLoggedOut = (deps: Dependencies) => new LoginInteractor(deps);
+import { buildWelcome } from '../welcome/builder';
+import { buildSignIn } from '../sign-in/builder';
+import { buildCustomerCode } from '../customer-code/builder';
+import { LoggedOutInteractor } from './interactor';
+
+export function buildLoggedOut(deps: Dependencies) {
+  const flow = new LoggedOutInteractor();
+  return { flow, welcome: () => buildWelcome(flow.start), signIn: () => buildSignIn(deps, flow.code),
+    code: (email: string) => buildCustomerCode(deps, email) };
+}

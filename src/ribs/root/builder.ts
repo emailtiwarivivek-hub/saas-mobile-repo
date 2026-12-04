@@ -5,6 +5,8 @@ import { buildLoggedOut } from '../logged-out/builder';
 import { buildLoggedIn } from '../logged-in/builder';
 import { RootInteractor } from './interactor';
 
+import { buildCustomerLoggedIn } from '../customer-logged-in/builder';
+
 export type Dependencies = { session: SessionStore; api: ApiClient; queries: QueryClient };
 
 export function buildRoot() {
@@ -19,6 +21,7 @@ export function buildRoot() {
   });
   return {
     ...deps, interactor: new RootInteractor(session),
-    loggedOut: () => buildLoggedOut(deps), loggedIn: () => buildLoggedIn(deps),
+    customerLoggedIn: () => buildCustomerLoggedIn(deps),
+    loggedOut: () => buildLoggedOut(deps), staffLoggedIn: () => buildLoggedIn(deps),
   };
 }

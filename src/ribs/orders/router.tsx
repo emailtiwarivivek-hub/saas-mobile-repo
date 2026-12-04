@@ -3,10 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 import { message } from '../../lib/api';
 import { useAppActive, useStore } from '../core';
 import type { Filter, OrdersInteractor } from './interactor';
-import { OrdersView } from './view';
+import { OrdersView, type OpenOrder } from './view';
 
 export function OrdersRouter({ orders, search, ...props }: {
-  orders: OrdersInteractor; search: string; change: (value: string) => void; accent: string; open: (id: string) => void;
+  orders: OrdersInteractor; search: string; change: (value: string) => void; accent: string; open: OpenOrder;
 }) {
   const [filter, setFilter] = useState<Filter>('active');
   useStore(orders);

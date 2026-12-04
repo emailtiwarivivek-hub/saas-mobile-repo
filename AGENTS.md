@@ -25,7 +25,7 @@ Run lint and typecheck before declaring any task done.
 
 ## Navigation & Routing
 
-- RIBs drive navigation. Root routes to LoggedOut or LoggedIn. LoggedIn routes to BusinessPicker or Home. Home routes to its tabs or OrderDetail.
+- RIBs drive navigation. Root routes to LoggedOut, StaffLoggedIn or CustomerLoggedIn. StaffLoggedIn routes to BusinessPicker or Home. CustomerLoggedIn routes to ProfilePicker or CustomerHome. Home routes to its tabs or OrderDetail.
 - Web is only a test target. The routers handle Android back with `BackHandler`.
 - Do not add Expo Router or another navigation library unless the owner decides to adopt it.
 
@@ -39,3 +39,13 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## UI checklist
+
+1. Give each screen one focal point. Lead Home with its banner. Keep pull-to-refresh on Home, Orders and Check-ins. Order cards lead with number and amount and have a compact secondary status action. OrderDetail has the large primary action.
+2. Use a 4/8 spacing scale, usually 8, 16, 24 and 32. Keep labels close to inputs and separate groups. Use three columns for five or six tools and four for four or eight. Keep long labels readable.
+3. Use one font and a small type scale. Distinguish headings with weight, tighter tracking and stronger contrast. Use muted grey for supporting text.
+4. Use neutral surfaces and reserve vertical accents for banners, amounts, focus and selection. Check light and dark modes.
+5. Use real API figures and names. Show loading, empty and error states explicitly.
+6. Use a consistent radius scale, smaller nested corners, subtle 1 px borders and two soft shadow layers. Align icons with text and use consistent sizes and strokes. Give icon buttons labels and at least 44 px touch targets.
+7. Use built-in Animated or LayoutAnimation. Sheets slide up and accept a downward drag where dismissible. Grow OrderDetail from its card, cross-fade tabs and slide the active bottom pill. Ease out over about 220 ms opening and 160 ms closing. Skip transitions when the OS requests reduced motion.
