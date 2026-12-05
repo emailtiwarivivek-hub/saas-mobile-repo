@@ -1,6 +1,6 @@
+import { Text } from 'react-native';
 import { useEffect, useState } from 'react';
 import { SheetNavigation } from '../../motion';
-import { Text } from 'react-native';
 import { useTheme } from '../../theme';
 import { useStore } from '../core';
 import { CustomerHomeRouter } from '../customer-home/router';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { View, Text, TextInput } from 'react-native';
 import { Mail } from 'lucide-react-native';
 import { Action, Notice } from '../../ui';
 import { type, useTheme } from '../../theme';
@@ -21,7 +21,7 @@ export function SignInView(props: Pick<SignInInteractor, 'submit'> & {
       <TextInput accessibilityLabel="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email"
         editable={!props.busy} style={input} onFocus={() => setFocus('email')} onBlur={() => setFocus('')} returnKeyType="go" onSubmitEditing={submit}/>
     </View>
-    <Text style={[type.text, { color: c.muted, marginBottom: 8 }]}>We'll email you a 6-digit code</Text>
-    <Notice text={props.error}/><Action primary disabled={props.busy} label={props.busy ? 'Sending…' : 'Send code'} onPress={submit}/>
+    <Text style={[type.text, { color: c.muted, marginBottom: 8 }]}>We&apos;ll email you a 6-digit code</Text>
+    <Notice text={props.error}/><Action primary loading={props.busy} label={props.busy ? 'Sending code' : 'Send code'} onPress={submit}/>
   </AuthLayout>;
 }

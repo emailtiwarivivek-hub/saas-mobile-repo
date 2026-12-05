@@ -5,6 +5,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { buildRoot } from './src/ribs/root/builder';
 import { MotionProvider } from './src/motion';
 import { RootRouter } from './src/ribs/root/router';
+import { restoreThemeMode } from './src/theme';
+
+void restoreThemeMode();
 
 if (Platform.OS === 'android') Appearance.setColorScheme('auto');
 

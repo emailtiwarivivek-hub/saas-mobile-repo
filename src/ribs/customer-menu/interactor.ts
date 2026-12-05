@@ -4,6 +4,7 @@ import { message, type ApiClient } from '../../lib/api';
 
 export type Outlet = Menu['outlets'][number];
 export type Item = Outlet['items'][number];
+export const quantityLimitError = 'You can have at most 100 of this item';
 type Line = { item: Item; ids: string[]; qty: number };
 export const unit = (line: Line) =>
   line.item.price +
@@ -23,6 +24,9 @@ export class MenuInteractor extends Store<{
     super({ cart: empty(), outlet: '', busy: false, error: '', tokens: {}, pending: null });
   }
   clearPending = () => this.update({ pending: null });
+  clearQuantityError = () => {
+    if (this.state.error === quantityLimitError) this.update({ error: '' });
+  };
   outlet = (id: string) => {
     if (this.state.busy || this.state.outlet === id) return;
     this.carts.set(this.state.outlet, this.state.cart);
@@ -31,7 +35,24 @@ export class MenuInteractor extends Store<{
   change = (patch: Partial<Cart>) => {
     if (!this.state.busy) this.update({ cart: { ...this.state.cart, ...patch }, error: '' });
   };
-  add = (line: Line) => this.change({ lines: [...this.state.cart.lines, line] });
+  /** Adds a line, or raises the quantity of the same item with the same options. */
+  add = (line: Line) => {
+    if (this.state.busy) return false;
+    const lines = this.state.cart.lines;
+    const index = lines.findIndex((l) => l.item.id === line.item.id && l.ids.length === line.ids.length && l.ids.every((id) => line.ids.includes(id)));
+    if (line.qty > 100 - (lines[index]?.qty ?? 0)) {
+      this.update({ error: quantityLimitError });
+      return false;
+    }
+    if (index < 0) this.change({ lines: [...lines, line] });
+    else this.quantity(index, lines[index].qty + line.qty);
+    return true;
+  };
+  /** Sets a line's quantity (1-100); zero removes it. */
+  quantity = (index: number, qty: number) => {
+    if (qty <= 0) this.remove(index);
+    else this.change({ lines: this.state.cart.lines.map((l, i) => (i === index ? { ...l, qty: Math.min(100, qty) } : l)) });
+  };
   remove = (index: number) => this.change({ lines: this.state.cart.lines.filter((_, i) => i !== index) });
   place = async (outlet: Outlet): Promise<PlaceOrderResponse | undefined> => {
     const { cart, busy } = this.state;

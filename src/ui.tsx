@@ -1,13 +1,41 @@
-import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Modal, ScrollView, RefreshControl, useWindowDimensions, Image, Pressable, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
-import { CalendarDays, Utensils, BookOpen, Wallet, House, ReceiptText, Search, UserRound, X } from 'lucide-react-native';
-import { shadow, size, space, type, useTheme } from './theme';
-import { Sheet, SheetNavigation, animate, useReducedMotion, useCloseSheet } from './motion';
-import type { Tab } from './verticals';
+import { useContext, useLayoutEffect, useState, useEffect, useRef, type ReactNode } from 'react';
+import { ActivityIndicator, Animated, Easing, Modal, ScrollView, RefreshControl, useWindowDimensions, Image, Pressable as NativePressable, type PressableProps, View, type StyleProp, type ViewStyle, Text, TextInput } from 'react-native';
+import { CalendarDays, Check, Minus, Plus, Utensils, Wallet, House, ReceiptText, Search, Trash2, UserRound, X } from 'lucide-react-native';
+import Svg, { Path } from 'react-native-svg';
+import { BusinessStyle, OnBand, inkOn, shadow, size, space, type, useTheme } from './theme';
+import { Entrance, Refreshing, useBump, useTransition, usePressScale, useShimmer, Sheet, SheetNavigation, animate, useReducedMotion, useCloseSheet } from './motion';
+import { tabLabel, type Tab, type VerticalConfig } from './verticals';
 
 const row = { flexDirection: 'row', alignItems: 'center', gap: space.sm } as const;
 const center = { alignItems: 'center', justifyContent: 'center' } as const;
 const circle = { ...center, width: 48, height: 48, borderRadius: 24 } as const;
+
+export function Pressable({ onPressIn, onPressOut, ...props }: PressableProps) {
+  const { scale, press } = usePressScale();
+  return <Animated.View style={{ transform: [{ scale }] }}><NativePressable pressRetentionOffset={48} {...props}
+    onPressIn={event => { press(true); onPressIn?.(event); }}
+    onPressOut={event => { press(false); onPressOut?.(event); }}
+  /></Animated.View>;
+}
+
+export function VerticalMark({ config, large = false }: { config: VerticalConfig; large?: boolean }) {
+  const c = useTheme();
+  const size = large ? 64 : 44;
+  return <View style={[center, { width: size, height: size, borderRadius: size / 2,
+    backgroundColor: c.dark ? config.accent : config.tint }]}>
+    <Svg accessible={false} width={large ? 44 : 32} height={large ? 44 : 32} viewBox="0 0 44 42">
+      <Path d={config.art} fill="none" stroke={c.dark ? config.tint : config.accent}
+        strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg></View>;
+}
+
+export function EmptyState({ text, action }: { text: string; action?: ReactNode }) {
+  const config = useContext(BusinessStyle);
+  return <Entrance><Card style={{ alignItems: 'center', paddingVertical: 16, gap: 8 }}>
+    {config && <VerticalMark config={config} />}
+    <Copy muted>{text}</Copy>{action}
+  </Card></Entrance>;
+}
 
 export function Brand({ onPaper = false }: { onPaper?: boolean }) {
   const c = useTheme();
@@ -16,35 +44,44 @@ export function Brand({ onPaper = false }: { onPaper?: boolean }) {
     <Text style={[type.brand, { color: onPaper ? c.ink : '#fff' }]}>Blade</Text></View>;
 }
 
-export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+/** A content card. `band` makes it the business's dark focal block (text inside turns light). */
+export function Card({ children, style, band = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; band?: boolean }) {
   const c = useTheme();
-  return <View style={[shadow, { backgroundColor: c.paper, borderRadius: c.cardRadius, padding: space.lg, gap: space.sm, borderWidth: 1, borderColor: c.line }, style]}>{children}</View>;
+  const config = useContext(BusinessStyle);
+  const card = <View style={[!band && c.elevation === 'soft' && shadow, {
+    backgroundColor: band && config ? config.band : c.paper, borderRadius: c.cardRadius,
+    padding: band ? 18 : 14, gap: space.sm,
+    borderWidth: c.dark ? 1 : 0, borderColor: c.line }, style]}>{children}</View>;
+  return band ? <OnBand.Provider value>{card}</OnBand.Provider> : card;
 }
 
-export function StatCard({ label, value }: { label: string; value: string | number }) {
+export function StatCard({ label, value }: { label: string; value: ReactNode }) {
   const c = useTheme();
   return (
     <Card>
       <Text style={[type.label, { color: c.muted }]}>{label}</Text>
-      <Text style={[type.title, c.display, type.mono, { color: c.ink, fontWeight: '800' }]}>{value}</Text>
+      <Text style={[type.title, c.display, type.mono, { color: c.ink, fontWeight: '700' }]}>{value}</Text>
     </Card>
   );
 }
 
-export function Action({ label, onPress, disabled = false, primary = false, compact = false }: {
-  label: string; onPress: () => void; disabled?: boolean; primary?: boolean; compact?: boolean;
+export function Action({ label, onPress, disabled = false, primary = false, compact = false, loading = false, muted = false }: {
+  label: string; onPress: () => void; disabled?: boolean; primary?: boolean; compact?: boolean; loading?: boolean; muted?: boolean;
 }) {
   const c = useTheme();
-  return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => ({ ...center, minHeight: compact ? 44 : size.control, paddingHorizontal: compact ? space.md : space.lg, borderRadius: 24,
-      backgroundColor: primary ? '#090909' : 'transparent', borderWidth: compact || (primary && c.dark) ? 1 : 0, borderColor: c.line, opacity: disabled || pressed ? 0.65 : 1 })}>
-    <Text style={[type.label, { color: primary ? '#fff' : c.ink }]}>{label}</Text>
+  const ink = primary ? (c.onBand ? inkOn(c.ink) : inkOn(c.primary)) : muted ? c.muted : c.ink;
+  return <Pressable accessibilityRole="button" accessibilityState={{ disabled, busy: loading }} disabled={disabled || loading} onPress={onPress}
+    style={({ pressed }) => ({ ...center, minHeight: compact ? 44 : size.control, paddingHorizontal: compact ? space.md : space.lg,
+      borderRadius: Math.min(c.buttonRadius, 24),
+      backgroundColor: primary ? (c.onBand ? c.ink : c.primary) : 'transparent', borderWidth: primary ? 0 : 1, borderColor: c.line, opacity: disabled && !loading ? 0.5 : pressed ? 0.85 : 1 })}>
+    <View style={row}>{loading && <ActivityIndicator size="small" color={ink} />}
+      <Text style={[type.label, { color: ink }]}>{label}</Text></View>
   </Pressable>;
 }
 
 export function Notice({ text }: { text: string }) {
   const c = useTheme();
-  return text ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[type.text, { color: c.ink }]}>{text}</Text> : null;
+  return text ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[type.text, { color: c.ink }]}>{text[0].toUpperCase() + text.slice(1)}</Text> : null;
 }
 
 export function Dot({ color }: { color: string }) {
@@ -61,13 +98,101 @@ export function IconButton({ label, children, onPress, dark, disabled }:  { labe
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress?: () => void }) {
   const c = useTheme();
   return <Pressable accessibilityRole={onPress ? 'button' : 'text'} aria-selected={selected} accessibilityState={{ selected }} onPress={onPress}
-    style={[center, { minHeight: 44, paddingHorizontal: 14, borderRadius: 24, borderWidth: 1, borderColor: c.line, backgroundColor: selected ? '#090909' : c.paper }]}>
-    <Text style={[type.label, { color: selected ? '#fff' : c.ink }]}>{label}</Text></Pressable>;
+    style={[center, { minHeight: 44, paddingHorizontal: 14, borderRadius: 24, backgroundColor: selected ? c.ink : c.paper }, !selected && shadow]}>
+    <Text style={[type.label, { color: selected ? inkOn(c.ink) : c.ink }]}>{label}</Text></Pressable>;
+}
+
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+/** Plays once after a submit succeeds: the circle pops, the tick draws, then it hands back. */
+export function SuccessMoment({ title, detail, accent, done }: { title: string; detail?: string; accent: string; done: () => void }) {
+  const reduced = useReducedMotion();
+  const progress = useRef(new Animated.Value(0)).current;
+  const callback = useRef(done);
+  useLayoutEffect(() => { callback.current = done; }, [done]);
+  useLayoutEffect(() => {
+    if (reduced !== false) { progress.setValue(1); const id = setTimeout(() => callback.current(), 900); return () => clearTimeout(id); }
+    const animation = Animated.sequence([
+      Animated.timing(progress, { toValue: 1, duration: 420, easing: Easing.out(Easing.back(1.6)), useNativeDriver: false }),
+      Animated.delay(1100),
+    ]);
+    animation.start(({ finished }) => { if (finished) callback.current(); });
+    return () => animation.stop();
+  }, [progress, reduced]);
+  return <Card style={{ alignItems: 'center', paddingVertical: 32, gap: 12 }}>
+    <View accessibilityRole="alert" accessibilityLabel={title} accessibilityLiveRegion="polite" />
+    <Animated.View style={[center, { width: 72, height: 72, borderRadius: 36, backgroundColor: accent,
+      opacity: progress.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }),
+      transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }]}>
+      <Svg width={40} height={40} viewBox="0 0 48 48"><AnimatedPath d="M10 25l9 9 19-19" fill="none"
+        stroke={inkOn(accent)} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="44 44"
+        strokeDashoffset={progress.interpolate({ inputRange: [0, 0.35, 1], outputRange: [44, 44, 0], extrapolate: 'clamp' })} /></Svg>
+    </Animated.View>
+    <Copy heading>{title}</Copy>{detail && <Copy muted>{detail}</Copy>}
+  </Card>;
+}
+
+/** Quick-commerce ADD button that turns into a − qty + stepper once the item is in the cart. */
+export function AddStepper({ qty, add, remove, label, accent, disabled = false, wide = false }: {
+  qty: number; add: () => void; remove: () => void; label: string; accent: string; disabled?: boolean; wide?: boolean;
+}) {
+  const c = useTheme();
+  const shown = useTransition(qty > 0 ? 1 : 0);
+  const bump = useBump(qty, true);
+  const { scale, press } = usePressScale();
+  const fg = inkOn(accent);
+  const hit = { top: 6, bottom: 6, left: 6, right: 6 };
+  const handlers = { onPressIn: () => press(true), onPressOut: () => press(false) };
+  return <Animated.View style={{ height: wide ? 44 : 36, width: wide ? 132 : 88, borderRadius: 10, transform: [{ scale }], opacity: disabled && !qty ? 0.45 : 1 }}>
+    <Animated.View pointerEvents={qty > 0 ? 'none' : 'auto'} style={[StyleSheetFill, { opacity: Animated.subtract(1, shown) }]}>
+      <NativePressable {...handlers} hitSlop={hit} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Add ' + label} accessibilityState={{ disabled }} onPress={add}
+        style={[center, shadow, { flex: 1, borderRadius: 10, backgroundColor: c.paper, borderWidth: c.dark ? 1 : 0, borderColor: c.line }]}>
+        <Text style={{ color: c.dark ? c.ink : accent, fontSize: 14, fontWeight: '700', letterSpacing: 0.4 }}>ADD</Text>
+      </NativePressable>
+    </Animated.View>
+    <Animated.View pointerEvents={qty > 0 ? 'auto' : 'none'} style={[StyleSheetFill, row, { gap: 0, borderRadius: 10, backgroundColor: accent, opacity: shown,
+      transform: [{ scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]}>
+      <NativePressable {...handlers} hitSlop={hit} accessibilityRole="button" accessibilityLabel={(qty === 1 ? 'Remove ' : 'Remove one ') + label} onPress={remove} style={[center, { flex: 1, alignSelf: 'stretch' }]}>
+        {qty === 1 ? <Trash2 size={15} color={fg} strokeWidth={2.5} /> : <Minus size={16} color={fg} strokeWidth={3} />}</NativePressable>
+      <Animated.Text accessibilityLiveRegion="polite" accessibilityLabel={qty + ' in cart'} style={[type.label, type.mono, { color: fg, fontWeight: '700', minWidth: 20, textAlign: 'center', transform: [{ scale: bump }] }]}>{qty}</Animated.Text>
+      <NativePressable {...handlers} hitSlop={hit} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Add one more ' + label} onPress={add} style={[center, { flex: 1, alignSelf: 'stretch', opacity: disabled ? 0.5 : 1 }]}>
+        <Plus size={16} color={fg} strokeWidth={3} /></NativePressable>
+    </Animated.View>
+  </Animated.View>;
+}
+const StyleSheetFill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
+
+/** A tick box with a short pop when it changes. */
+export function Checkbox({ checked, change, label, disabled }: { checked: boolean; change: (checked: boolean) => void; label: string; disabled?: boolean }) {
+  const c = useTheme();
+  const on = useTransition(checked ? 1 : 0);
+  const bump = useBump(checked ? 1 : 0, true);
+  return <NativePressable disabled={disabled} accessibilityRole="checkbox" aria-checked={checked} accessibilityState={{ checked, disabled }} accessibilityLabel={label}
+    onPress={() => change(!checked)} style={[row, { minHeight: 48, gap: 12 }]}>
+    <Animated.View style={[center, { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: checked ? c.primary : c.muted, transform: [{ scale: bump }] }]}>
+      <Animated.View style={[center, StyleSheetFill, { borderRadius: 4, backgroundColor: c.primary, opacity: on }]}>
+        <Check size={16} color={inkOn(c.primary)} strokeWidth={3} /></Animated.View>
+    </Animated.View>
+    <Text style={[type.text, { color: c.ink, flex: 1 }]}>{label}</Text>
+  </NativePressable>;
 }
 
 export function Pill({ text, accent }: { text: string; accent: string }) {
-  return <View style={{ alignSelf: 'center', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 32, backgroundColor: accent }}>
-    <Text style={[type.label, { color: '#fff' }]}>{text}</Text></View>;
+  const reduced = useReducedMotion();
+  const last = useRef(text);
+  const [outgoing, setOutgoing] = useState<string | null>(null);
+  const opacity = useRef(new Animated.Value(1)).current;
+  useLayoutEffect(() => {
+    if (last.current !== text && reduced === false) {
+      setOutgoing(last.current);
+      opacity.setValue(0);
+      animate(opacity, 1, 160, () => setOutgoing(null));
+    } else { opacity.setValue(1); setOutgoing(null); }
+    last.current = text;
+    return () => opacity.stopAnimation();
+  }, [text, reduced, opacity]);
+  return <View style={{ alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 32, backgroundColor: accent }}>
+    {outgoing && <Animated.Text aria-hidden numberOfLines={1} style={[type.label, { position: 'absolute', color: inkOn(accent), opacity: Animated.subtract(1, opacity) }]}>{outgoing}</Animated.Text>}
+    <Animated.Text style={[type.label, type.mono, { color: inkOn(accent), opacity }]}>{text}</Animated.Text></View>;
 }
 
 export function Signature({ text }: { text: string }) {
@@ -78,7 +203,7 @@ export function Signature({ text }: { text: string }) {
 
 export function SearchField({ value, change, label }: { value: string; change: (text: string) => void; label: string }) {
   const c = useTheme();
-  return <View style={[row, { minHeight: 50, borderRadius: 25, borderWidth: 1, borderColor: c.line, paddingHorizontal: space.lg, backgroundColor: c.paper }]}>
+  return <View style={[row, shadow, { minHeight: 50, borderRadius: 25, paddingHorizontal: space.lg, backgroundColor: c.paper }]}>
     <Search color={c.muted} size={20} />
     <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={c.muted} value={value} onChangeText={change}
       autoCapitalize="none" autoCorrect={false} returnKeyType="search" style={[type.text, { flex: 1, minHeight: 48, color: c.ink }]} />
@@ -87,8 +212,9 @@ export function SearchField({ value, change, label }: { value: string; change: (
   </View>;
 }
 
-const icons = { Home: House, Order: Utensils, Orders: ReceiptText, Classes: CalendarDays, Timetable: BookOpen, Fees: Wallet, Profile: UserRound };
+const icons = { Home: House, Order: Utensils, Orders: ReceiptText, Classes: CalendarDays, Timetable: CalendarDays, Fees: Wallet, Profile: UserRound };
 export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab; select: (tab: Tab) => void }) {
+  const c = useTheme();
   const width = Math.min(86, (useWindowDimensions().width - 24) / tabs.length);
   const reduced = useReducedMotion();
   const index = tabs.indexOf(active);
@@ -97,15 +223,17 @@ export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab;
     if (reduced === false) animate(position, index, 160); else position.setValue(index);
     return () => position.stopAnimation();
   }, [index, position, reduced]);
-  return <View accessibilityRole="tablist" style={[row, shadow, { alignSelf: 'center', backgroundColor: '#0b0b0c', gap: 0, padding: 4, borderRadius: 32, marginVertical: 8 }]}>
-    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 4, top: 4, bottom: 4, width, borderRadius: 24, backgroundColor: '#373839', transform: [{ translateX: Animated.multiply(position, width) }] }}/>
-    {tabs.map(tab => {
+  return <View accessibilityRole="tablist" style={[row, shadow, { alignSelf: 'center', backgroundColor: c.paper, gap: 0, padding: 4, borderRadius: 32, marginVertical: 8, borderWidth: c.dark ? 1 : 0, borderColor: c.line }]}>
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 4, top: 4, bottom: 4, width, borderRadius: 24, backgroundColor: c.tile, transform: [{ translateX: Animated.multiply(position, width) }] }}/>
+    {tabs.map((tab, i) => {
       const Icon = icons[tab];
       const selected = tab === active;
-      const color = selected ? '#fff' : '#bcbdbd';
-      return <Pressable key={tab} accessibilityRole="tab" aria-selected={selected} accessibilityState={{ selected }} accessibilityLabel={tab} onPress={() => select(tab)}
+      const color = selected ? c.ink : c.muted;
+      const emphasis = position.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [0, 1, 0], extrapolate: 'clamp' });
+      return <Pressable key={tab} accessibilityRole="tab" aria-selected={selected} accessibilityState={{ selected }} accessibilityLabel={tabLabel(tab)} onPress={() => select(tab)}
         style={[center, { minHeight: 48, width }]}>
-        <Icon size={20} color={color}/><Text style={{ fontSize: 12, color, fontWeight: '600' }}>{tab}</Text>
+        <Animated.View style={{ transform: [{ translateY: Animated.multiply(emphasis, -2) }] }}><Icon size={20} color={color}/></Animated.View>
+        <Animated.Text style={{ fontSize: 12, color, fontWeight: '500', opacity: emphasis.interpolate({ inputRange: [0,1], outputRange: [0.72,1] }) }}>{tabLabel(tab)}</Animated.Text>
       </Pressable>;
     })}
   </View>;
@@ -113,16 +241,22 @@ export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab;
 
 export function Copy({children,muted=false,heading=false}:{children:ReactNode;muted?:boolean;heading?:boolean}) {
   const c=useTheme();
-  return <Text accessibilityRole={heading?'header':undefined} style={[heading?type.heading:type.text,heading?c.display:{fontSize:c.bodySize},{color:muted?c.muted:c.ink}]}>{children}</Text>;
+  return <Text accessibilityRole={heading?'header':undefined} style={[type.mono,heading?c.heading:{...type.text,fontSize:c.bodySize,lineHeight:Math.round(c.bodySize*1.5)},{color:muted?c.muted:c.ink}]}>{children}</Text>;
 }
 export function ListPage({children,refresh,refreshing=false}:{children:ReactNode;refresh?:()=>void;refreshing?:boolean}) {
   const c=useTheme();
-  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:16,gap:16,paddingBottom:32}}
-    refreshControl={refresh?<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.ink}/>:undefined}>{children}</ScrollView>;
+  return <Refreshing.Provider value={refreshing}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:12,gap:10,paddingBottom:20}}
+    refreshControl={refresh?<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.ink}/>:undefined}>{children}</ScrollView></Refreshing.Provider>;
 }
 export function Skeleton() {
   const c=useTheme();
-  return <View accessible accessibilityLabel="Loading" style={{gap:16}}>{[96,48,48].map((height,i)=><View key={i} style={{height,backgroundColor:c.tile,borderRadius:16}}/>)}</View>;
+  const opacity = useShimmer();
+  return <Animated.View accessible accessibilityLabel="Loading" style={{ gap: 12, opacity }}>
+    {[96, 56, 56].map((height, i) => <Card key={i} style={{ minHeight: height, justifyContent: 'center' }}>
+      <View style={{ height: 12, width: i ? '56%' : '36%', borderRadius: 8, backgroundColor: c.tile }} />
+      <View style={{ height: i ? 8 : 16, width: i ? '32%' : '68%', borderRadius: 8, backgroundColor: c.tile }} />
+    </Card>)}
+  </Animated.View>;
 }
 function SheetBody({children,close,locked}:{children:ReactNode;close:()=>void;locked?:boolean}) {
   const dismiss=useCloseSheet(close);
@@ -132,4 +266,27 @@ function SheetBody({children,close,locked}:{children:ReactNode;close:()=>void;lo
 }
 export function DetailSheet(props:{children:ReactNode;close:()=>void;locked?:boolean}) {
   return <SheetNavigation enabled={false}><SheetBody {...props}/></SheetNavigation>;
+}
+
+/** A row of choices with a sliding selected pill. */
+export function Segmented<T extends string>({ options, value, change, label }: { options: { value: T; label: string }[]; value: T; change: (value: T) => void; label: string }) {
+  const c = useTheme();
+  const reduced = useReducedMotion();
+  const [width, setWidth] = useState(0);
+  const index = Math.max(0, options.findIndex(o => o.value === value));
+  const position = useRef(new Animated.Value(index)).current;
+  useEffect(() => {
+    if (reduced === false) animate(position, index, 200); else position.setValue(index);
+    return () => position.stopAnimation();
+  }, [index, position, reduced]);
+  const step = width / options.length;
+  return <View accessibilityRole="radiogroup" accessibilityLabel={label} onLayout={e => setWidth(e.nativeEvent.layout.width - 8)}
+    style={[row, { gap: 0, padding: 4, borderRadius: 14, backgroundColor: c.tile }]}>
+    {width > 0 && <Animated.View pointerEvents="none" style={[shadow, { position: 'absolute', left: 4, top: 4, bottom: 4, width: step, borderRadius: 10,
+      backgroundColor: c.paper, transform: [{ translateX: Animated.multiply(position, step) }] }]} />}
+    {options.map(o => <NativePressable key={o.value} accessibilityRole="radio" accessibilityState={{ checked: o.value === value }} aria-checked={o.value === value}
+      onPress={() => change(o.value)} style={[center, { flex: 1, minHeight: 40 }]}>
+      <Text style={[type.label, { color: o.value === value ? c.ink : c.muted }]}>{o.label}</Text>
+    </NativePressable>)}
+  </View>;
 }

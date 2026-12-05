@@ -1,23 +1,23 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, BackHandler, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import { AccessibilityInfo, BackHandler, View, Text } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
-import { Action, Card, Copy, ListPage, Notice, PillTabBar, Skeleton } from '../../ui';
+import { Action, EmptyState, SuccessMoment, VerticalMark, Card, Copy, ListPage, Notice, PillTabBar, Skeleton } from '../../ui';
 import { BusinessStyle, type, useTheme } from '../../theme';
-import { TabContent } from '../../motion';
+import { EntranceGroup, Entrance, TabContent } from '../../motion';
 import { message } from '../../lib/api';
 import { openWebPage } from '../../lib/web';
-import type { Tab } from '../../verticals';
+import { tabLabel, type Tab } from '../../verticals';
 import { useAppActive, useStore } from '../core';
 import { CustomerProfileRouter } from '../customer-profile/router';
 import { CustomerMenuRouter } from '../customer-menu/router';
-import type { MenuInteractor } from '../customer-menu/interactor';
+import type { Item, MenuInteractor } from '../customer-menu/interactor';
 import { CustomerOrdersRouter } from '../customer-orders/router';
 import { CustomerClassesRouter } from '../customer-classes/router';
 import type { buildCustomerHome } from './builder';
 import { openOrder, ordersOf, shipmentLabel } from './interactor';
 import {
   FeesRouter,
+  FoodFigures,
   FoodHome,
   GymHome,
   HospitalHome,
@@ -25,6 +25,16 @@ import {
   ShipmentsHome,
   TimetableRouter,
 } from './sections';
+
+/** The conversational Home headline per business; the last words are highlighted. */
+const prompts: Record<string, [string, string]> = {
+  food: ['What are you craving', 'today?'],
+  hotel: ['How can we make your stay', 'better?'],
+  gym: ['Ready to move', 'today?'],
+  school: ["What's happening", 'today?'],
+  hospital: ['How are you feeling', 'today?'],
+  logistics: ['Where are your parcels', 'today?'],
+};
 
 export function CustomerHomeRouter({
   build,
@@ -36,6 +46,9 @@ export function CustomerHomeRouter({
   const [{ rib, flow }] = useState(build);
   const { outlet, tokens, pending } = useStore(flow);
   const [tab, select] = useState<Tab>('Home');
+  const [requestedItem, requestItem] = useState<Item | null>(null);
+  const [requestedOrder, requestOrder] = useState<number | null>(null);
+  const [receipt, setReceipt] = useState<number | null>(null);
   const [trackingError, setTrackingError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const active = useAppActive();
@@ -114,7 +127,8 @@ export function CustomerHomeRouter({
       setRefreshing(false);
     }
   };
-  const placed = () => {
+  const placed = (order: { number: number }) => {
+    setReceipt(order.number);
     setTrackingError('');
     select('Home');
     void home.refetch();
@@ -123,13 +137,22 @@ export function CustomerHomeRouter({
   const data = home.data;
   let body: ReactNode;
   if (tab === 'Profile') {
-    body = <CustomerProfileRouter rib={rib} busy={busy} />;
+    body = <CustomerProfileRouter rib={rib} busy={busy} figures={(config.layout === 'food' || config.layout === 'hotel') && <>
+      {home.error && <View>
+        <Notice text={message(home.error)} />
+        <Action compact label="Retry" loading={refreshing} onPress={refresh} />
+      </View>}
+      {data ? <FoodFigures rib={rib} home={data} orders={orders} outlet={selectedOutlet} hotel={config.layout === 'hotel'} orderHistory={() => select('Orders')} />
+        : !home.error && <Skeleton />}
+    </>} />;
   } else if (tab === 'Order') {
     body = menu.data ? (
       <CustomerMenuRouter
         rib={rib}
         flow={flow}
         menu={menu.data}
+        initialItem={requestedItem}
+        consumeInitialItem={() => requestItem(null)}
         placed={placed}
         refresh={refresh}
         refreshing={refreshing}
@@ -144,6 +167,9 @@ export function CustomerHomeRouter({
       <CustomerOrdersRouter
         rib={rib}
         orders={orders}
+        initialOrder={requestedOrder}
+        consumeInitialOrder={() => requestOrder(null)}
+        orderFood={() => select('Order')}
         tokens={tokens}
         refresh={refresh}
         refreshing={refreshing}
@@ -163,21 +189,34 @@ export function CustomerHomeRouter({
         body = (
           <FoodHome
             rib={rib}
-            home={data}
             orders={orders}
-            cash={selectedOutlet?.payment_mode === 'cash'}
+            outlet={selectedOutlet}
             orderFood={() => select('Order')}
-            tokens={tokens}
+            orderHistory={() => select('Orders')}
+            reorder={item => {
+              if (!selectedOutlet || flow.snapshot().busy) return;
+              flow.outlet(selectedOutlet.outlet_id);
+              if (flow.snapshot().cart.lines.length >= 50) {
+                select('Order');
+                return;
+              }
+              if (item.groups.length) requestItem(item);
+              else flow.add({ item, qty: 1, ids: [] });
+              select('Order');
+            }}
+            openDetail={number => {
+              requestOrder(number);
+              select('Orders');
+            }}
             hotel={config.layout === 'hotel'}
-            prioritizeOrder={!!orders.find((o) => tokens[o.number] && openOrder(o))}
           />
         );
         break;
       case 'gym':
-        body = <GymHome rib={rib} home={data} />;
+        body = <GymHome rib={rib} home={data} refresh={home.refetch} classes={() => select('Classes')} />;
         break;
       case 'school':
-        body = <SchoolHome rib={rib} home={data} />;
+        body = <SchoolHome rib={rib} home={data} fees={() => select('Fees')} timetable={() => select('Timetable')} />;
         break;
       case 'hospital':
         body = <HospitalHome rib={rib} home={data} />;
@@ -186,7 +225,7 @@ export function CustomerHomeRouter({
         body = <ShipmentsHome rib={rib} home={data} />;
         break;
       default:
-        body = <Copy muted>No activity yet.</Copy>;
+        body = <EmptyState text="No activity yet." />;
     }
   }
   const error =
@@ -199,7 +238,9 @@ export function CustomerHomeRouter({
     </View>
   );
   const guardian = profile.relation === 'guardian';
-  const title = tab === 'Home' ? (guardian ? profile.name : profile.business) : tab;
+  const title = tab === 'Home' ? profile.business : tabLabel(tab);
+  const subtitle = tab === 'Home' ? ['Hi ' + profile.name.split(/\s+/)[0], data?.class_name, guardian && 'Parent view'].filter(Boolean).join(' · ') : profile.business;
+  const prompt = prompts[config.layout];
   return (
     <BusinessStyle.Provider value={config}>
       <View style={{ flex: 1, backgroundColor: c.dark ? config.darkPage : config.page }}>
@@ -207,43 +248,36 @@ export function CustomerHomeRouter({
           style={{
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 16,
-            paddingHorizontal: 16,
-            paddingTop: 16,
-            paddingBottom: 8,
+            gap: 12,
+            paddingHorizontal: 12,
+            paddingTop: 10,
+            paddingBottom: 2,
           }}
         >
+          <VerticalMark config={config} />
           <View style={{ flex: 1 }}>
             <Text accessibilityRole="header" style={[type.heading, config.display, { color: c.ink }]}>
               {title}
             </Text>
-            <Copy muted>{guardian ? 'Parent view' : tab === 'Home' ? profile.name : profile.business}</Copy>
+            <Copy muted>{subtitle}</Copy>
           </View>
-          {(tab === 'Order' || config.layout === 'logistics' || config.layout === 'school') && (
-            <Svg accessible={false} width={42} height={42} viewBox="0 0 48 48">
-              <Path
-                d={config.art}
-                fill="none"
-                stroke={c.dark ? config.tint : config.accent}
-                strokeWidth={2}
-                strokeDasharray={config.layout === 'logistics' ? '3 3' : undefined}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </Svg>
-          )}
         </View>
+        {tab === 'Home' && prompt && <Text accessibilityRole="header" style={{ paddingHorizontal: 12, paddingTop: 2, paddingBottom: 6, fontSize: 24, lineHeight: 30,
+          fontWeight: '700', letterSpacing: -0.5, color: c.ink }}>{prompt[0] + ' '}<Text style={{ color: c.dark ? config.tint : config.accent,
+          backgroundColor: c.dark ? config.accent + '33' : config.tint }}>{prompt[1]}</Text></Text>}
         <TabContent active={tab}>
           {tab === 'Order' && menu.data ? (
             <>
               {errors}
-              {body}
+              <EntranceGroup>{body}</EntranceGroup>
             </>
           ) : (
             <ListPage refresh={refresh} refreshing={refreshing}>
               {errors}
+              {tab === 'Home' && receipt !== null ? <SuccessMoment title={'Order #' + receipt + ' placed'} detail="We will show its progress here" accent={c.dark ? config.tint : config.accent} done={() => setReceipt(null)} /> :
+              <EntranceGroup key={data ? 'content' : 'loading'}>
               {tab === 'Home' && pending && !orders.some((o) => o.number === pending.number) && (
-                <Card>
+                <Entrance><Card>
                   <Copy muted>Your order</Copy>
                   <Copy heading>#{pending.number}</Copy>
                   <Copy>{rib.money(pending.total)}</Copy>
@@ -257,9 +291,10 @@ export function CustomerHomeRouter({
                     }
                   />
                   <Notice text={trackingError} />
-                </Card>
+                </Card></Entrance>
               )}
               {body}
+              </EntranceGroup>}
             </ListPage>
           )}
         </TabContent>

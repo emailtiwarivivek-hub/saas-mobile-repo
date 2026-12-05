@@ -43,6 +43,8 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## UI checklist
 
+The look of every business (type, shapes, colour use, focal band) is defined in DESIGN.md and its tokens live in `src/verticals.ts` and `src/theme.ts`. Read DESIGN.md before changing any screen; use `Card band` for a focal block and theme tokens (`c.heading`, `c.primary`, `c.buttonRadius`, `c.success`) instead of hard-coded colours or sizes. Never set `fontFamily`: the app uses the phone font. Give every submit a loading state (`Action loading`) and a success moment (`SuccessMoment`, `showToast` or an inline tick inside sheets).
+
 1. Give each screen one focal point. Lead Home with the open order or the business-specific summary. Keep pull-to-refresh on customer lists. Order cards show the number, amount and live progress.
 2. Use a 4/8 spacing scale, usually 8, 16, 24 and 32. Keep labels close to inputs and separate groups. Use three columns for five or six tools and four for four or eight. Keep long labels readable.
 3. Use one font and a small type scale. Distinguish headings with weight, tighter tracking and stronger contrast. Use muted grey for supporting text.
@@ -50,3 +52,7 @@ Docs: https://docs.expo.dev/eas/index.md
 5. Use real API figures and names. Show loading, empty and error states explicitly.
 6. Use a consistent radius scale, smaller nested corners, subtle 1 px borders and two soft shadow layers. Align icons with text and use consistent sizes and strokes. Give icon buttons labels and at least 44 px touch targets.
 7. Use built-in Animated or LayoutAnimation. Sheets slide up and accept a downward drag where dismissible. Grow OrderDetail from its card, cross-fade tabs and slide the active bottom pill. Ease out over about 220 ms opening and 160 ms closing. Skip transitions when the OS requests reduced motion.
+
+8. Use `VerticalMark` in customer headers and `EmptyState` with the vertical illustration, one sentence and an available action. Use `Pressable` from `src/ui.tsx` for interactive cards and controls. Keep order history compact under “Earlier” and preserve the full live ticket.
+9. Wrap first-loaded screen content in `EntranceGroup`. Wrap visible sections and keyed list rows in `Entrance` for an 8 px rise with a 40 ms stagger capped at six positions. Keep the group mounted across refreshes. Inside a refreshable `ListPage`, pass a stable data revision to `RefreshRow` for a single highlight after a manual refresh.
+10. Use `useTransition` for changing progress and `useBump` for one-shot feedback. Drive transforms and opacity natively and use the JS driver for widths, SVG strokes and formatted figures. Use `CountUp` for first-show amounts and percentages and `Skeleton` for loading. Keep transitions within 120–320 ms, with 500 ms for number counts. Only skeletons repeat. Respect `useReducedMotion()` and show the final value immediately when enabled.

@@ -52,8 +52,13 @@ export class CustomerHomeInteractor {
     return '/api/portal/people/' + encodeURIComponent(this.profile.person_id);
   }
   home = () => this.deps.api.request<Home>(this.base + '/home');
+  cancelOrder = (number: number) =>
+    this.deps.api.request<{ status: 'cancelled' }>(this.base + '/orders/' + number + '/cancel', 'POST');
   menu = () => this.deps.api.request<Menu>(this.base + '/menu');
   money = (amount: number) => this.currencyFormat.format(amount);
+  // Short form for the small figure tiles, e.g. ₹15K, so a figure never wraps.
+  shortMoney = (amount: number) =>
+    new Intl.NumberFormat(undefined, { style: 'currency', currency: this.profile.currency, notation: 'compact', maximumFractionDigits: 1 }).format(amount);
   date = (value: string) =>
     (value.length === 10 ? this.calendarDateFormat : this.dateFormat).format(new Date(value));
   timestamp = (value: string) => this.timestampFormat.format(new Date(value));

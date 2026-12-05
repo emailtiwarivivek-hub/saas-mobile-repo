@@ -1,26 +1,79 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useSyncExternalStore } from 'react';
+import * as SecureStore from 'expo-secure-store';
+import { Platform, useColorScheme, type TextStyle } from 'react-native';
 import type { VerticalConfig } from './verticals';
-import { useColorScheme } from 'react-native';
 
-const light = { dark: false, page: '#f7f7f5', paper: '#ffffff', tile: '#f4f5f4', ink: '#101110', muted: '#555b57', line: '#191a191a', focus: '#171817' };
-const dark = { dark: true, page: '#101110', paper: '#1c1d1c', tile: '#282a28', ink: '#fafafa', muted: '#bdc2bd', line: '#ffffff28', focus: '#ffffff' };
+/** The customer's appearance choice; 'system' follows the phone. Saved on the device. */
+export type ThemeMode = 'system' | 'light' | 'dark';
+const modeKey = 'blade.theme';
+let mode: ThemeMode = 'system';
+const listeners = new Set<() => void>();
+const publish = (next: ThemeMode) => { mode = next; listeners.forEach(l => l()); };
+const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+export const useThemeMode = () => useSyncExternalStore(subscribe, () => mode, () => mode);
+export async function restoreThemeMode() {
+  try {
+    const saved = Platform.OS === 'web' ? localStorage.getItem(modeKey) : await SecureStore.getItemAsync(modeKey);
+    if (mode === 'system' && (saved === 'light' || saved === 'dark')) publish(saved);
+  } catch { /* Keep the system appearance. */ }
+}
+export function setThemeMode(next: ThemeMode) {
+  publish(next);
+  if (Platform.OS === 'web') {
+    try {
+      if (next === 'system') localStorage.removeItem(modeKey);
+      else localStorage.setItem(modeKey, next);
+    } catch { /* Keep the selected appearance for this session. */ }
+    return;
+  }
+  const write = next === 'system' ? SecureStore.deleteItemAsync(modeKey) : SecureStore.setItemAsync(modeKey, next);
+  void write.catch(() => undefined);
+}
+
+// Quick-commerce neutrals: a cool grey page so white cards read as tiles.
+const light = { dark: false, page: '#ffffff', paper: '#ffffff', tile: '#f1f2f4', ink: '#111214', muted: '#5c616b', line: '#1112141a', focus: '#111214', success: '#1a7f45' };
+const dark = { dark: true, page: '#0e0f11', paper: '#1a1b1e', tile: '#25272b', ink: '#f5f6f7', muted: '#a8adb6', line: '#ffffff1f', focus: '#ffffff', success: '#4cc27f' };
 export const BusinessStyle = createContext<VerticalConfig | null>(null);
+/** True inside a business's dark focal band: text and lines switch to the band's ink. */
+export const OnBand = createContext(false);
 export function useTheme() {
-  const base = useColorScheme() === 'dark' ? dark : light;
+  const system = useColorScheme();
+  const chosen = useThemeMode();
+  const base = (chosen === 'system' ? system : chosen) === 'dark' ? dark : light;
   const design = useContext(BusinessStyle);
-  return { ...base, paper: design ? base.dark ? design.darkSurface : design.surface : base.paper,
-    cardRadius: design?.radius ?? radius, display: design?.display,
-    bodySize: design?.layout === 'hospital' ? 18 : 16 };
+  const onBand = useContext(OnBand);
+  const theme = {
+    ...base,
+    page: design ? base.dark ? design.darkPage : design.page : base.page,
+    paper: design ? base.dark ? design.darkSurface : design.surface : base.paper,
+    cardRadius: design?.radius ?? radius,
+    buttonRadius: design?.buttonRadius ?? 999,
+    elevation: design?.elevation ?? 'soft',
+    display: design?.display,
+    heading: { ...type.heading, ...design?.heading } as TextStyle,
+    bodySize: design?.bodySize ?? 16,
+    // On dark pages a black primary would vanish, so it becomes the page ink.
+    primary: design && !(base.dark && isDark(design.primary)) ? design.primary : base.dark ? '#fafafa' : '#0b0b0c',
+    onBand,
+  };
+  if (!onBand || !design) return theme;
+  return { ...theme, ink: design.bandInk, muted: design.bandInk + 'b8', line: design.bandInk + '2e', paper: design.band, tile: design.bandInk + '1f' };
+}
+/** Readable text colour on a filled background. */
+export const inkOn = (fill: string) => (isDark(fill) ? '#ffffff' : '#0b0b0c');
+function isDark(hex: string) {
+  const n = parseInt(hex.slice(1, 7), 16);
+  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 140;
 }
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, section: 48 };
 export const size = { control: 48, mark: 36, form: 440, page: 680 };
 export const radius = 20;
-export const shadow = { boxShadow: '0px 1px 2px rgba(0,0,0,0.04), 0px 4px 12px rgba(0,0,0,0.04)' } as const;
+export const shadow = { boxShadow: '0px 1px 2px rgba(0,0,0,0.04), 0px 6px 16px rgba(0,0,0,0.06)' } as const;
 export const type = {
-  title: { fontSize: 36, lineHeight: 41, fontWeight: '700', letterSpacing: -1.6 },
-  brand: { fontSize: 28, lineHeight: 36, fontWeight: '700', letterSpacing: -1.2 },
-  heading: { fontSize: 24, lineHeight: 32, fontWeight: '700', letterSpacing: -0.6 },
+  title: { fontSize: 36, lineHeight: 41, fontWeight: '700', letterSpacing: -0.8 },
+  brand: { fontSize: 28, lineHeight: 36, fontWeight: '700', letterSpacing: -0.6 },
+  heading: { fontSize: 24, lineHeight: 32, fontWeight: '700', letterSpacing: -0.3 },
   text: { fontSize: 16, lineHeight: 24 },
-  label: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  label: { fontSize: 14, lineHeight: 20, fontWeight: '500' },
   mono: { fontVariant: ['tabular-nums'] as ['tabular-nums'] },
 } as const;

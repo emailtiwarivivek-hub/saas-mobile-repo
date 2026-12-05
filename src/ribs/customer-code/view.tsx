@@ -1,20 +1,25 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, StyleSheet, View, Text, TextInput } from 'react-native';
 import { Action, Notice } from '../../ui';
 import { type, useTheme } from '../../theme';
-import { useCloseSheet } from '../../motion';
+import { Check } from 'lucide-react-native';
+import { useBump, useCloseSheet, useShake } from '../../motion';
 import { AuthLayout } from '../logged-out/view';
+import type { PendingCodeOperation } from './interactor';
 
-export function CustomerCodeView({ email, code, error, busy, resendAt, enter, resend, back }: {
-  email: string; code: string; error: string; busy: boolean; resendAt: number; enter: (text: string) => void; resend: () => void; back: () => void;
+export function CustomerCodeView({ email, code, error, pending, resendAt, enter, resend, back }: {
+  email: string; code: string; error: string; pending: PendingCodeOperation; resendAt: number; enter: (text: string) => void; resend: () => void; back: () => void;
 }) {
+  const busy = pending !== null;
   const c = useTheme();
   const close = useCloseSheet(back);
   const [now, tick] = useState(Date.now);
   const [focused, focus] = useState(false);
-  const seconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
+  const shake = useShake(error);
+  const [firstSend] = useState(resendAt);
+  const resent = useBump(resendAt, true);
+  const seconds = Math.min(30, Math.max(0, Math.ceil((resendAt - now) / 1000)));
   useEffect(() => {
-    tick(Date.now());
     const timer = setInterval(() => {
       const time = Date.now();
       tick(time);
@@ -23,14 +28,17 @@ export function CustomerCodeView({ email, code, error, busy, resendAt, enter, re
     return () => clearInterval(timer);
   }, [resendAt]);
   return <AuthLayout back={back}><Text accessibilityRole="header" style={[type.heading, { color: c.ink }]}>Enter your code</Text>
-    <Text style={[type.text, { color: c.muted }]}>Sent to {email}</Text>
-    <View style={{ flexDirection: 'row', gap: 8, marginVertical: 16 }}>
+    <Animated.View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, transform: [{ scale: resent }] }}>
+      {resendAt !== firstSend && <Check size={16} color={c.success} strokeWidth={3} />}
+      <Text accessibilityLiveRegion="polite" style={[type.text, { color: c.muted, flexShrink: 1 }]}>{resendAt !== firstSend ? 'New code sent to ' : 'Sent to '}{email}</Text>
+    </Animated.View>
+    <Animated.View style={{ flexDirection: 'row', gap: 8, marginVertical: 16, transform: [{ translateX: shake }] }}>
       {Array.from({ length: 6 }, (_, i) => <View key={i} accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
-        style={{ flex: 1, height: 56, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, borderWidth: 1, borderColor: focused && i === code.length ? c.focus : c.line }}>
+        style={{ flex: 1, height: 56, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, borderWidth: error ? 1.5 : 1, borderColor: error ? '#d93025' : focused && i === code.length ? c.focus : code[i] ? c.ink : c.line }}>
         <Text style={[type.heading, { color: c.ink }]}>{code[i]}</Text></View>)}
       <TextInput accessibilityLabel="Six-digit verification code" autoFocus autoComplete="one-time-code" textContentType="oneTimeCode" keyboardType="number-pad" value={code} onChangeText={enter}
         editable={!busy} selectTextOnFocus caretHidden onFocus={() => focus(true)} onBlur={() => focus(false)} style={[StyleSheet.absoluteFill, { opacity: 0.02, color: 'transparent' }]}/>
-    </View><Notice text={error}/>{busy && <Text accessibilityLiveRegion="polite" style={{ color: c.muted }}>Please wait…</Text>}
+    </Animated.View><Notice text={error}/>{busy && <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><ActivityIndicator size="small" color={c.muted} /><Text style={{ color: c.muted }}>{pending === 'resend' ? 'Sending a new code' : 'Checking code'}</Text></View>}
     <Action disabled={busy || seconds > 0} label={seconds ? 'Resend code in ' + seconds + 's' : 'Resend code'} onPress={resend}/>
     <Action label="Use a different email" onPress={close}/>
   </AuthLayout>;

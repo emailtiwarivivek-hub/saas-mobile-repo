@@ -21,6 +21,132 @@ export function animate(value: Animated.Value, toValue: number, duration: number
     .start(({ finished }) => { if (finished) done?.(); });
 }
 
+// The scope opens for the first content commit. Rows added by a refetch appear immediately.
+const EntranceScope = createContext<{ count: number; open: boolean } | null>(null);
+export const Refreshing = createContext(false);
+
+export function EntranceGroup({ children }: { children: ReactNode }) {
+  const scope = useRef({ count: 0, open: true }).current;
+  useEffect(() => { scope.open = false; }, [scope]);
+  return <EntranceScope.Provider value={scope}>{children}</EntranceScope.Provider>;
+}
+
+const timing = (value: Animated.Value, toValue: number, duration: number, native = true, delay = 0) =>
+  Animated.timing(value, { toValue, duration, delay, easing: Easing.out(Easing.cubic), useNativeDriver: native, isInteraction: false });
+
+export function Entrance({ children }: { children: ReactNode }) {
+  const scope = useContext(EntranceScope);
+  const reduced = useReducedMotion();
+  const progress = useRef(new Animated.Value(1)).current;
+  useLayoutEffect(() => {
+    if (reduced !== false || !scope?.open) { progress.setValue(1); return; }
+    const index = scope.count++;
+    progress.setValue(0);
+    const animation = timing(progress, 1, 200, true, Math.min(index, 5) * 40);
+    animation.start();
+    return () => animation.stop();
+  }, [progress, reduced, scope]);
+  return <Animated.View style={{ opacity: progress, transform: [{ translateY:
+    progress.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>{children}</Animated.View>;
+}
+
+// Layout and SVG properties use the JS driver. Transforms and opacity use the native driver.
+export function useTransition(target: number, native = true, initial = target) {
+  const reduced = useReducedMotion();
+  const value = useRef(new Animated.Value(reduced === false ? initial : target)).current;
+  useLayoutEffect(() => {
+    if (reduced !== false) { value.setValue(target); return; }
+    const animation = timing(value, target, 220, native);
+    animation.start();
+    return () => animation.stop();
+  }, [value, target, native, reduced]);
+  return value;
+}
+
+export function useBump(change: string | number, spring = false) {
+  const reduced = useReducedMotion();
+  const previous = useRef(change);
+  const value = useRef(new Animated.Value(1)).current;
+  useLayoutEffect(() => {
+    const changed = previous.current !== change;
+    previous.current = change;
+    value.setValue(1);
+    if (!changed || reduced !== false) return;
+    const animation = Animated.sequence([timing(value, 1.08, 120), spring
+      ? Animated.spring(value, { toValue: 1, speed: 48, bounciness: 0, useNativeDriver: true, restSpeedThreshold: 0.1, restDisplacementThreshold: 0.005 })
+      : timing(value, 1, 120)]);
+    animation.start();
+    return () => animation.stop();
+  }, [change, value, reduced, spring]);
+  return value;
+}
+
+export function usePressScale() {
+  const reduced = useReducedMotion();
+  const scale = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (reduced !== false) scale.setValue(1);
+    return () => scale.stopAnimation();
+  }, [reduced, scale]);
+  return { scale, press: (held: boolean) => {
+    if (reduced === false) animate(scale, held ? 0.95 : 1, held ? 90 : 160);
+  } };
+}
+
+export function CountUp({ amount, format }: { amount: number; format: (amount: number) => string }) {
+  const reduced = useReducedMotion();
+  const [initial] = useState(() => ({ amount, animate: reduced === false }));
+  const [shown, setShown] = useState(initial.animate ? 0 : amount);
+  const completed = useRef(false);
+  useLayoutEffect(() => {
+    if (completed.current || !initial.animate || reduced !== false || amount !== initial.amount) {
+      completed.current = true;
+      setShown(amount);
+      return;
+    }
+    const value = new Animated.Value(0);
+    const id = value.addListener(({ value }) => setShown(value));
+    const animation = timing(value, amount, 500, false);
+    animation.start(({ finished }) => { if (finished) completed.current = true; });
+    return () => { animation.stop(); value.removeListener(id); };
+  }, [initial, amount, reduced]);
+  return <>{format(reduced === false ? shown : amount)}</>;
+}
+
+export function RefreshRow({ revision, children }: { revision: unknown; children: ReactNode }) {
+  const refreshing = useContext(Refreshing);
+  const reduced = useReducedMotion();
+  const before = useRef(revision);
+  const wasRefreshing = useRef(false);
+  const opacity = useRef(new Animated.Value(0)).current;
+  const c = useTheme();
+  useLayoutEffect(() => {
+    if (refreshing) return;
+    if (reduced === false && before.current !== revision && wasRefreshing.current) {
+      opacity.setValue(0.14);
+      animate(opacity, 0, 320);
+    } else if (reduced !== false) opacity.setValue(0);
+    before.current = revision;
+  }, [refreshing, reduced, revision, opacity]);
+  useLayoutEffect(() => { wasRefreshing.current = refreshing; }, [refreshing]);
+  useEffect(() => () => opacity.stopAnimation(), [opacity]);
+  return <View>{children}<Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, {
+    borderRadius: c.cardRadius, backgroundColor: c.dark ? '#fff' : '#303730', opacity,
+  }]} /></View>;
+}
+
+export function useShimmer() {
+  const reduced = useReducedMotion();
+  const opacity = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (reduced !== false) { opacity.setValue(1); return; }
+    const loop = Animated.loop(Animated.sequence([timing(opacity, 0.5, 320), timing(opacity, 1, 320)]));
+    loop.start();
+    return () => loop.stop();
+  }, [reduced, opacity]);
+  return opacity;
+}
+
 const SheetClose = createContext<RefObject<(() => void) | null> | null>(null);
 
 // Installed by a router only when the attached sheet has a previous screen.
@@ -47,10 +173,11 @@ export function Sheet({ children, dismiss }: { children: ReactNode; dismiss?: ()
   const c = useTheme();
   const { height } = useWindowDimensions();
   const reduced = useReducedMotion();
+  const handle = usePressScale();
   const openingHeight = useRef(height).current;
   const y = useRef(new Animated.Value(reduced === false ? openingHeight : 0)).current;
   const handler = useContext(SheetClose);
-  const close = () => { if (dismiss) reduced !== false ? dismiss() : animate(y, height, 160, dismiss); };
+  const close = () => { if (!dismiss) return; if (reduced !== false) dismiss(); else animate(y, height, 160, dismiss); };
   useLayoutEffect(() => {
     if (!handler) return;
     handler.current = dismiss ? close : null;
@@ -69,10 +196,10 @@ export function Sheet({ children, dismiss }: { children: ReactNode; dismiss?: ()
   });
   return <Animated.View style={{ flex: 1, backgroundColor: c.paper, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden', transform: [{ translateY: y }] }}>
     <View {...pan.panHandlers} style={{ alignItems: 'center' }}>
-      {dismiss ? <Pressable accessibilityRole="button" accessibilityLabel="Dismiss sheet" onPress={close}
+      {dismiss ? <Animated.View style={{ width: '100%', transform: [{ scale: handle.scale }] }}><Pressable onPressIn={() => handle.press(true)} onPressOut={() => handle.press(false)} accessibilityRole="button" accessibilityLabel="Dismiss sheet" onPress={close}
         style={{ height: 44, width: '100%', alignItems: 'center', justifyContent: 'center' }}>
         <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: c.line }} />
-      </Pressable> : <View style={{ height: 24 }} />}
+      </Pressable></Animated.View> : <View style={{ height: 24 }} />}
     </View>{children}
   </Animated.View>;
 }
@@ -101,3 +228,17 @@ export function TabContent({ active, children }: { active: string; children: Rea
   </View>;
 }
 
+
+/** A short side-to-side shake whenever `trigger` changes to a non-empty value (wrong code, failed submit). */
+export function useShake(trigger: string) {
+  const reduced = useReducedMotion();
+  const x = useRef(new Animated.Value(0)).current;
+  useLayoutEffect(() => {
+    if (!trigger || reduced !== false) return;
+    const step = (toValue: number) => Animated.timing(x, { toValue, duration: 50, easing: Easing.linear, useNativeDriver: true });
+    const animation = Animated.sequence([step(-8), step(8), step(-6), step(6), step(-3), step(0)]);
+    animation.start();
+    return () => { animation.stop(); x.setValue(0); };
+  }, [trigger, x, reduced]);
+  return x;
+}

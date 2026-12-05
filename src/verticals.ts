@@ -1,6 +1,8 @@
-import { Platform, type TextStyle } from 'react-native';
+import type { TextStyle } from 'react-native';
 
 export type Tab = 'Home' | 'Order' | 'Orders' | 'Classes' | 'Timetable' | 'Fees' | 'Profile';
+/** The name a customer sees for a tab. */
+export const tabLabel = (tab: Tab) => (tab === 'Orders' ? 'History' : tab);
 export type Layout = 'food' | 'gym' | 'school' | 'hotel' | 'hospital' | 'logistics' | 'empty';
 type Design = {
   name: string;
@@ -10,93 +12,94 @@ type Design = {
   darkPage: string;
   surface: string;
   darkSurface: string;
+  /** Card corner radius; nested elements use less. */
   radius: number;
+  /** Button and chip radius (999 = pill). */
+  buttonRadius: number;
+  /** soft: one light two-layer shadow; flat: hairline only. */
+  elevation: 'soft' | 'flat';
+  /** Focal figure type (big numbers and the band headline). */
   display: TextStyle;
+  /** Card and section titles. */
+  heading: TextStyle;
+  bodySize: number;
+  /** The focal block: 'band' is a dark block, 'card' is a white card with an accent action. */
+  focal: 'band' | 'card';
+  band: string;
+  bandInk: string;
+  /** Primary action colour inside this business. */
+  primary: string;
   art: string;
+  /** Pastel tints that mean something (school subjects), light then dark. */
+  tints?: { light: string[]; dark: string[] };
 };
+// The principle each business borrows is described in DESIGN.md. Every business uses the phone's own font.
 const designs: Record<Layout, Design> = {
   food: {
-    name: 'Food',
-    accent: '#833e24',
-    tint: '#f5e2ce',
-    page: '#faf6ef',
-    darkPage: '#1c1815',
-    surface: '#fffdfa',
-    darkSurface: '#25201c',
-    radius: 16,
-    display: { fontWeight: '800', letterSpacing: -1 },
+    name: 'Food', accent: '#c2410c', tint: '#ffedd5',
+    page: '#ffffff', darkPage: '#0f1012', surface: '#ffffff', darkSurface: '#1b1c1f',
+    radius: 20, buttonRadius: 24, elevation: 'soft',
+    display: { fontWeight: '700', letterSpacing: -0.6 },
+    heading: { fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.2 },
+    bodySize: 16, focal: 'band', band: '#7c2d12', bandInk: '#fff7ed', primary: '#c2410c',
     art: 'M4 25h38 M8 23a15 15 0 0 1 30 0 M21 6h5 M11 31h24',
   },
   hotel: {
-    name: 'Hotel',
-    accent: '#465440',
-    tint: '#e6e9db',
-    page: '#f7f6f0',
-    darkPage: '#191b17',
-    surface: '#fffefa',
-    darkSurface: '#22251f',
-    radius: 12,
-    display: { fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif', fontWeight: '500' },
+    name: 'Hotel', accent: '#166534', tint: '#dcfce7',
+    page: '#ffffff', darkPage: '#0e110f', surface: '#ffffff', darkSurface: '#1a1e1b',
+    radius: 20, buttonRadius: 24, elevation: 'soft',
+    display: { fontWeight: '700', letterSpacing: -0.6 },
+    heading: { fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.2 },
+    bodySize: 16, focal: 'band', band: '#14532d', bandInk: '#f0fdf4', primary: '#166534',
     art: 'M6 9h32v22H6z M6 15h32 M13 24h9',
   },
   gym: {
-    name: 'Gym',
-    accent: '#a53c0c',
-    tint: '#f9d7c3',
-    page: '#f3f2ee',
-    darkPage: '#151615',
-    surface: '#fafaf7',
-    darkSurface: '#202220',
-    radius: 12,
-    display: { fontWeight: '900', letterSpacing: -1.4 },
+    name: 'Gym', accent: '#ea580c', tint: '#ffedd5',
+    page: '#ffffff', darkPage: '#0b0b0c', surface: '#ffffff', darkSurface: '#18181a',
+    radius: 20, buttonRadius: 24, elevation: 'soft',
+    display: { fontWeight: '700', textTransform: 'uppercase', letterSpacing: -0.8 },
+    heading: { fontSize: 20, lineHeight: 24, fontWeight: '700', textTransform: 'uppercase', letterSpacing: -0.2 },
+    bodySize: 16, focal: 'band', band: '#111111', bandInk: '#ffffff', primary: '#111111',
     art: 'M6 15v12 M11 10v22 M11 21h23 M34 10v22 M39 15v12',
   },
   school: {
-    name: 'School',
-    accent: '#315a89',
-    tint: '#deebf7',
-    page: '#f7f9fa',
-    darkPage: '#161b20',
-    surface: '#ffffff',
-    darkSurface: '#20262c',
-    radius: 12,
-    display: { fontWeight: '700', letterSpacing: -0.3 },
-    art: 'M9 6h27v30H9z M15 6v30 M19 14h12 M19 21h12 M19 28h8',
+    name: 'School', accent: '#1d4ed8', tint: '#dbeafe',
+    page: '#ffffff', darkPage: '#0e1014', surface: '#ffffff', darkSurface: '#191c22',
+    radius: 20, buttonRadius: 24, elevation: 'soft',
+    display: { fontWeight: '700', letterSpacing: -0.6 },
+    heading: { fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.2 },
+    bodySize: 16, focal: 'band', band: '#1e3a8a', bandInk: '#ffffff', primary: '#1d4ed8',
+    art: 'M3 17l19-9 19 9-19 9z M10 21v8q12 9 24 0v-8 M40 18v12',
+    tints: {
+      light: ['#ffedd5', '#fce7f3', '#dcfce7', '#ede9fe', '#e0f2fe', '#fef9c3'],
+      dark: ['#3a2a1c', '#3a2230', '#1c3326', '#2b2642', '#1c2f3d', '#3a3520'],
+    },
   },
   hospital: {
-    name: 'Hospital',
-    accent: '#146861',
-    tint: '#d8eeeb',
-    page: '#f8fbfa',
-    darkPage: '#141c1b',
-    surface: '#ffffff',
-    darkSurface: '#1d2726',
-    radius: 16,
-    display: { fontWeight: '700' },
+    name: 'Hospital', accent: '#0f766e', tint: '#ccfbf1',
+    page: '#ffffff', darkPage: '#0d1111', surface: '#ffffff', darkSurface: '#191e1e',
+    radius: 20, buttonRadius: 24, elevation: 'soft',
+    display: { fontWeight: '700', letterSpacing: -0.6 },
+    heading: { fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.2 },
+    bodySize: 16, focal: 'band', band: '#134e4a', bandInk: '#f0fdfa', primary: '#0f766e',
     art: 'M18 7h9v9h9v9h-9v9h-9v-9H9v-9h9z',
   },
   logistics: {
-    name: 'Courier',
-    accent: '#474587',
-    tint: '#e6e5f3',
-    page: '#f5f5f8',
-    darkPage: '#181820',
-    surface: '#fdfdff',
-    darkSurface: '#23232d',
-    radius: 12,
-    display: { fontWeight: '800', letterSpacing: -0.8 },
+    name: 'Courier', accent: '#4f46e5', tint: '#e0e7ff',
+    page: '#ffffff', darkPage: '#0e0f12', surface: '#ffffff', darkSurface: '#1a1b20',
+    radius: 20, buttonRadius: 24, elevation: 'soft',
+    display: { fontWeight: '700', letterSpacing: -0.6 },
+    heading: { fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.2 },
+    bodySize: 16, focal: 'band', band: '#111214', bandInk: '#ffffff', primary: '#111214',
     art: 'M7 31h10q7 0 7-8t7-8h5 M6 27v8 M36 11v8',
   },
   empty: {
-    name: 'Profile',
-    accent: '#404440',
-    tint: '#e8eae8',
-    page: '#f7f7f5',
-    darkPage: '#101110',
-    surface: '#ffffff',
-    darkSurface: '#1c1d1c',
-    radius: 20,
-    display: { fontWeight: '700' },
+    name: 'Profile', accent: '#111214', tint: '#e5e7eb',
+    page: '#ffffff', darkPage: '#0e0f11', surface: '#ffffff', darkSurface: '#1a1b1e',
+    radius: 20, buttonRadius: 24, elevation: 'soft',
+    display: { fontWeight: '700', letterSpacing: -0.6 },
+    heading: { fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.2 },
+    bodySize: 16, focal: 'band', band: '#111214', bandInk: '#ffffff', primary: '#111214',
     art: 'M8 20h28',
   },
 };
@@ -126,7 +129,6 @@ export function verticalConfig(vertical: string, kind?: string) {
   const tabs: Tab[] = ['Home', ...middle[layout], 'Profile'];
   return {
     ...design,
-    ticketPaper: vertical === 'cafeteria' ? { light: '#fff1d9', dark: '#35291d' } : undefined,
     name:
       vertical === 'cafeteria'
         ? 'Cafeteria'
