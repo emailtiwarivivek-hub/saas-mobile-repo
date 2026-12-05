@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, BackHandler, View, Text } from 'react-native';
+import { AccessibilityInfo, BackHandler, View } from 'react-native';
+import { Text } from '../../text';
 import { useQuery } from '@tanstack/react-query';
 import { Action, EmptyState, SuccessMoment, VerticalMark, Card, Copy, ListPage, Notice, PillTabBar, Skeleton } from '../../ui';
 import { BusinessStyle, type, useTheme } from '../../theme';

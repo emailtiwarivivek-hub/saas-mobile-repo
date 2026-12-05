@@ -1,6 +1,7 @@
 import { Entrance, EntranceGroup, Refreshing, RefreshRow } from './motion';
 import { Pressable } from './ui';
-import { FlatList, View, Text } from 'react-native';
+import { FlatList, View } from 'react-native';
+import { Text } from './text';
 import Svg, { Path } from 'react-native-svg';
 import { Check, ChevronRight } from 'lucide-react-native';
 import { type, useTheme } from './theme';

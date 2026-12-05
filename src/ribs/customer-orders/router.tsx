@@ -1,7 +1,8 @@
 import { createElement, useEffect, useRef, useState } from 'react';
 import { Check, ChevronsRight, MessageSquareText, X } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Animated, View, Text } from 'react-native';
+import { Animated, View } from 'react-native';
+import { Text } from '../../text';
 import { Action, EmptyState, Pressable, Card, ConfirmDialog, DetailSheet, ListPage, Notice } from '../../ui';
 import { Entrance, RefreshRow, useTransition } from '../../motion';
 import { type, useTheme } from '../../theme';

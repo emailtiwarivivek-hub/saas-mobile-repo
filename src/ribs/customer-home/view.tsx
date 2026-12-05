@@ -1,5 +1,6 @@
 import { createElement, isValidElement, useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, View, Text } from 'react-native';
+import { Animated, Easing, View } from 'react-native';
+import { Text } from '../../text';
 import Svg, { Path, Circle } from 'react-native-svg';
 import { Activity, BedDouble, CalendarClock, ChevronRight, ConciergeBell, Pill, Receipt, ReceiptText, Star, Wallet } from 'lucide-react-native';
 import { Card, Copy, DetailSheet, ListPage, Pressable } from '../../ui';

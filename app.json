@@ -20,7 +20,8 @@
       "favicon": "./assets/razorbill.png"
     },
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-font"
     ]
   }
 }

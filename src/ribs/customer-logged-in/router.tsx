@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { Text } from '../../text';
 import { useEffect, useState } from 'react';
 import { SheetNavigation } from '../../motion';
 import { useTheme } from '../../theme';

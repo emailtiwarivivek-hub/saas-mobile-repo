@@ -1,4 +1,5 @@
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../text';
 import { Brand, Action } from '../../ui';
 import { type, useTheme } from '../../theme';
 import { AuthLayout } from '../logged-out/view';

@@ -8,8 +8,9 @@ always one tap away) and applies them to cafés, restaurants, hotels, gyms, scho
 We copy no brand: no names, logos, colours or artwork from any other app.
 
 ## Foundations
-- **Font:** the phone's own system font everywhere (San Francisco on iOS, Roboto on Android). Never set
-  `fontFamily`. Quick-commerce weights (after Blinkit): headings 800, labels 13 px 600, body 400; ink `#1f1f1f`, muted `#666`.
+- **Font:** Plus Jakarta Sans (Google Fonts, `@expo-google-fonts/plus-jakarta-sans`), loaded in `App.tsx`. Import `Text`,
+  `TextInput` and `AnimatedText` from `src/text.tsx`, never from react-native: it turns `fontWeight` into the matching font file.
+  Never set `fontFamily`. Quick-commerce weights (after Blinkit): headings 800, labels 13 px 600, body 400; ink `#1f1f1f`, muted `#666`.
 - **Page and cards:** a white page (`#0e0f11` dark) with flat white cards (`#1a1b1e` dark): 12 px radius, a
   `#e8e8e8` hairline and no shadow; 10 px buttons. The ADD button is the only control outlined in the business colour.
 - **Figures** use tabular numbers. Money tiles use short money (₹15K) so a tile never wraps.

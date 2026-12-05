@@ -1,6 +1,7 @@
 import { Entrance, EntranceGroup, RefreshRow, useBump, useTransition } from '../../motion';
 import { createElement, useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, ScrollView, View, Text, TextInput } from 'react-native';
+import { ActivityIndicator, Animated, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '../../text';
 import {
   Beef, CakeSlice, ChevronRight, Coffee, Cookie, Croissant, CupSoda, Drumstick, Egg, Fish, IceCreamCone, LayoutGrid,
   Leaf, Pizza, Salad, Sandwich, ReceiptText, ShoppingBag, Soup, Tag, Utensils, Wine, type LucideIcon,

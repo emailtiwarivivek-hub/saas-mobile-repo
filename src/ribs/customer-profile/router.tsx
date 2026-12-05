@@ -1,5 +1,6 @@
 import { createElement, type ReactNode } from 'react';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../text';
 import { ChevronRight, LogOut, Moon, ReceiptText, Repeat, Sun, Smartphone, type LucideIcon } from 'lucide-react-native';
 import { Card, Pressable, Segmented } from '../../ui';
 import { setThemeMode, type, useTheme, useThemeMode, type ThemeMode } from '../../theme';

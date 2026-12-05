@@ -1,5 +1,6 @@
 import { useContext, useLayoutEffect, useState, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Platform, ScrollView, RefreshControl, useWindowDimensions, Image, Pressable as NativePressable, type PressableProps, View, type StyleProp, type ViewStyle, Text, TextInput } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Platform, ScrollView, RefreshControl, useWindowDimensions, Image, Pressable as NativePressable, type PressableProps, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text, TextInput, AnimatedText } from './text';
 import { CalendarDays, Check, Minus, Plus, Utensils, Wallet, House, ReceiptText, Search, Trash2, UserRound, X } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
 import { BusinessStyle, OnBand, inkOn, shadow, size, space, type, useTheme } from './theme';
@@ -157,7 +158,7 @@ export function AddStepper({ qty, add, remove, label, accent, disabled = false, 
       transform: [{ scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]}>
       <NativePressable {...handlers} hitSlop={hit} accessibilityRole="button" accessibilityLabel={(qty === 1 ? 'Remove ' : 'Remove one ') + label} onPress={remove} style={[center, { flex: 1, alignSelf: 'stretch' }]}>
         {qty === 1 ? <Trash2 size={15} color={fg} strokeWidth={2.5} /> : <Minus size={16} color={fg} strokeWidth={3} />}</NativePressable>
-      <Animated.Text accessibilityLiveRegion="polite" accessibilityLabel={qty + ' in cart'} style={[type.label, type.mono, { color: fg, fontWeight: '700', minWidth: 20, textAlign: 'center', transform: [{ scale: bump }] }]}>{qty}</Animated.Text>
+      <AnimatedText accessibilityLiveRegion="polite" accessibilityLabel={qty + ' in cart'} style={[type.label, type.mono, { color: fg, fontWeight: '700', minWidth: 20, textAlign: 'center', transform: [{ scale: bump }] }]}>{qty}</AnimatedText>
       <NativePressable {...handlers} hitSlop={hit} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Add one more ' + label} onPress={add} style={[center, { flex: 1, alignSelf: 'stretch', opacity: disabled ? 0.5 : 1 }]}>
         <Plus size={16} color={fg} strokeWidth={3} /></NativePressable>
     </Animated.View>
@@ -197,8 +198,8 @@ export function Pill({ text, accent }: { text: string; accent: string }) {
     return () => opacity.stopAnimation();
   }, [text, reduced, opacity]);
   return <View style={{ alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 32, backgroundColor: accent }}>
-    {outgoing && <Animated.Text aria-hidden numberOfLines={1} style={[type.label, { position: 'absolute', color: inkOn(accent), opacity: Animated.subtract(1, opacity) }]}>{outgoing}</Animated.Text>}
-    <Animated.Text style={[type.label, type.mono, { color: inkOn(accent), opacity }]}>{text}</Animated.Text></View>;
+    {outgoing && <AnimatedText aria-hidden numberOfLines={1} style={[type.label, { position: 'absolute', color: inkOn(accent), opacity: Animated.subtract(1, opacity) }]}>{outgoing}</AnimatedText>}
+    <AnimatedText style={[type.label, type.mono, { color: inkOn(accent), opacity }]}>{text}</AnimatedText></View>;
 }
 
 export function Signature({ text }: { text: string }) {
@@ -239,7 +240,7 @@ export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab;
       return <Pressable key={tab} accessibilityRole="tab" aria-selected={selected} accessibilityState={{ selected }} accessibilityLabel={tabLabel(tab)} onPress={() => select(tab)}
         style={[center, { minHeight: 48, width }]}>
         <Animated.View style={{ transform: [{ translateY: Animated.multiply(emphasis, -2) }] }}><Icon size={20} color={color}/></Animated.View>
-        <Animated.Text style={{ fontSize: 12, color, fontWeight: '500', opacity: emphasis.interpolate({ inputRange: [0,1], outputRange: [0.72,1] }) }}>{tabLabel(tab)}</Animated.Text>
+        <AnimatedText style={{ fontSize: 12, color, fontWeight: '500', opacity: emphasis.interpolate({ inputRange: [0,1], outputRange: [0.72,1] }) }}>{tabLabel(tab)}</AnimatedText>
       </Pressable>;
     })}
   </View>;

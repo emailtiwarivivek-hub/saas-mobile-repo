@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, View, Text } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
+import { Text } from './text';
 import { Check } from 'lucide-react-native';
 import { useReducedMotion } from './motion';
 import { useTheme } from './theme';

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, StyleSheet, View, Text, TextInput } from 'react-native';
+import { ActivityIndicator, Animated, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../text';
 import { Action, Notice } from '../../ui';
 import { type, useTheme } from '../../theme';
 import { Check } from 'lucide-react-native';

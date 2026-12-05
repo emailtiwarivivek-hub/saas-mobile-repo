@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { View, Text, TextInput } from 'react-native';
+import { View } from 'react-native';
+import { Text, TextInput } from '../../text';
 import { Mail } from 'lucide-react-native';
 import { Action, Notice } from '../../ui';
 import { type, useTheme } from '../../theme';

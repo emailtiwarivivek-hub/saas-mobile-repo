@@ -1,7 +1,8 @@
 import { Entrance, CountUp, RefreshRow } from '../../motion';
 import { createElement, useState } from 'react';
 import { ChevronRight } from 'lucide-react-native';
-import { ScrollView, View, Text } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Text } from '../../text';
 import type { Due, Home, Lesson, Menu, OrderSummary } from '../../lib/portal';
 import { openWebPage } from '../../lib/web';
 import { Action, EmptyState, Pressable, Card, Copy, Dot, Notice, Pill } from '../../ui';

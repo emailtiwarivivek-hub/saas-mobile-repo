@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Animated, StyleSheet, ScrollView, View, Text } from 'react-native';
+import { ActivityIndicator, Animated, StyleSheet, ScrollView, View } from 'react-native';
+import { Text, AnimatedText } from '../../text';
 import { Check } from 'lucide-react-native';
 import { showToast } from '../../toast';
 import type { GymClass, Home } from '../../lib/portal';
@@ -20,7 +21,7 @@ function BookingButton({ booked, busy, change, loading = false }: { booked: bool
       width: progress.interpolate({ inputRange: [0, 1], outputRange: [72, 104] }),
       backgroundColor: progress.interpolate({ inputRange: [0, 1], outputRange: [c.primary, c.tile] }) }}>
       {loading ? <ActivityIndicator size="small" color={booked ? c.ink : inkOn(c.primary)} style={{ position: 'absolute' }} /> : null}
-      <Animated.Text aria-hidden style={[type.label, { color: inkOn(c.primary), opacity: loading ? 0 : Animated.subtract(1, progress) }]}>Book</Animated.Text>
+      <AnimatedText aria-hidden style={[type.label, { color: inkOn(c.primary), opacity: loading ? 0 : Animated.subtract(1, progress) }]}>Book</AnimatedText>
       <Animated.View aria-hidden style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', opacity: loading ? 0 : progress }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Check size={14} color={c.success} strokeWidth={3} /><Text style={[type.label, { color: c.ink }]}>Booked</Text></View>
         <Text style={{ fontSize: 12, color: c.muted }}>Cancel</Text>
