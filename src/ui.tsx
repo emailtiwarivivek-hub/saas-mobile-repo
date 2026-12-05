@@ -1,4 +1,4 @@
-import { useContext, useLayoutEffect, useState, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { useContext, useId, useLayoutEffect, useState, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Platform, ScrollView, RefreshControl, useWindowDimensions, Image, Pressable as NativePressable, type PressableProps, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, TextInput, AnimatedText } from './text';
 import { CalendarDays, Check, Minus, Plus, Utensils, Wallet, House, ReceiptText, Search, Trash2, UserRound, X } from 'lucide-react-native';
@@ -48,14 +48,21 @@ export function Brand({ onPaper = false }: { onPaper?: boolean }) {
 /** A content card. `band` makes it the business's dark focal block (text inside turns light). */
 /** The business's gradient behind a focal card: deep band colour into the accent, with two soft light circles. */
 export function Glow({ config }: { config: VerticalConfig }) {
-  return <Svg pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
-    <Defs><LinearGradient id="glow" x1="0" y1="1" x2="1" y2="0">
-      <Stop offset="0" stopColor={config.band} /><Stop offset="1" stopColor={config.accent} />
-    </LinearGradient></Defs>
-    <Rect x="0" y="0" width="100" height="100" fill="url(#glow)" />
-    <Circle cx="92" cy="6" r="30" fill="#ffffff" opacity={0.1} />
-    <Circle cx="104" cy="34" r="22" fill="#ffffff" opacity={0.08} />
-  </Svg>;
+  // Drawn at the card's measured size: a percentage-sized Svg doesn't fill the card on iOS, and stretching would make the circles ovals.
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const id = 'glow' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  const { w, h } = box;
+  return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+    onLayout={e => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+    {w > 0 && <Svg width={w} height={h}>
+      <Defs><LinearGradient id={id} x1="0" y1={h} x2={w} y2="0" gradientUnits="userSpaceOnUse">
+        <Stop offset="0" stopColor={config.band} /><Stop offset="1" stopColor={config.accent} />
+      </LinearGradient></Defs>
+      <Rect x="0" y="0" width={w} height={h} fill={'url(#' + id + ')'} />
+      <Circle cx={w - h * 0.15} cy={-h * 0.05} r={h * 0.55} fill="#ffffff" opacity={0.1} />
+      <Circle cx={w + h * 0.1} cy={h * 0.45} r={h * 0.4} fill="#ffffff" opacity={0.08} />
+    </Svg>}
+  </View>;
 }
 export function Card({ children, style, band = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; band?: boolean }) {
   const c = useTheme();
