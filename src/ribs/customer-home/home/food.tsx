@@ -103,8 +103,8 @@ export function FoodHome({
     .sort((a,b) => frequencies.get(b.name)! - frequencies.get(a.name)!) : [];
   // Several outlets are the shelves; with one outlet its categories are.
   const shelves = outlets.length > 1
-    ? outlets.map(o => ({ label: o.outlet, icon: o.outlet + ' ' + (o.items[0]?.category ?? ''), press: () => shopOutlet(o.outlet_id) }))
-    : [...new Set(outlet?.items.map(i => i.category))].map(x => ({ label: x, icon: x, press: () => shopCategory(x) }));
+    ? outlets.map(o => ({ label: o.outlet, icon: o.outlet + ' ' + (o.items[0]?.category ?? ''), count: o.items.length, press: () => shopOutlet(o.outlet_id) }))
+    : [...new Set(outlet?.items.map(i => i.category))].map(x => ({ label: x, icon: x, count: outlet?.items.filter(i => i.category === x).length ?? 0, press: () => shopCategory(x) }));
   return (
     <>
       {newest && <Ticket key={newest.number} rib={rib} order={newest} summary onPress={() => openDetail(newest.number)} />}
@@ -140,18 +140,26 @@ export function FoodHome({
         </ScrollView>
       </Entrance>}
       {!!shelves.length && <Entrance><Text style={[sectionTitle, { color: c.ink, marginBottom: 8 }]}>Shop by category</Text>
-        {/* Four to a row, like a quick-commerce home: a soft tile with the shelf's picture, the name under it. */}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 }}>
-          {shelves.map((shelf, n) => <View key={shelf.label} style={{ width: '25%', paddingHorizontal: 4 }}><Pressable accessibilityRole="button" accessibilityLabel={'Shop ' + shelf.label} onPress={shelf.press}
-            style={{ alignItems: 'center', gap: 6 }}>
-            <View style={{ alignSelf: 'stretch', aspectRatio: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: pastels[c.dark ? 'dark' : 'light'].fill[n % 6] }}>
-              {createElement(iconFor(shelf.icon), { size: 30, color: pastels[c.dark ? 'dark' : 'light'].ink[n % 6], strokeWidth: 1.75 })}
-            </View>
-            <Text numberOfLines={2} style={{ fontSize: 12, lineHeight: 15, fontWeight: '600', textAlign: 'center', color: c.ink }}>{shelf.label}</Text>
-          </Pressable></View>)}
+        {/* Two to a row, like the rest of the cards: a white card with the shelf's icon on its own soft colour, its name and size. */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {shelves.map((shelf, n) => {
+            const tone = pastels[c.dark ? 'dark' : 'light'];
+            return <View key={shelf.label} style={{ flexBasis: '45%', flexGrow: 1 }}><Pressable accessibilityRole="button"
+              accessibilityLabel={'Shop ' + shelf.label + ', ' + shelf.count + (shelf.count === 1 ? ' item' : ' items')} onPress={shelf.press}
+              style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, padding: 12, borderRadius: c.cardRadius, backgroundColor: c.paper },
+                c.dark ? { borderWidth: 1, borderColor: c.line } : shadow]}>
+              <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: tone.fill[n % 6] }}>
+                {createElement(iconFor(shelf.icon), { size: 22, color: tone.ink[n % 6], strokeWidth: 2 })}
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text numberOfLines={2} style={{ fontSize: 14, lineHeight: 18, fontWeight: '600', color: c.ink }}>{shelf.label}</Text>
+                <Text style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>{shelf.count} {shelf.count === 1 ? 'item' : 'items'}</Text>
+              </View>
+            </Pressable></View>;
+          })}
         </View>
       </Entrance>}
     </>
   );
 }
-const sectionTitle = { fontSize: 18, lineHeight: 23, fontWeight: '800', letterSpacing: -0.2 } as const;
+const sectionTitle = { fontSize: 18, lineHeight: 23, fontWeight: '600', letterSpacing: -0.2 } as const;

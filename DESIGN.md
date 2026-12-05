@@ -30,7 +30,8 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 - **Figure tiles:** figure big, label small and muted, each with an icon on its own soft colour from `pastels`
   (`src/verticals.ts`); tapping opens detail. Category tiles on Home and in the Order sidebar use the same six colours.
 - **Home (food and hotel):** the newest live order, "N more in progress", a "Let's order" card, "Order again" product
-  cards, then "Shop by category": four tiles a row (outlets when there are several, else categories) that open the menu there.
+  cards, then "Shop by category": white cards two a row, each with its icon on a soft colour, its name and item count
+  (outlets when there are several, else categories); tapping opens the menu there.
 - **Order tab:** search box on top; a left sidebar of outlets (or categories with one outlet), round picture, label and an
   accent bar on the chosen one; a grey pane with category chips, the shelf name and a two-column grid of white product
   cards (picture, name, one meta line, price and an outlined ADD; "BUY AGAIN" on dishes ordered before).
@@ -38,7 +39,7 @@ We copy no brand: no names, logos, colours or artwork from any other app.
   colour slides up from the bottom once anything is in the cart.
 - **Cart sheet:** "Your order from …" with the item count, lines with a bordered picture, price and stepper; fields;
   terms with a `Checkbox`; bill details with icons; a pay bar fixed at the bottom (total · TOTAL, "Place order ›").
-- **History:** one card per order: business and outlet · number on a grey band with the status and a round icon on
+- **History:** live and delivered orders first, cancelled ones after. One card per order: business and outlet · number on a grey band with the status and a round icon on
   the right, the first two items as "qty ×" chips plus "& N more", one button (filled "Track order" while live,
   tinted "View details" after), then "Ordered … · Bill total ₹x".
 - **Profile:** name and business with initials, the figure tiles, then "Your information" rows (icon on a grey tile,

@@ -305,7 +305,8 @@ export function CustomerOrdersRouter({
   return (
     <>
       {orders.length ? (
-        orders.map(o => <HistoryCard key={o.number} rib={rib} order={o} onPress={() => select(o.number)} />)
+        // Live and finished orders first, cancelled ones after; each group keeps its newest-first order.
+        [...orders].sort((x, y) => Number(x.status === 'cancelled') - Number(y.status === 'cancelled')).map(o => <HistoryCard key={o.number} rib={rib} order={o} onPress={() => select(o.number)} />)
       ) : (
         <EmptyState text="Your orders will appear here." action={<Action compact label="Browse menu" onPress={orderFood} />} />
       )}

@@ -266,7 +266,7 @@ export function CustomerHomeRouter({
         >
           <VerticalMark config={config} />
           {tab === 'Home' ? <View style={{ flex: 1 }}>
-            <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>{subtitle}</Text>
+            <Text style={[type.label, { color: c.ink }]}>{subtitle}</Text>
             <Text accessibilityRole="header" numberOfLines={1} style={{ fontSize: 17, lineHeight: 23, fontWeight: '600', color: c.ink }}>{title}</Text>
           </View> : <View style={{ flex: 1 }}>
             <Text accessibilityRole="header" style={[type.heading, { color: c.ink }]}>{title}</Text>
