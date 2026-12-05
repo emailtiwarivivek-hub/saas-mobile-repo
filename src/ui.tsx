@@ -1,5 +1,5 @@
-import { useContext, useLayoutEffect, useState, useEffect, useRef, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Easing, Modal, ScrollView, RefreshControl, useWindowDimensions, Image, Pressable as NativePressable, type PressableProps, View, type StyleProp, type ViewStyle, Text, TextInput } from 'react-native';
+import { useContext, useLayoutEffect, useState, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Platform, ScrollView, RefreshControl, useWindowDimensions, Image, Pressable as NativePressable, type PressableProps, View, type StyleProp, type ViewStyle, Text, TextInput } from 'react-native';
 import { CalendarDays, Check, Minus, Plus, Utensils, Wallet, House, ReceiptText, Search, Trash2, UserRound, X } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
 import { BusinessStyle, OnBand, inkOn, shadow, size, space, type, useTheme } from './theme';
@@ -65,15 +65,16 @@ export function StatCard({ label, value }: { label: string; value: ReactNode }) 
   );
 }
 
-export function Action({ label, onPress, disabled = false, primary = false, compact = false, loading = false, muted = false }: {
-  label: string; onPress: () => void; disabled?: boolean; primary?: boolean; compact?: boolean; loading?: boolean; muted?: boolean;
+export function Action({ label, onPress, disabled = false, primary = false, compact = false, loading = false, muted = false, destructive = false }: {
+  label: string; onPress: () => void; disabled?: boolean; primary?: boolean; compact?: boolean; loading?: boolean; muted?: boolean; destructive?: boolean;
 }) {
   const c = useTheme();
-  const ink = primary ? (c.onBand ? inkOn(c.ink) : inkOn(c.primary)) : muted ? c.muted : c.ink;
+  const fill = destructive ? (c.dark ? '#ff6b9a' : '#d6336c') : primary ? (c.onBand ? c.ink : c.primary) : undefined;
+  const ink = destructive ? '#fff' : fill ? inkOn(fill) : muted ? c.muted : c.ink;
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled, busy: loading }} disabled={disabled || loading} onPress={onPress}
     style={({ pressed }) => ({ ...center, minHeight: compact ? 44 : size.control, paddingHorizontal: compact ? space.md : space.lg,
       borderRadius: Math.min(c.buttonRadius, 24),
-      backgroundColor: primary ? (c.onBand ? c.ink : c.primary) : 'transparent', borderWidth: primary ? 0 : 1, borderColor: c.line, opacity: disabled && !loading ? 0.5 : pressed ? 0.85 : 1 })}>
+      backgroundColor: fill ?? 'transparent', borderWidth: fill ? 0 : 1, borderColor: c.line, opacity: disabled && !loading ? 0.5 : pressed ? 0.85 : 1 })}>
     <View style={row}>{loading && <ActivityIndicator size="small" color={ink} />}
       <Text style={[type.label, { color: ink }]}>{label}</Text></View>
   </Pressable>;
@@ -266,6 +267,55 @@ function SheetBody({children,close,locked}:{children:ReactNode;close:()=>void;lo
 }
 export function DetailSheet(props:{children:ReactNode;close:()=>void;locked?:boolean}) {
   return <SheetNavigation enabled={false}><SheetBody {...props}/></SheetNavigation>;
+}
+
+export function ConfirmDialog({ visible, title, detail, confirmLabel, dismissLabel, onConfirm, onDismiss, loading, disabled, error }: {
+  visible: boolean; title: string; detail: string; confirmLabel: string; dismissLabel: string;
+  onConfirm: () => void; onDismiss: () => void; loading: boolean; disabled?: boolean; error: string;
+}) {
+  const c = useTheme();
+  const reduced = useReducedMotion();
+  const titleRef = useRef<ComponentRef<typeof View>>(null);
+  const opacity = useRef(new Animated.Value(0)).current;
+  const [mounted, setMounted] = useState(false);
+  if (visible && !mounted) setMounted(true);
+  if (!visible && mounted && reduced !== false) setMounted(false);
+  useLayoutEffect(() => {
+    if (!mounted) return;
+    if (reduced === false) {
+      animate(opacity, visible ? 1 : 0, visible ? 200 : 160, () => { if (!visible) setMounted(false); });
+    } else {
+      opacity.setValue(visible ? 1 : 0);
+    }
+    return () => opacity.stopAnimation();
+  }, [mounted, opacity, reduced, visible]);
+
+  function focusTitle() {
+    requestAnimationFrame(() => {
+      if (!titleRef.current) return;
+      if (Platform.OS === 'web') titleRef.current.focus();
+      else AccessibilityInfo.sendAccessibilityEvent(titleRef.current, 'focus');
+    });
+  }
+
+  if (!mounted) return null;
+  const dismiss = () => { if (visible && !loading) onDismiss(); };
+  return <Modal transparent animationType="none" onRequestClose={dismiss} onShow={focusTitle}>
+    <Animated.View style={[center, { flex: 1, padding: 24, backgroundColor: '#0008', opacity }]}>
+      <NativePressable accessible={false} focusable={false} tabIndex={-1} onPress={dismiss} style={StyleSheetFill} />
+      <Card style={{ width: '100%', maxWidth: 400, padding: 24, gap: 16 }}>
+        <View ref={titleRef} accessible accessibilityRole="alert" accessibilityLabel={title} tabIndex={-1}>
+          <Text style={[c.heading, { color: c.ink }]}>{title}</Text>
+        </View>
+        <Copy muted>{detail}</Copy>
+        <Notice text={error} />
+        <View style={{ gap: 8 }}>
+          <Action destructive label={confirmLabel} onPress={onConfirm} loading={loading} disabled={!visible || disabled} />
+          <Action label={dismissLabel} onPress={dismiss} disabled={!visible || loading} />
+        </View>
+      </Card>
+    </Animated.View>
+  </Modal>;
 }
 
 /** A row of choices with a sliding selected pill. */

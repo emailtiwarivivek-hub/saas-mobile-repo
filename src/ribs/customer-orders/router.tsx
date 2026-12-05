@@ -1,8 +1,8 @@
 import { createElement, useEffect, useRef, useState } from 'react';
 import { Check, ChevronsRight, X } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Alert, Animated, Image, Platform, ScrollView, View, Text } from 'react-native';
-import { Action, EmptyState, Pressable, Card, Copy, DetailSheet, ListPage, Notice } from '../../ui';
+import { Animated, Image, Platform, ScrollView, View, Text } from 'react-native';
+import { Action, EmptyState, Pressable, Card, ConfirmDialog, Copy, DetailSheet, ListPage, Notice } from '../../ui';
 import { Entrance, RefreshRow, useBump } from '../../motion';
 import { inkOn, type, useTheme } from '../../theme';
 import type { OrderSummary } from '../../lib/portal';
@@ -199,6 +199,7 @@ export function Ticket({
 function CancelOrder({ rib, order, refresh }: { rib: Portal; order: OrderSummary; refresh: () => void }) {
   const c = useTheme();
   const sending = useRef(false);
+  const [confirming, setConfirming] = useState(false);
   const [loading, setLoading] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState('');
@@ -210,6 +211,7 @@ function CancelOrder({ rib, order, refresh }: { rib: Portal; order: OrderSummary
     setError('');
     try {
       await rib.cancelOrder(order.number);
+      setConfirming(false);
       setConfirmed(true);
       refresh();
     } catch (e) {
@@ -221,24 +223,15 @@ function CancelOrder({ rib, order, refresh }: { rib: Portal; order: OrderSummary
     }
   }
 
-  function confirm() {
-    const title = `Cancel order #${order.number}?`;
-    if (Platform.OS === 'web') {
-      if (window.confirm(title)) void cancel();
-    } else {
-      Alert.alert(title, undefined, [
-        { text: 'Keep order', style: 'cancel' },
-        { text: 'Cancel order', style: 'destructive', onPress: cancel },
-      ]);
-    }
-  }
-
   return <>
-    <Notice text={error} />
     {confirmed ? <View style={row}>
       <Check size={16} color={c.success} />
       <Text accessibilityLiveRegion="polite" style={[type.label, { color: c.success }]}>Order cancelled</Text>
-    </View> : order.status === 'placed' && <Action muted label="Cancel order" onPress={confirm} loading={loading} />}
+    </View> : order.status === 'placed' && <Action muted label="Cancel order" onPress={() => { setError(''); setConfirming(true); }} />}
+    <ConfirmDialog visible={confirming} title={`Cancel order #${order.number}?`}
+      detail="You won't be charged. This can't be undone." confirmLabel="Yes, cancel order" dismissLabel="Keep order"
+      onConfirm={cancel} onDismiss={() => { if (!sending.current) setConfirming(false); }}
+      loading={loading} disabled={order.status !== 'placed'} error={error} />
   </>;
 }
 
