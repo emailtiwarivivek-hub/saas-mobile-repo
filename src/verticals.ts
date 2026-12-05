@@ -34,8 +34,6 @@ type Design = {
   tints?: { light: string[]; dark: string[] };
   /** The Home headline; the second part is highlighted. */
   prompt?: [string, string];
-  /** The picture band is already dark, so it isn't dimmed in dark mode. */
-  darkScene?: boolean;
   /** Refresh Home this often (ms) while it is open, for things that change on their own. */
   refreshMs?: number;
   /** Home shows times that move (next class, next dose), so redraw it every minute. */
@@ -71,7 +69,7 @@ const designs: Record<Layout, Design> = {
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '800', letterSpacing: -0.2 },
     bodySize: 16, focal: 'band', band: '#9a3412', bandInk: '#fff7ed', primary: '#ea580c',
     art: 'M6 15v12 M11 10v22 M11 21h23 M34 10v22 M39 15v12',
-    prompt: ['Ready to move', 'today?'], darkScene: true, liveClock: true,
+    prompt: ['Ready to move', 'today?'], liveClock: true,
   },
   school: {
     name: 'School', accent: '#1d4ed8', tint: '#dbeafe',

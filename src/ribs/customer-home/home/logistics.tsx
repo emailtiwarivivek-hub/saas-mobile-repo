@@ -7,7 +7,7 @@ import type { Home } from '../../../lib/portal';
 import { openWebPage } from '../../../lib/web';
 import { Action, EmptyState, Pressable, Card, Copy, Dot, Notice, Pill } from '../../../ui';
 import { useTheme } from '../../../theme';
-import { Figures, Scene, Section } from '../view';
+import { Figures, Section } from '../view';
 import { shipmentLabel, type Portal } from '../interactor';
 import { dayDiff } from './shared';
 
@@ -61,8 +61,7 @@ export function ShipmentsHome({ rib, home }: { rib: Portal; home: Home }) {
           accessibilityLabel={'Track shipment ' + featured.number + ', ' + shipmentLabel(featured.status)}
           onPress={() => track(featured.track_token)}
         >
-          <Scene config={rib.config} />
-          <Card band style={{ marginTop: -28, marginHorizontal: 12 }}>
+          <Card band>
             <View
               style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}
             >

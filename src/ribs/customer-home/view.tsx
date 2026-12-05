@@ -6,7 +6,6 @@ import { Activity, BedDouble, CalendarClock, ChevronRight, ConciergeBell, Pill, 
 import { Card, Copy, DetailSheet, ListPage, Pressable } from '../../ui';
 import { inkOn, type, useTheme } from '../../theme';
 import type { Portal } from './interactor';
-import { sceneFor } from '../../scenes';
 import { pastels } from '../../verticals';
 import { Entrance, RefreshRow, useReducedMotion, useTransition } from '../../motion';
 
@@ -30,7 +29,7 @@ export function Banner({
   const config = rib.config;
   const c = useTheme();
   const ring = useTransition(progress ?? 0, false, 0);
-  // Every business leads the same way as the café's live order: its picture band with a white card floating over it.
+  // Every business leads the same way as the café's live order: its colour band with a white card floating over it.
   return (
     <Entrance><View>
       <Scene config={config} />
@@ -41,17 +40,21 @@ export function Banner({
     </View></Entrance>
   );
 }
-/** The business's picture band. It settles from a slight zoom once, when the screen first opens. */
+/** The business's band: a solid block of its colour with its icon, drawn bold. The icon rises in once when the screen opens. */
 export function Scene({ config, ratio = 3.6 }: { config: Portal['config']; ratio?: number }) {
   const c = useTheme();
   const reduced = useReducedMotion();
-  const [zoom] = useState(() => new Animated.Value(reduced === false ? 1.12 : 1));
+  const [rise] = useState(() => new Animated.Value(reduced === false ? 0 : 1));
   useEffect(() => {
-    if (reduced === false) Animated.timing(zoom, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [reduced, zoom]);
-  return <View style={{ width: '100%', aspectRatio: ratio, borderRadius: c.cardRadius, overflow: 'hidden' }}>
-    <Animated.Image accessible={false} source={sceneFor(config.layout)} resizeMode="cover"
-      style={{ width: '100%', height: '100%', opacity: c.dark && !config.darkScene ? 0.8 : 1, transform: [{ scale: zoom }] }} />
+    if (reduced === false) Animated.timing(rise, { toValue: 1, duration: 600, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [reduced, rise]);
+  return <View accessible={false} style={{ width: '100%', aspectRatio: ratio, borderRadius: c.cardRadius, overflow: 'hidden', backgroundColor: config.band }}>
+    <Animated.View style={{ position: 'absolute', top: 12, right: 20, opacity: rise,
+      transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>
+      <Svg width={56} height={56} viewBox="0 0 48 48">
+        <Path d={config.art} fill="none" stroke={config.bandInk} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
+    </Animated.View>
   </View>;
 }
 function BannerBody({ title, value, detail, art, accent, band, ring, children }: {

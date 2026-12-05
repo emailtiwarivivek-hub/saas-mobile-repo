@@ -20,7 +20,7 @@ We copy no brand: no names, logos, colours or artwork from any other app.
   steppers, the cart bar and selection. Green (`c.success`) only confirms something succeeded.
 
 ## Patterns
-- **One Home for every business:** the same order top to bottom. First the picture band (`Scene`, the business's illustration)
+- **One Home for every business:** the same order top to bottom. First the colour band (`Scene`: a solid block of the business's band colour with its icon drawn bold)
   with a white card floating over it holding the one thing that matters now (live order, membership, next dose, next
   lesson, parcel). Then the figure tiles, then sections as cards. `Banner` draws the band and card for all of them.
 - **Figure tiles:** figure big, label small and muted, each with an icon on its own soft colour from `pastels`
@@ -47,12 +47,12 @@ Screens follow Blinkit's mobile layouts, in each business's own colour.
 - Success: an order shows `SuccessMoment` (circle pops, tick draws, then the live ticket); bookings and sign-in
   show a toast (`showToast` in `src/toast.tsx`). Inside a sheet, confirm inline instead, because a sheet covers the toast.
 - Failure: a wrong code shakes the code boxes (`useShake`); cart errors bump into view.
-- The picture band settles from a slight zoom once when a screen opens (`Scene`).
+- The icon in the colour band rises in once when a screen opens (`Scene`).
 - Short ease-out, 120–320 ms; everything is skipped when the phone asks for reduced motion (see AGENTS.md).
 
 ## Per business
 
-Every business shares the type, layout and parts; only the accent, its tint, the band colour and the picture change.
+Every business shares the type, layout and parts; only the accent, its tint, the band colour and the icon change. The courier's parcel card is already a colour block, so it has no band above it.
 
 | Business | Accent | Band | Character |
 |---|---|---|---|
@@ -70,6 +70,6 @@ Every business shares the type, layout and parts; only the accent, its tint, the
 - **Shared by every business:** the parts in `src/ui.tsx`, `src/theme.ts`, `src/text.tsx`, `Banner` and `Scene` in
   `customer-home/view.tsx`, helpers in `customer-home/home/shared.tsx`, and the Order, Cart, History, Profile and sign-in
   screens. After changing one, check every business.
-- **Different for one business:** add a setting to its entry in `verticals.ts` (like `prompt`, `darkScene`, `refreshMs`,
+- **Different for one business:** add a setting to its entry in `verticals.ts` (like `prompt`, `refreshMs`,
   `liveClock`) and read it in the shared part. Shared code never checks which business it is; only the Home router picks
   the business's file.
