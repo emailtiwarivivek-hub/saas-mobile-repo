@@ -1,10 +1,10 @@
 import { createElement, useEffect, useRef, useState } from 'react';
-import { Check, ChevronsRight, X } from 'lucide-react-native';
+import { Check, ChevronsRight, MessageSquareText, X } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Animated, Image, Platform, ScrollView, View, Text } from 'react-native';
+import { Animated, Image, View, Text } from 'react-native';
 import { Action, EmptyState, Pressable, Card, ConfirmDialog, Copy, DetailSheet, ListPage, Notice } from '../../ui';
-import { Entrance, RefreshRow, useBump } from '../../motion';
-import { inkOn, type, useTheme } from '../../theme';
+import { Entrance, RefreshRow, useTransition } from '../../motion';
+import { type, useTheme } from '../../theme';
 import type { OrderSummary } from '../../lib/portal';
 import { ApiError, message } from '../../lib/api';
 import { openWebPage } from '../../lib/web';
@@ -22,33 +22,23 @@ const descriptions = {
 };
 const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const headlines = { placed: 'Order placed', preparing: 'Being prepared', ready: 'Ready to collect', delivered: 'Delivered', cancelled: 'Order cancelled' };
-/** Vertical progress: done steps filled, the current one in the business colour, the rest hollow. */
-function Timeline({ status, accent }: { status: OrderSummary['status']; accent: string }) {
+const stageLabels = { placed: 'Received', preparing: 'Preparing', ready: 'Ready', delivered: 'Done' };
+
+function TrackingBar({ status, accent }: { status: keyof typeof stageLabels; accent: string }) {
   const c = useTheme();
-  const current = stages.indexOf(status as typeof stages[number]);
-  const scale = useBump(current);
-  return (
-    <View accessible accessibilityLiveRegion={Platform.OS === 'web' ? 'polite' : undefined}
-      accessibilityLabel={label(status) + ', step ' + (current + 1) + ' of 4'}>
-      {stages.map((stage, i) => {
-        const done = i < current, now = i === current, last = i === stages.length - 1;
-        const fill = now ? accent : done ? c.ink : 'transparent';
-        return <View key={stage} style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={{ alignItems: 'center', width: 24 }}>
-            <Animated.View style={{ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: fill,
-              borderWidth: done || now ? 0 : 1.5, borderColor: c.line, transform: [{ scale: now ? scale : 1 }] }}>
-              {(done || now) && <Check size={14} color={inkOn(fill)} strokeWidth={3} />}
-            </Animated.View>
-            {!last && <View style={{ flex: 1, width: 2, minHeight: 16, marginVertical: 2, borderRadius: 1, backgroundColor: done ? c.ink : c.line }} />}
-          </View>
-          <View style={{ flex: 1, paddingBottom: last ? 0 : 14, gap: 2 }}>
-            <Text style={[type.label, { color: done || now ? c.ink : c.muted, fontWeight: now ? '600' : '500' }]}>{label(stage)}</Text>
-            {now && <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>{descriptions[stage]}</Text>}
-          </View>
-        </View>;
-      })}
-    </View>
-  );
+  const current = stages.indexOf(status);
+  const progress = useTransition(current);
+  return <View accessible accessibilityLiveRegion="polite" accessibilityLabel={stageLabels[status] + ', step ' + (current + 1) + ' of 4'}
+    style={{ flexDirection: 'row', gap: 6 }}>
+    {stages.map((stage, i) => <View key={stage} style={{ flex: 1, gap: 4 }}>
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: c.line }}>
+        <Animated.View style={{ flex: 1, borderRadius: 3, backgroundColor: accent,
+          opacity: progress.interpolate({ inputRange: [i - 1, i], outputRange: [0, 1], extrapolate: 'clamp' }) }} />
+      </View>
+      <Text style={[type.label, { textAlign: 'center', fontSize: 12, color: i === current ? c.ink : c.muted,
+        fontWeight: i === current ? '600' : '400' }]}>{stageLabels[stage]}</Text>
+    </View>)}
+  </View>;
 }
 /** The business's square badge: its art on its band colour. */
 function Badge({ rib, size = 48 }: { rib: Portal; size?: number }) {
@@ -60,11 +50,9 @@ function Badge({ rib, size = 48 }: { rib: Portal; size?: number }) {
 }
 const statusInk = (status: OrderSummary['status'], c: ReturnType<typeof useTheme>, accent: string) =>
   status === 'delivered' ? c.success : status === 'cancelled' ? (c.dark ? '#ff6b9a' : '#d6336c') : accent;
-/** A round tinted button or mark, like the status icons in the list. */
-function Round({ color, icon, label, onPress }: { color: string; icon: typeof Check; label?: string; onPress?: () => void }) {
-  const mark = <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: color + '22' }}>
+function Round({ color, icon }: { color: string; icon: typeof Check }) {
+  return <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: color + '22' }}>
     {createElement(icon, { size: 20, color, strokeWidth: 2.5 })}</View>;
-  return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ padding: 2 }}>{mark}</Pressable> : mark;
 }
 function Line({ name, value, strong, color }: { name: string; value: string; strong?: boolean; color?: string }) {
   const c = useTheme();
@@ -76,27 +64,21 @@ function Line({ name, value, strong, color }: { name: string; value: string; str
 export function Ticket({
   rib,
   order,
-  token,
   summary = false,
-  detailed = false,
   onPress,
 }: {
   rib: Portal;
   order: OrderSummary;
-  token?: string;
   summary?: boolean;
-  detailed?: boolean;
   onPress?: () => void;
 }) {
-  const c = useTheme(),
-    [error, setError] = useState('');
+  const c = useTheme();
   const open = openOrder(order);
   const cancelled = order.status === 'cancelled';
   const accent = c.dark ? rib.config.tint : rib.config.accent;
   const ink = statusInk(order.status, c, accent);
-  const follow = token ? () => void openWebPage('f/' + encodeURIComponent(token)).catch(() => setError('Could not open order tracking.')) : undefined;
   const when = rib.timestamp(order.created_at);
-  if (!open && !detailed) {
+  if (!open) {
     const card = <View style={{ paddingVertical: 12, gap: 12, borderBottomWidth: 1, borderColor: c.line }}>
       <View style={[row, { gap: 12 }]}>
         <Badge rib={rib} size={40} />
@@ -136,64 +118,75 @@ export function Ticket({
             <Text accessibilityLiveRegion="polite" style={[type.text, { color: ink, fontWeight: '600' }]}>{headlines[order.status]}</Text>
             {open && <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>{descriptions[order.status]}</Text>}
           </View>
-          {summary ? <Round color={ink} icon={ChevronsRight} /> :
-            follow && <Round color={ink} icon={ChevronsRight} label="Follow order" onPress={follow} />}
+          <Round color={ink} icon={ChevronsRight} />
         </View>
-        {open && !detailed && <View style={row} accessible accessibilityLabel={'Order progress: ' + label(order.status)}>
+        {open && <View style={row} accessible accessibilityLabel={'Order progress: ' + label(order.status)}>
           {stages.map((stage, index) => <View key={stage} style={{ flex: 1, gap: 4 }}>
             <View style={{ height: 4, borderRadius: 2, backgroundColor: index <= currentStage ? accent : c.line }} />
             <Text style={[type.label, { fontSize: 12, color: stage === order.status ? c.ink : c.muted }]}>{label(stage)}</Text>
           </View>)}
         </View>}
-        <Notice text={error} />
       </Card>
     </View>
   );
-  if (summary) return <Entrance><RefreshRow revision={order}>
+  return <Entrance><RefreshRow revision={order}>
     <Pressable accessibilityRole="button" accessibilityLabel={'View order ' + order.number + ', ' + headlines[order.status] + ', ' + when + ', ' + rib.money(order.total)} onPress={onPress}>
       {header}
     </Pressable>
   </RefreshRow></Entrance>;
-  const count = order.items.reduce((n, item) => n + item.qty, 0);
+}
+
+function DetailTicket({ rib, order, token }: { rib: Portal; order: OrderSummary; token?: string }) {
+  const c = useTheme();
+  const [error, setError] = useState('');
+  const accent = c.dark ? rib.config.tint : rib.config.accent;
+  const cancelled = order.status === 'cancelled';
+  const mutedText = [type.text, { color: c.muted }];
+  const itemSummary = (item: OrderSummary['items'][number]) =>
+    [`${item.qty} × ${item.name}`, item.options].filter(Boolean).join(' · ');
   const subtotal = order.items.reduce((n, item) => n + item.line_total, 0);
   const charges = Math.round((order.total - subtotal) * 100) / 100;
-  return <Entrance><RefreshRow revision={order}><View style={{ gap: 14 }}>
-    {header}
-    <View style={{ gap: 12 }}>
-      <View style={[row, { justifyContent: 'space-between' }]}>
-        <Text style={[c.heading, { color: c.ink }]}>Items</Text>
-        <Text style={[type.label, { color: accent }]}>{count} {count === 1 ? 'item' : 'items'}</Text>
+  return <Entrance><RefreshRow revision={order}><View style={{ gap: 24 }}>
+    <View style={{ gap: 4 }}>
+      <Text style={[type.label, { color: c.muted }]}>{[rib.profile.business, order.outlet].filter(Boolean).join(' · ')}</Text>
+      <Text accessibilityRole="header" style={{ fontSize: 34, lineHeight: 40, fontWeight: '700', letterSpacing: -0.8, color: c.ink }}>Order #{order.number}</Text>
+      <Text style={mutedText}>{rib.money(order.total)} · {rib.timestamp(order.created_at)}</Text>
+      {order.items.map((item, i) => <Text key={i} style={mutedText}>{itemSummary(item)}</Text>)}
+    </View>
+    {!!order.note && <View style={[row, { alignItems: 'flex-start', padding: 12, backgroundColor: c.tile, borderRadius: 12 }]}>
+      <MessageSquareText size={18} color={c.muted} />
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={[type.label, { color: c.muted }]}>Note for the kitchen</Text>
+        <Text style={[type.text, { color: c.ink }]}>{order.note}</Text>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
-        {order.items.map((item, i) => <View key={i} style={{ width: 72, gap: 6 }}>
-          <View style={{ width: 72, height: 72, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: c.dark ? c.tile : rib.config.tint }}>
-            <Text style={{ fontSize: 30, fontWeight: '700', color: accent }}>{item.name.charAt(0).toUpperCase()}</Text>
-            <View style={{ position: 'absolute', top: 6, right: 6, minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 6,
-              alignItems: 'center', justifyContent: 'center', backgroundColor: rib.config.band }}>
-              <Text style={{ fontSize: 12, fontWeight: '700', color: rib.config.bandInk }}>×{item.qty}</Text>
-            </View>
-          </View>
-          <Text numberOfLines={2} style={[type.label, { fontWeight: '400', color: c.ink }]}>{item.name}</Text>
-        </View>)}
-      </ScrollView>
+    </View>}
+    <View style={{ gap: 8 }}>
+      {order.status === 'cancelled' ? <>
+        <Text accessibilityLiveRegion="polite" style={[type.text, { fontWeight: '600', color: statusInk(order.status, c, accent) }]}>Order cancelled</Text>
+        {!!order.cancel_reason && <Text style={mutedText}>{order.cancel_reason}</Text>}
+      </> : <TrackingBar status={order.status} accent={accent} />}
+      {openOrder(order) && <Text style={[type.label, { textAlign: 'center', fontWeight: '400', color: c.muted }]}>{"We'll update this as your order moves along."}</Text>}
+    </View>
+    <View style={{ gap: 8 }}>
+      <Text style={[c.heading, { color: c.ink }]}>Items</Text>
       {order.items.map((item, i) => <View key={i} style={row}>
         <Text style={[type.label, { flex: 1, color: c.ink }]}>
-          {[`${item.qty} × ${item.name}`, item.options, item.free_qty > 0 && `${item.free_qty} free`].filter(Boolean).join(' · ')}
+          {[itemSummary(item), item.free_qty > 0 && `${item.free_qty} free`].filter(Boolean).join(' · ')}
         </Text>
         <Text style={[type.label, type.mono, { color: c.ink }]}>{rib.money(item.line_total)}</Text>
       </View>)}
     </View>
-    {detailed && <View style={{ gap: 4 }}>
+    <View style={{ gap: 4 }}>
       <Text style={[c.heading, { color: c.ink, marginBottom: 8 }]}>Payment</Text>
       <Line name="Items" value={rib.money(subtotal)} />
       {charges !== 0 && <Line name={charges > 0 ? 'Taxes and charges' : 'Discount'} value={(charges < 0 ? '−' : '') + rib.money(Math.abs(charges))}
         color={charges < 0 ? accent : undefined} />}
       <Line strong name="Total" value={rib.money(order.total)} color={cancelled ? c.muted : c.success} />
+    </View>
+    {!!token && <View>
+      <Action compact muted label="Follow order" onPress={() => void openWebPage('f/' + encodeURIComponent(token)).catch(() => setError('Could not open order tracking.'))} />
+      <Notice text={error} />
     </View>}
-    {detailed && !cancelled && <Card style={{ gap: 12 }}>
-      <Text style={[c.heading, { color: c.ink }]}>Progress</Text>
-      <Timeline status={order.status} accent={rib.config.accent} />
-    </Card>}
   </View></RefreshRow></Entrance>;
 }
 function CancelOrder({ rib, order, refresh }: { rib: Portal; order: OrderSummary; refresh: () => void }) {
@@ -224,7 +217,7 @@ function CancelOrder({ rib, order, refresh }: { rib: Portal; order: OrderSummary
   }
 
   return <>
-    {confirmed ? <View style={row}>
+    {confirmed && order.status === 'placed' ? <View style={row}>
       <Check size={16} color={c.success} />
       <Text accessibilityLiveRegion="polite" style={[type.label, { color: c.success }]}>Order cancelled</Text>
     </View> : order.status === 'placed' && <Action muted label="Cancel order" onPress={() => { setError(''); setConfirming(true); }} />}
@@ -277,7 +270,7 @@ export function CustomerOrdersRouter({
       {order && (
         <DetailSheet close={() => select(null)}>
           <ListPage refresh={refresh} refreshing={refreshing}>
-            <Ticket detailed rib={rib} order={order} token={tokens[order.number]} />
+            <DetailTicket rib={rib} order={order} token={tokens[order.number]} />
             {!!error && (
               <>
                 <Notice text={error} />

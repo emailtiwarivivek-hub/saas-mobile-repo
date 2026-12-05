@@ -18,6 +18,9 @@ export type LocalTime = string;
 type ShipmentEvent = { status: string; at: Timestamp };
 
 export type OrderSummary = {
+  note?: string | null;
+  outlet?: string | null;
+  cancel_reason?: string | null;
   number: number;
   status: 'placed' | 'preparing' | 'ready' | 'delivered' | 'cancelled';
   total: number;
