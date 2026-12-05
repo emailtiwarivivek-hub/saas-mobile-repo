@@ -1,5 +1,5 @@
 import { Entrance, EntranceGroup, RefreshRow, useBump, useTransition } from '../../motion';
-import { createElement, useEffect, useState } from 'react';
+import { createElement, useEffect, useState, type ReactNode } from 'react';
 import { Animated, ScrollView, View, Text, TextInput } from 'react-native';
 import {
   Beef, CakeSlice, ChevronRight, Coffee, Cookie, Croissant, CupSoda, Drumstick, Egg, Fish, IceCreamCone, LayoutGrid,
@@ -192,7 +192,11 @@ function CartSheet({
           </Copy>
         </View>
         {cart.lines.length ? (
-          <Card style={{ gap: 0, paddingVertical: 4 }}>
+          <Card style={{ gap: 0, paddingVertical: 8 }}>
+            <View style={[rowStyle, { justifyContent: 'space-between', paddingBottom: 4 }]}>
+              <Text style={[c.heading, { color: c.ink }]}>Items</Text>
+              <Text style={[type.label, { color: c.muted }]}>{cart.lines.reduce((n, l) => n + l.qty, 0)} {cart.lines.reduce((n, l) => n + l.qty, 0) === 1 ? 'item' : 'items'}</Text>
+            </View>
             {cart.lines.map((line, i) => {
               const options = line.item.groups
                 .flatMap((g) => g.options)
@@ -201,18 +205,28 @@ function CartSheet({
                 .join(', ');
               return (
                 <Entrance key={line.item.id + '/' + line.ids.join(',')}>
-                  <View style={[rowStyle, { gap: 12, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderColor: c.line }]}>
+                  {/* Like a delivery app's cart line: picture, name and options, then the stepper with the line price under it. */}
+                  <View style={[rowStyle, { gap: 12, paddingVertical: 12, alignItems: 'flex-start' }]}>
+                    <View style={{ width: 56 }}><ItemArt item={line.item} size={24} height={56} /></View>
                     <View style={{ flex: 1, gap: 2 }}>
                       <Text numberOfLines={2} style={[type.label, { color: c.ink }]}>{line.item.name}</Text>
                       {!!options && <Text numberOfLines={2} style={[type.text, { fontSize: 13, lineHeight: 18, color: c.muted }]}>{options}</Text>}
-                      <Text style={[type.label, type.mono, { color: c.ink }]}>{rib.money(unit(line) * line.qty)}</Text>
+                      <Text style={[type.text, { fontSize: 13, lineHeight: 18, color: c.muted }]}>{rib.money(unit(line))} each</Text>
                     </View>
-                    <AddStepper qty={line.qty} label={line.item.name} accent={rib.config.accent} disabled={busy || line.qty >= 100}
-                      add={() => flow.quantity(i, line.qty + 1)} remove={() => !busy && flow.quantity(i, line.qty - 1)} />
+                    <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                      <AddStepper qty={line.qty} label={line.item.name} accent={rib.config.accent} disabled={busy || line.qty >= 100}
+                        add={() => flow.quantity(i, line.qty + 1)} remove={() => !busy && flow.quantity(i, line.qty - 1)} />
+                      <Text style={[type.label, type.mono, { color: c.ink, fontWeight: '600' }]}>{rib.money(unit(line) * line.qty)}</Text>
+                    </View>
                   </View>
                 </Entrance>
               );
             })}
+            <View style={{ borderTopWidth: 1, borderColor: c.line, paddingTop: 10, paddingBottom: 4, alignItems: 'center' }}>
+              <Text style={[type.text, { color: c.muted, fontSize: 14 }]}>Forgot something?{' '}
+                <Text accessibilityRole="button" onPress={busy ? undefined : close} style={{ color: c.dark ? rib.config.tint : rib.config.accent, fontWeight: '600' }}>Add more items</Text>
+              </Text>
+            </View>
           </Card>
         ) : (
           <EmptyState text="Your cart is empty." action={<Action label="Back to menu" onPress={close} />} />
@@ -309,6 +323,8 @@ export function CustomerMenuRouter({
   placed,
   refresh,
   refreshing,
+  header,
+  buyAgain,
 }: {
   rib: Portal;
   flow: MenuInteractor;
@@ -318,6 +334,10 @@ export function CustomerMenuRouter({
   placed: (r: PlaceOrderResponse) => void;
   refresh: () => void;
   refreshing: boolean;
+  /** Shown above the outlet and grid, e.g. the live order on Home. */
+  header?: ReactNode;
+  /** Names of items the customer has ordered before: tagged and listed first. */
+  buyAgain?: Set<string>;
 }) {
   const state = useStore(flow),
     [category, setCategory] = useState<string | null>(null),
@@ -343,7 +363,7 @@ export function CustomerMenuRouter({
     (i) => (!selected || i.category === selected) &&
       (!needle || (i.name + ' ' + i.category + ' ' + i.tags.join(' ')).toLowerCase().includes(needle)),
   );
-  const column = gridWidth ? (gridWidth - 12) / 2 : 0;
+  const column = gridWidth ? (gridWidth - 20) / 3 : 0;
   const countOf = (id: string) => state.cart.lines.reduce((n, l) => (l.item.id === id ? n + l.qty : n), 0);
   const plainIndex = (id: string) => state.cart.lines.findIndex((l) => l.item.id === id && !l.ids.length);
   const removeItem = (id: string) => {
@@ -371,6 +391,7 @@ export function CustomerMenuRouter({
           <EmptyState text="No outlets available." />
         ) : (
           <>
+            {header}
             {menu.outlets.length > 1 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                 {menu.outlets.map((o) => (
@@ -407,42 +428,44 @@ export function CustomerMenuRouter({
               <EmptyState text={needle ? 'Nothing matches “' + query.trim() + '”.' : 'Nothing in this category.'}
                 action={<Action label="Show everything" onPress={() => { setQuery(''); setCategory(null); }} />} />
             )}
-            <View onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-              {gridWidth > 0 && <EntranceGroup>{items.map((i) => {
+            <View onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 18 }}>
+              {gridWidth > 0 && <EntranceGroup>{[...items].sort((a, b) => Number(!!buyAgain?.has(b.name)) - Number(!!buyAgain?.has(a.name))).map((i) => {
                 const qty = countOf(i.id);
                 const orderable = outlet.open && i.available;
                 const newLine = i.groups.length ? true : plainIndex(i.id) < 0;
                 const canAdd = orderable && (!newLine || state.cart.lines.length < 50);
-                const artHeight = Math.round(column * 0.72);
+                const artHeight = Math.round(column * 1.05);
+                const tag = !orderable ? (outlet.open ? 'SOLD OUT' : 'CLOSED') : buyAgain?.has(i.name) ? 'BUY AGAIN' : null;
                 return (
                   <Entrance key={i.id}><RefreshRow revision={i}><View style={{ width: column }}>
+                    {/* A product tile like a quick-commerce grid: picture with "+", then price, name and one meta line. */}
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={i.name + ', ' + rib.money(i.price) + (orderable ? '' : ', unavailable')}
+                      accessibilityLabel={i.name + ', ' + rib.money(i.price) + (orderable ? '' : ', unavailable') + (buyAgain?.has(i.name) ? ', ordered before' : '')}
                       disabled={!canAdd}
                       accessibilityState={{ disabled: !canAdd }}
                       onPress={() => selectItem(i)}
-                      style={{ backgroundColor: c.paper, borderRadius: 16, padding: 8, gap: 6, ...shadow, borderWidth: c.dark ? 1 : 0, borderColor: c.line, minHeight: artHeight + 112 }}
+                      style={{ gap: 4 }}
                     >
-                      <View style={{ opacity: orderable ? 1 : 0.5 }}>
-                        <ItemArt item={i} size={Math.round(column * 0.3)} height={artHeight} />
-                        {!orderable && (
-                          <View style={{ position: 'absolute', left: 8, top: 8, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, backgroundColor: c.ink }}>
-                            <Text style={{ fontSize: 11, fontWeight: '600', color: c.paper }}>{outlet.open ? 'Sold out' : 'Closed'}</Text>
+                      <View style={{ opacity: orderable ? 1 : 0.5, borderRadius: 14, overflow: 'hidden', borderWidth: c.dark ? 1 : 0, borderColor: c.line }}>
+                        <ItemArt item={i} size={Math.round(column * 0.4)} height={artHeight} />
+                        {tag && (
+                          <View style={{ position: 'absolute', left: 0, top: 0, paddingHorizontal: 6, paddingVertical: 3, borderBottomRightRadius: 8,
+                            backgroundColor: orderable ? (c.dark ? rib.config.tint : accent) : c.ink }}>
+                            <Text style={{ fontSize: 10, fontWeight: '700', letterSpacing: 0.3, color: orderable ? inkOn(c.dark ? rib.config.tint : accent) : c.paper }}>{tag}</Text>
                           </View>
                         )}
                       </View>
-                      <View style={{ position: 'absolute', right: 12, top: 8 + artHeight - 20 }}>
-                        <AddStepper qty={qty} label={i.name} accent={accent} disabled={!canAdd}
+                      <View style={{ position: 'absolute', right: 6, top: artHeight - 40 }}>
+                        <AddStepper small qty={qty} label={i.name} accent={accent} disabled={!canAdd}
                           add={() => (i.groups.length ? selectItem(i) : flow.add({ item: i, ids: [], qty: 1 }))}
                           remove={() => removeItem(i.id)} />
                       </View>
-                      <View style={{ height: 14 }} />
+                      <Text style={[type.mono, { fontSize: 17, lineHeight: 22, fontWeight: '700', color: c.ink, marginTop: 4 }]}>{rib.money(i.price)}</Text>
                       <Text numberOfLines={2} style={{ fontSize: 14, lineHeight: 18, fontWeight: '500', color: c.ink, minHeight: 36 }}>{i.name}</Text>
                       <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>
                         {i.groups.length ? 'Customisable' : i.tags.join(' · ') || i.category}
                       </Text>
-                      <Text style={[type.mono, { fontSize: 15, fontWeight: '700', color: c.ink }]}>{rib.money(i.price)}</Text>
                     </Pressable>
                   </View></RefreshRow></Entrance>
                 );

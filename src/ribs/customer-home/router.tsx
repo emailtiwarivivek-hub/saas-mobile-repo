@@ -19,6 +19,7 @@ import {
   FeesRouter,
   FoodFigures,
   FoodHome,
+  orderedNames,
   GymHome,
   HospitalHome,
   SchoolHome,
@@ -54,7 +55,8 @@ export function CustomerHomeRouter({
   const active = useAppActive();
   const c = useTheme();
   const { config, profile } = rib;
-  const food = config.tabs.includes('Order');
+  // Café, restaurant and hotel guests: Home is the shop (menu grid and cart).
+  const food = config.layout === 'food' || config.layout === 'hotel';
   const day = rib.clock().day;
   const home = useQuery({
     queryKey: ['portal', profile.person_id, 'home'],
@@ -135,6 +137,23 @@ export function CustomerHomeRouter({
   };
   const selectedOutlet = menu.data?.outlets.find((o) => o.outlet_id === outlet) ?? menu.data?.outlets[0];
   const data = home.data;
+  const pendingCard = pending && !orders.some((o) => o.number === pending.number) && (
+    <Entrance><Card>
+      <Copy muted>Your order</Copy>
+      <Copy heading>#{pending.number}</Copy>
+      <Copy>{rib.money(pending.total)}</Copy>
+      <Copy muted>Getting order status…</Copy>
+      <Action
+        label="Follow order"
+        onPress={() =>
+          void openWebPage('f/' + encodeURIComponent(pending.token)).catch(() =>
+            setTrackingError('Could not open order tracking.'),
+          )
+        }
+      />
+      <Notice text={trackingError} />
+    </Card></Entrance>
+  );
   let body: ReactNode;
   if (tab === 'Profile') {
     body = <CustomerProfileRouter rib={rib} busy={busy} figures={(config.layout === 'food' || config.layout === 'hotel') && <>
@@ -169,7 +188,7 @@ export function CustomerHomeRouter({
         orders={orders}
         initialOrder={requestedOrder}
         consumeInitialOrder={() => requestOrder(null)}
-        orderFood={() => select('Order')}
+        orderFood={() => select('Home')}
         tokens={tokens}
         refresh={refresh}
         refreshing={refreshing}
@@ -186,30 +205,30 @@ export function CustomerHomeRouter({
     switch (config.layout) {
       case 'food':
       case 'hotel':
-        body = (
-          <FoodHome
+        body = menu.data ? (
+          <CustomerMenuRouter
             rib={rib}
-            orders={orders}
-            outlet={selectedOutlet}
-            orderFood={() => select('Order')}
-            orderHistory={() => select('Orders')}
-            reorder={item => {
-              if (!selectedOutlet || flow.snapshot().busy) return;
-              flow.outlet(selectedOutlet.outlet_id);
-              if (flow.snapshot().cart.lines.length >= 50) {
-                select('Order');
-                return;
-              }
-              if (item.groups.length) requestItem(item);
-              else flow.add({ item, qty: 1, ids: [] });
-              select('Order');
-            }}
-            openDetail={number => {
-              requestOrder(number);
-              select('Orders');
-            }}
-            hotel={config.layout === 'hotel'}
+            flow={flow}
+            menu={menu.data}
+            initialItem={requestedItem}
+            consumeInitialItem={() => requestItem(null)}
+            placed={placed}
+            refresh={refresh}
+            refreshing={refreshing}
+            buyAgain={orderedNames(orders)}
+            header={<>
+              {receipt !== null && <SuccessMoment title={'Order #' + receipt + ' placed'} detail="We will show its progress here"
+                accent={c.dark ? config.tint : config.accent} done={() => setReceipt(null)} />}
+              {pendingCard}
+              <FoodHome rib={rib} orders={orders} orderHistory={() => select('Orders')}
+                openDetail={number => {
+                  requestOrder(number);
+                  select('Orders');
+                }} />
+            </>}
           />
+        ) : (
+          !menu.error && <Skeleton />
         );
         break;
       case 'gym':
@@ -266,7 +285,7 @@ export function CustomerHomeRouter({
           fontWeight: '700', letterSpacing: -0.5, color: c.ink }}>{prompt[0] + ' '}<Text style={{ color: c.dark ? config.tint : config.accent,
           backgroundColor: c.dark ? config.accent + '33' : config.tint }}>{prompt[1]}</Text></Text>}
         <TabContent active={tab}>
-          {tab === 'Order' && menu.data ? (
+          {(tab === 'Order' || (tab === 'Home' && food && data)) && menu.data ? (
             <>
               {errors}
               <EntranceGroup>{body}</EntranceGroup>
@@ -276,23 +295,7 @@ export function CustomerHomeRouter({
               {errors}
               {tab === 'Home' && receipt !== null ? <SuccessMoment title={'Order #' + receipt + ' placed'} detail="We will show its progress here" accent={c.dark ? config.tint : config.accent} done={() => setReceipt(null)} /> :
               <EntranceGroup key={data ? 'content' : 'loading'}>
-              {tab === 'Home' && pending && !orders.some((o) => o.number === pending.number) && (
-                <Entrance><Card>
-                  <Copy muted>Your order</Copy>
-                  <Copy heading>#{pending.number}</Copy>
-                  <Copy>{rib.money(pending.total)}</Copy>
-                  <Copy muted>Getting order status…</Copy>
-                  <Action
-                    label="Follow order"
-                    onPress={() =>
-                      void openWebPage('f/' + encodeURIComponent(pending.token)).catch(() =>
-                        setTrackingError('Could not open order tracking.'),
-                      )
-                    }
-                  />
-                  <Notice text={trackingError} />
-                </Card></Entrance>
-              )}
+              {tab === 'Home' && pendingCard}
               {body}
               </EntranceGroup>}
             </ListPage>

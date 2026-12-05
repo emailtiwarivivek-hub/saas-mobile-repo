@@ -22,8 +22,8 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 ## Patterns
 - **Focal band:** one dark block per Home (`Card band`), in the business colour. In dark mode it gets a hairline.
 - **Figure tiles** above the band: figure big, label small and muted; tapping opens detail.
-- **Menu (food and hotel):** search field and category rail stay fixed at the top; outlet name with an open/closed
-  dot; a two-column grid of item cards with an art tile, name, a short meta line, price and an `AddStepper`.
+- **Home is the shop (food and hotel):** the newest live order and "N more in progress" on top, then the menu: search field and category rail fixed at the top; outlet name with an open/closed
+  dot; a three-column product grid (picture with a "+", price, name, one meta line; "BUY AGAIN" on dishes ordered before).
   ADD turns into − qty + in place; customisable items open the item sheet first. A cart bar in the business
   colour slides up from the bottom once anything is in the cart.
 - **Cart sheet:** lines with steppers, instructions and outlet fields in one card, terms with a `Checkbox`,

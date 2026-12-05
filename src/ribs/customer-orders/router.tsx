@@ -142,47 +142,57 @@ function DetailTicket({ rib, order, token }: { rib: Portal; order: OrderSummary;
   const accent = c.dark ? rib.config.tint : rib.config.accent;
   const cancelled = order.status === 'cancelled';
   const mutedText = [type.text, { color: c.muted }];
-  const itemSummary = (item: OrderSummary['items'][number]) =>
-    [`${item.qty} × ${item.name}`, item.options].filter(Boolean).join(' · ');
   const subtotal = order.items.reduce((n, item) => n + item.line_total, 0);
   const charges = Math.round((order.total - subtotal) * 100) / 100;
-  return <Entrance><RefreshRow revision={order}><View style={{ gap: 24 }}>
-    <View style={{ gap: 4 }}>
-      <Text style={[type.label, { color: c.muted }]}>{[rib.profile.business, order.outlet].filter(Boolean).join(' · ')}</Text>
-      <Text accessibilityRole="header" style={{ fontSize: 34, lineHeight: 40, fontWeight: '700', letterSpacing: -0.8, color: c.ink }}>Order #{order.number}</Text>
-      <Text style={mutedText}>{rib.money(order.total)} · {rib.timestamp(order.created_at)}</Text>
-      {order.items.map((item, i) => <Text key={i} style={mutedText}>{itemSummary(item)}</Text>)}
-    </View>
-    {!!order.note && <View style={[row, { alignItems: 'flex-start', padding: 12, backgroundColor: c.tile, borderRadius: 12 }]}>
+  const count = order.items.reduce((n, item) => n + item.qty, 0);
+  // Cards on the sheet, like a delivery app's cart: status, items, note, bill.
+  return <Entrance><RefreshRow revision={order}><View style={{ gap: 12 }}>
+    <Card style={{ gap: 12 }}>
+      <View style={{ gap: 2 }}>
+        <Text style={[type.label, { color: c.muted }]}>{[rib.profile.business, order.outlet].filter(Boolean).join(' · ')}</Text>
+        <Text accessibilityRole="header" style={{ fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.8, color: c.ink }}>Order #{order.number}</Text>
+        <Text style={mutedText}>{rib.money(order.total)} · {rib.timestamp(order.created_at)}</Text>
+      </View>
+      {order.status === 'cancelled' ? <View style={{ gap: 2 }}>
+        <Text accessibilityLiveRegion="polite" style={[type.text, { fontWeight: '600', color: statusInk(order.status, c, accent) }]}>Order cancelled</Text>
+        {!!order.cancel_reason && <Text style={mutedText}>{order.cancel_reason}</Text>}
+      </View> : <TrackingBar status={order.status} accent={accent} />}
+      {openOrder(order) && <Text style={[type.label, { textAlign: 'center', fontWeight: '400', color: c.muted }]}>{"We'll update this as your order moves along."}</Text>}
+    </Card>
+    <Card style={{ gap: 14 }}>
+      <View style={[row, { justifyContent: 'space-between' }]}>
+        <Text style={[c.heading, { color: c.ink }]}>Items</Text>
+        <Text style={[type.label, { color: c.muted }]}>{count} {count === 1 ? 'item' : 'items'}</Text>
+      </View>
+      {order.items.map((item, i) => <View key={i} style={[row, { gap: 12, alignItems: 'flex-start' }]}>
+        <View style={{ width: 52, height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.dark ? c.tile : rib.config.tint }}>
+          <Text style={{ fontSize: 22, fontWeight: '700', color: accent }}>{item.name.charAt(0).toUpperCase()}</Text>
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={[type.text, { color: c.ink, fontWeight: '500' }]}>{item.name}</Text>
+          {(!!item.options || item.free_qty > 0) && <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>
+            {[item.options, item.free_qty > 0 && `${item.free_qty} free`].filter(Boolean).join(' · ')}</Text>}
+        </View>
+        <View style={{ alignItems: 'flex-end', gap: 2 }}>
+          <Text style={[type.label, type.mono, { color: c.ink, fontWeight: '600' }]}>{rib.money(item.line_total)}</Text>
+          <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>× {item.qty}</Text>
+        </View>
+      </View>)}
+    </Card>
+    {!!order.note && <Card style={[row, { alignItems: 'flex-start' }]}>
       <MessageSquareText size={18} color={c.muted} />
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={[type.label, { color: c.muted }]}>Note for the kitchen</Text>
         <Text style={[type.text, { color: c.ink }]}>{order.note}</Text>
       </View>
-    </View>}
-    <View style={{ gap: 8 }}>
-      {order.status === 'cancelled' ? <>
-        <Text accessibilityLiveRegion="polite" style={[type.text, { fontWeight: '600', color: statusInk(order.status, c, accent) }]}>Order cancelled</Text>
-        {!!order.cancel_reason && <Text style={mutedText}>{order.cancel_reason}</Text>}
-      </> : <TrackingBar status={order.status} accent={accent} />}
-      {openOrder(order) && <Text style={[type.label, { textAlign: 'center', fontWeight: '400', color: c.muted }]}>{"We'll update this as your order moves along."}</Text>}
-    </View>
-    <View style={{ gap: 8 }}>
-      <Text style={[c.heading, { color: c.ink }]}>Items</Text>
-      {order.items.map((item, i) => <View key={i} style={row}>
-        <Text style={[type.label, { flex: 1, color: c.ink }]}>
-          {[itemSummary(item), item.free_qty > 0 && `${item.free_qty} free`].filter(Boolean).join(' · ')}
-        </Text>
-        <Text style={[type.label, type.mono, { color: c.ink }]}>{rib.money(item.line_total)}</Text>
-      </View>)}
-    </View>
-    <View style={{ gap: 4 }}>
-      <Text style={[c.heading, { color: c.ink, marginBottom: 8 }]}>Payment</Text>
-      <Line name="Items" value={rib.money(subtotal)} />
+    </Card>}
+    <Card style={{ gap: 4 }}>
+      <Text style={[c.heading, { color: c.ink, marginBottom: 4 }]}>Bill details</Text>
+      <Line name="Item total" value={rib.money(subtotal)} />
       {charges !== 0 && <Line name={charges > 0 ? 'Taxes and charges' : 'Discount'} value={(charges < 0 ? '−' : '') + rib.money(Math.abs(charges))}
         color={charges < 0 ? accent : undefined} />}
-      <Line strong name="Total" value={rib.money(order.total)} color={cancelled ? c.muted : c.success} />
-    </View>
+      <Line strong name={cancelled ? 'Total' : 'To pay'} value={rib.money(order.total)} color={cancelled ? c.muted : c.success} />
+    </Card>
     {!!token && <View>
       <Action compact muted label="Follow order" onPress={() => void openWebPage('f/' + encodeURIComponent(token)).catch(() => setError('Could not open order tracking.'))} />
       <Notice text={error} />

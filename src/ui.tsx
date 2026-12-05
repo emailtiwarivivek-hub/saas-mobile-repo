@@ -133,8 +133,10 @@ export function SuccessMoment({ title, detail, accent, done }: { title: string; 
 }
 
 /** Quick-commerce ADD button that turns into a − qty + stepper once the item is in the cart. */
-export function AddStepper({ qty, add, remove, label, accent, disabled = false, wide = false }: {
+export function AddStepper({ qty, add, remove, label, accent, disabled = false, wide = false, small = false }: {
   qty: number; add: () => void; remove: () => void; label: string; accent: string; disabled?: boolean; wide?: boolean;
+  /** A square "+" on a product picture that opens into a compact stepper. */
+  small?: boolean;
 }) {
   const c = useTheme();
   const shown = useTransition(qty > 0 ? 1 : 0);
@@ -143,11 +145,12 @@ export function AddStepper({ qty, add, remove, label, accent, disabled = false, 
   const fg = inkOn(accent);
   const hit = { top: 6, bottom: 6, left: 6, right: 6 };
   const handlers = { onPressIn: () => press(true), onPressOut: () => press(false) };
-  return <Animated.View style={{ height: wide ? 44 : 36, width: wide ? 132 : 88, borderRadius: 10, transform: [{ scale }], opacity: disabled && !qty ? 0.45 : 1 }}>
-    <Animated.View pointerEvents={qty > 0 ? 'none' : 'auto'} style={[StyleSheetFill, { opacity: Animated.subtract(1, shown) }]}>
+  return <Animated.View style={{ height: wide ? 44 : small ? 34 : 36, width: wide ? 132 : 88, borderRadius: 10, transform: [{ scale }], opacity: disabled && !qty ? 0.45 : 1 }}>
+    <Animated.View pointerEvents={qty > 0 ? 'none' : 'auto'} style={[small ? { position: 'absolute', top: 0, right: 0, bottom: 0, width: 34 } : StyleSheetFill, { opacity: Animated.subtract(1, shown) }]}>
       <NativePressable {...handlers} hitSlop={hit} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Add ' + label} accessibilityState={{ disabled }} onPress={add}
-        style={[center, shadow, { flex: 1, borderRadius: 10, backgroundColor: c.paper, borderWidth: c.dark ? 1 : 0, borderColor: c.line }]}>
-        <Text style={{ color: c.dark ? c.ink : accent, fontSize: 14, fontWeight: '700', letterSpacing: 0.4 }}>ADD</Text>
+        style={[center, shadow, { flex: 1, borderRadius: 10, backgroundColor: c.paper, borderWidth: small ? 1.5 : c.dark ? 1 : 0, borderColor: small ? (c.dark ? c.ink : accent) : c.line }]}>
+        {small ? <Plus size={18} color={c.dark ? c.ink : accent} strokeWidth={2.75} />
+          : <Text style={{ color: c.dark ? c.ink : accent, fontSize: 14, fontWeight: '700', letterSpacing: 0.4 }}>ADD</Text>}
       </NativePressable>
     </Animated.View>
     <Animated.View pointerEvents={qty > 0 ? 'auto' : 'none'} style={[StyleSheetFill, row, { gap: 0, borderRadius: 10, backgroundColor: accent, opacity: shown,

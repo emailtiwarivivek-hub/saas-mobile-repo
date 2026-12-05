@@ -12,7 +12,8 @@ export function AuthLayout({ children, back }: { children: ReactNode; back?: () 
   const close = useCloseSheet(back);
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: '#0b0b0c' }}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>
-      <View style={{ alignSelf: 'center', width: '100%', maxWidth: 680, minHeight: back ? 184 : 240, height: height * (back ? .34 : .56), padding: 24, justifyContent: 'center' }}>
+      {/* The illustration takes whatever height is left, so the sheet (and its button or code boxes) always fits above the fold and the keyboard. */}
+      <View style={{ alignSelf: 'center', width: '100%', maxWidth: 680, flex: 1, minHeight: back ? 120 : 180, maxHeight: height * (back ? .34 : .5), padding: back ? 16 : 24, justifyContent: 'center' }}>
         {back && <View style={{ alignSelf: 'flex-start' }}><IconButton dark label="Go back" onPress={close}><ArrowLeft color="#fff" size={20}/></IconButton></View>}
         <View style={{ flex: 1 }}><Illustration compact={!!back}/></View>
       </View>
