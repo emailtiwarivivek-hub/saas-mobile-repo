@@ -1,12 +1,12 @@
 import { Entrance, EntranceGroup, RefreshRow, useBump, useTransition } from '../../motion';
 import { createElement, useEffect, useState, type ReactNode } from 'react';
-import { Animated, ScrollView, View, Text, TextInput } from 'react-native';
+import { ActivityIndicator, Animated, ScrollView, View, Text, TextInput } from 'react-native';
 import {
   Beef, CakeSlice, ChevronRight, Coffee, Cookie, Croissant, CupSoda, Drumstick, Egg, Fish, IceCreamCone, LayoutGrid,
-  Leaf, Pizza, Salad, Sandwich, ShoppingBag, Soup, Store, Utensils, Wine, type LucideIcon,
+  Leaf, Pizza, Salad, Sandwich, ReceiptText, ShoppingBag, Soup, Tag, Utensils, Wine, type LucideIcon,
 } from 'lucide-react-native';
 import { AddStepper, Checkbox, EmptyState, Pressable, Action, Card, Chip, Copy, DetailSheet, ListPage, Notice, SearchField } from '../../ui';
-import { inkOn, shadow, type, useTheme } from '../../theme';
+import { inkOn, type, useTheme } from '../../theme';
 import type { Menu, PlaceOrderResponse } from '../../lib/portal';
 import type { Portal } from '../customer-home/interactor';
 import { useStore } from '../core';
@@ -23,7 +23,7 @@ const categoryIcons: [RegExp, LucideIcon][] = [
   [/egg/i, Egg], [/fish|sea|prawn/i, Fish], [/cookie|biscuit/i, Cookie], [/wine|bar|beer|cocktail/i, Wine],
   [/veg|green|thali|meal/i, Leaf],
 ];
-const iconFor = (text: string) => categoryIcons.find(([pattern]) => pattern.test(text))?.[1] ?? Utensils;
+export const iconFor = (text: string) => categoryIcons.find(([pattern]) => pattern.test(text))?.[1] ?? Utensils;
 
 function ItemArt({ item, size, height }: { item: Item; size: number; height: number }) {
   const c = useTheme();
@@ -153,13 +153,14 @@ function Field({
   );
 }
 
-function BillRow({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+function BillRow({ label, value, strong, icon }: { label: string; value: string; strong?: boolean; icon?: LucideIcon }) {
   const c = useTheme();
-  const style = strong ? [type.label, { fontSize: 16 }] : [type.text, { fontSize: 14 }];
+  const style = strong ? { fontSize: 15, lineHeight: 20, fontWeight: '800' as const } : { fontSize: 13, lineHeight: 18 };
   return (
-    <View style={[rowStyle, { justifyContent: 'space-between' }]}>
-      <Text style={[...style, { color: strong ? c.ink : c.muted }]}>{label}</Text>
-      <Text style={[...style, type.mono, { color: c.ink }]}>{value}</Text>
+    <View style={[rowStyle, { minHeight: 28 }]}>
+      {icon && createElement(icon, { size: 16, color: c.ink, strokeWidth: 1.75 })}
+      <Text style={[style, { flex: 1, color: c.ink }]}>{label}</Text>
+      <Text style={[style, type.mono, { color: c.ink }]}>{value}</Text>
     </View>
   );
 }
@@ -185,17 +186,19 @@ function CartSheet({
   return (
     <DetailSheet close={close} locked={busy}>
       <ListPage>
-        <View style={{ gap: 2 }}>
-          <Copy heading>Your cart</Copy>
-          <Copy muted>
-            {outlet.outlet} · {outlet.payment_mode === 'cash' ? 'Pay at the counter' : 'Charge to account'}
-          </Copy>
-        </View>
         {cart.lines.length ? (
           <Card style={{ gap: 0, paddingVertical: 8 }}>
-            <View style={[rowStyle, { justifyContent: 'space-between', paddingBottom: 4 }]}>
-              <Text style={[c.heading, { color: c.ink }]}>Items</Text>
-              <Text style={[type.label, { color: c.muted }]}>{cart.lines.reduce((n, l) => n + l.qty, 0)} {cart.lines.reduce((n, l) => n + l.qty, 0) === 1 ? 'item' : 'items'}</Text>
+            {/* Like a delivery app's cart: who it's from and how many items, then the lines. */}
+            <View style={[rowStyle, { gap: 12, paddingVertical: 6 }]}>
+              <View style={{ width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+                <ShoppingBag size={20} color={c.ink} strokeWidth={1.75} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text numberOfLines={1} style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: c.ink }}>Your order from {outlet.outlet}</Text>
+                <Text style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>
+                  {cart.lines.reduce((n, l) => n + l.qty, 0)} {cart.lines.reduce((n, l) => n + l.qty, 0) === 1 ? 'item' : 'items'} · {outlet.payment_mode === 'cash' ? 'Pay at the counter' : 'Charge to account'}
+                </Text>
+              </View>
             </View>
             {cart.lines.map((line, i) => {
               const options = line.item.groups
@@ -206,18 +209,15 @@ function CartSheet({
               return (
                 <Entrance key={line.item.id + '/' + line.ids.join(',')}>
                   {/* Like a delivery app's cart line: picture, name and options, then the stepper with the line price under it. */}
-                  <View style={[rowStyle, { gap: 12, paddingVertical: 12, alignItems: 'flex-start' }]}>
-                    <View style={{ width: 56 }}><ItemArt item={line.item} size={24} height={56} /></View>
+                  <View style={[rowStyle, { gap: 12, paddingVertical: 10, borderTopWidth: 1, borderColor: c.line }]}>
+                    <View style={{ width: 64, padding: 3, borderRadius: 10, borderWidth: 1, borderColor: c.line }}><ItemArt item={line.item} size={24} height={56} /></View>
                     <View style={{ flex: 1, gap: 2 }}>
-                      <Text numberOfLines={2} style={[type.label, { color: c.ink }]}>{line.item.name}</Text>
-                      {!!options && <Text numberOfLines={2} style={[type.text, { fontSize: 13, lineHeight: 18, color: c.muted }]}>{options}</Text>}
-                      <Text style={[type.text, { fontSize: 13, lineHeight: 18, color: c.muted }]}>{rib.money(unit(line))} each</Text>
+                      <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink }}>{line.item.name}</Text>
+                      <Text numberOfLines={2} style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>{options || rib.money(unit(line)) + ' each'}</Text>
+                      <Text style={[type.mono, { fontSize: 13, lineHeight: 17, fontWeight: '700', color: c.ink }]}>{rib.money(unit(line) * line.qty)}</Text>
                     </View>
-                    <View style={{ alignItems: 'flex-end', gap: 6 }}>
-                      <AddStepper qty={line.qty} label={line.item.name} accent={rib.config.accent} disabled={busy || line.qty >= 100}
-                        add={() => flow.quantity(i, line.qty + 1)} remove={() => !busy && flow.quantity(i, line.qty - 1)} />
-                      <Text style={[type.label, type.mono, { color: c.ink, fontWeight: '600' }]}>{rib.money(unit(line) * line.qty)}</Text>
-                    </View>
+                    <AddStepper qty={line.qty} label={line.item.name} accent={rib.config.accent} disabled={busy || line.qty >= 100}
+                      add={() => flow.quantity(i, line.qty + 1)} remove={() => !busy && flow.quantity(i, line.qty - 1)} />
                   </View>
                 </Entrance>
               );
@@ -261,11 +261,10 @@ function CartSheet({
           </Card>
         ))}
         {terms.length > 0 && <Checkbox label="I agree to the terms above" checked={cart.agree} disabled={busy} change={(agree) => flow.change({ agree })} />}
-        <Card>
-          <Copy heading>Bill details</Copy>
-          <BillRow label="Item total" value={rib.money(subtotal)} />
-          {!!cart.coupon.trim() && <BillRow label="Coupon" value="Applied when placed" />}
-          <View style={{ height: 1, backgroundColor: c.line, marginVertical: 4 }} />
+        <Card style={{ gap: 4 }}>
+          <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: c.ink, marginBottom: 2 }}>Bill details</Text>
+          <BillRow icon={ReceiptText} label="Items total" value={rib.money(subtotal)} />
+          {!!cart.coupon.trim() && <BillRow icon={Tag} label="Coupon" value="Applied when placed" />}
           <BillRow strong label="Estimated total" value={rib.money(subtotal)} />
         </Card>
         {!!error && (
@@ -273,37 +272,50 @@ function CartSheet({
             <Notice text={error} />
           </Animated.View>
         )}
-        <Action
-          primary
-          loading={busy}
-          disabled={!cart.lines.length}
-          label={busy ? 'Placing order' : 'Place order'}
+      </ListPage>
+      {/* The pay bar stays at the bottom: total on the left, the action on the right. */}
+      <View style={{ padding: 12, paddingTop: 8, borderTopWidth: 1, borderColor: c.line, backgroundColor: c.paper }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={(busy ? 'Placing order' : 'Place order') + ', ' + rib.money(subtotal)}
+          accessibilityState={{ disabled: busy || !cart.lines.length, busy }} disabled={busy || !cart.lines.length}
           onPress={async () => {
             const receipt = await flow.place(outlet);
             if (receipt) placed(receipt);
           }}
-        />
-      </ListPage>
+          style={{ minHeight: 56, borderRadius: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8,
+            backgroundColor: c.dark ? rib.config.tint : rib.config.accent, opacity: cart.lines.length ? 1 : 0.5 }}>
+          {(() => {
+            const fg = inkOn(c.dark ? rib.config.tint : rib.config.accent);
+            return <>
+              <View style={{ flex: 1 }}>
+                <Text style={[type.mono, { fontSize: 15, lineHeight: 20, fontWeight: '800', color: fg }]}>{rib.money(subtotal)}</Text>
+                <Text style={{ fontSize: 10, lineHeight: 13, fontWeight: '700', letterSpacing: 0.4, color: fg, opacity: 0.85 }}>TOTAL</Text>
+              </View>
+              {busy && <ActivityIndicator size="small" color={fg} />}
+              <Text style={{ fontSize: 16, fontWeight: '700', color: fg }}>{busy ? 'Placing order' : 'Place order'}</Text>
+              <ChevronRight size={20} color={fg} />
+            </>;
+          })()}
+        </Pressable>
+      </View>
     </DetailSheet>
   );
 }
 
-function CategoryRail({ categories, selected, select, accent }: { categories: string[]; selected: string | null; select: (c: string | null) => void; accent: string }) {
+type SideEntry = { label: string; icon: LucideIcon; on: boolean; press: () => void };
+/** Outlets or categories down the left edge, like a quick-commerce listing: round picture, short label, a bar on the chosen one. */
+function Sidebar({ entries, accent, tint }: { entries: SideEntry[]; accent: string; tint: string }) {
   const c = useTheme();
-  const entries: [string | null, string][] = [[null, 'All'], ...categories.map((x) => [x, x] as [string, string])];
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 4 }}>
-      {entries.map(([value, label]) => {
-        const on = value === selected;
+    <ScrollView style={{ width: 80, flexGrow: 0, borderRightWidth: 1, borderColor: c.line }} contentContainerStyle={{ paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
+      {entries.map(({ label, icon, on, press }) => {
         return (
           <Pressable key={label} accessibilityRole="tab" aria-selected={on} accessibilityState={{ selected: on }} accessibilityLabel={label}
-            onPress={() => select(value)} style={{ width: 76, alignItems: 'center', gap: 4, paddingTop: 4 }}>
-            <View style={{ width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
-              ...shadow, backgroundColor: on ? accent : c.paper, borderWidth: c.dark && !on ? 1 : 0, borderColor: c.line }}>
-              {createElement(value === null ? LayoutGrid : iconFor(label), { size: 24, color: on ? inkOn(accent) : c.ink, strokeWidth: 1.75 })}
+            onPress={press} style={{ alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 4 }}>
+            <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (c.dark ? accent + '40' : tint) : c.tile }}>
+              {createElement(icon, { size: 24, color: on ? (c.dark ? tint : accent) : c.muted, strokeWidth: 1.75 })}
             </View>
-            <Text numberOfLines={2} style={{ fontSize: 12, lineHeight: 15, textAlign: 'center', color: on ? c.ink : c.muted, fontWeight: on ? '600' : '500' }}>{label}</Text>
-            <RailMark on={on} accent={accent} />
+            <Text numberOfLines={2} style={{ fontSize: 11, lineHeight: 14, textAlign: 'center', color: on ? c.ink : c.muted, fontWeight: on ? '700' : '500' }}>{label}</Text>
+            <RailMark on={on} accent={c.dark ? tint : accent} />
           </Pressable>
         );
       })}
@@ -312,11 +324,12 @@ function CategoryRail({ categories, selected, select, accent }: { categories: st
 }
 function RailMark({ on, accent }: { on: boolean; accent: string }) {
   const shown = useTransition(on ? 1 : 0);
-  return <Animated.View style={{ height: 3, width: 28, borderRadius: 2, backgroundColor: accent, opacity: shown, transform: [{ scaleX: shown }] }} />;
+  return <Animated.View style={{ position: 'absolute', right: 0, top: 12, bottom: 12, width: 4, borderTopLeftRadius: 4, borderBottomLeftRadius: 4,
+    backgroundColor: accent, opacity: shown, transform: [{ scaleY: shown }] }} />;
 }
 
 export function CustomerMenuRouter({
-  initialItem, consumeInitialItem,
+  initialItem, consumeInitialItem, initialCategory = null,
   rib,
   flow,
   menu,
@@ -329,6 +342,8 @@ export function CustomerMenuRouter({
   rib: Portal;
   flow: MenuInteractor;
   initialItem: Item | null;
+  /** A category picked on Home: the menu opens on it. */
+  initialCategory?: string | null;
   consumeInitialItem: () => void;
   menu: Menu;
   placed: (r: PlaceOrderResponse) => void;
@@ -340,12 +355,13 @@ export function CustomerMenuRouter({
   buyAgain?: Set<string>;
 }) {
   const state = useStore(flow),
-    [category, setCategory] = useState<string | null>(null),
+    [category, setCategory] = useState<string | null>(initialCategory),
     [query, setQuery] = useState(''),
     [item, setItem] = useState<Item | null>(initialItem),
     [cart, showCart] = useState(false),
     [gridWidth, setGridWidth] = useState(0);
-  useEffect(() => { if (initialItem) consumeInitialItem(); }, [initialItem, consumeInitialItem]);
+  // The parent clears both requests, so the next visit opens on All.
+  useEffect(() => { if (initialItem || initialCategory) consumeInitialItem(); }, [initialItem, initialCategory, consumeInitialItem]);
   const outlet = menu.outlets.find((o) => o.outlet_id === state.outlet) ?? menu.outlets[0];
   useEffect(() => {
     if (outlet) flow.outlet(outlet.outlet_id);
@@ -363,7 +379,16 @@ export function CustomerMenuRouter({
     (i) => (!selected || i.category === selected) &&
       (!needle || (i.name + ' ' + i.category + ' ' + i.tags.join(' ')).toLowerCase().includes(needle)),
   );
-  const column = gridWidth ? (gridWidth - 20) / 3 : 0;
+  const column = gridWidth ? (gridWidth - 8) / 2 : 0;
+  // Several outlets go down the sidebar (their categories become chips); one outlet lists its categories there.
+  const pickOutlet = menu.outlets.length > 1;
+  const pickOutletAt = (id: string) => { flow.outlet(id); setCategory(null); };
+  const side: SideEntry[] = pickOutlet
+    ? menu.outlets.map(o => ({ label: o.outlet, icon: iconFor(o.outlet + ' ' + (o.items[0]?.category ?? '')), on: o === outlet, press: () => pickOutletAt(o.outlet_id) }))
+    : categories.length > 1
+      ? [{ label: 'All', icon: LayoutGrid, on: !selected, press: () => setCategory(null) },
+        ...categories.map(x => ({ label: x, icon: iconFor(x), on: x === selected, press: () => setCategory(x) }))]
+      : [];
   const countOf = (id: string) => state.cart.lines.reduce((n, l) => (l.item.id === id ? n + l.qty : n), 0);
   const plainIndex = (id: string) => state.cart.lines.findIndex((l) => l.item.id === id && !l.ids.length);
   const removeItem = (id: string) => {
@@ -379,47 +404,34 @@ export function CustomerMenuRouter({
   return (
     <>
       {outlet && (
-        <View style={{ gap: 8, paddingBottom: 4 }}>
-          <View style={{ paddingHorizontal: 16 }}>
-            <SearchField value={query} change={setQuery} label={'Search ' + outlet.outlet} />
-          </View>
-          {categories.length > 1 && <CategoryRail categories={categories} selected={selected} select={setCategory} accent={accent} />}
+        <View style={{ paddingHorizontal: 12, paddingBottom: 8, borderBottomWidth: 1, borderColor: c.line }}>
+          <SearchField value={query} change={setQuery} label={'Search ' + outlet.outlet} />
         </View>
       )}
+      <View style={{ flex: 1, flexDirection: 'row' }}>
+      {outlet && side.length > 0 && <Sidebar entries={side} accent={accent} tint={rib.config.tint} />}
+      <View style={{ flex: 1, backgroundColor: c.dark ? c.page : c.tile }}>
       <ListPage refresh={refresh} refreshing={refreshing}>
         {!outlet ? (
           <EmptyState text="No outlets available." />
         ) : (
           <>
             {header}
-            {menu.outlets.length > 1 && (
+            {pickOutlet && categories.length > 1 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                {menu.outlets.map((o) => (
-                  <Chip
-                    key={o.outlet_id}
-                    label={o.outlet}
-                    selected={o === outlet}
-                    onPress={() => {
-                      flow.outlet(o.outlet_id);
-                      setCategory(null);
-                    }}
-                  />
+                {[null, ...categories].map((x) => (
+                  <Chip key={x ?? 'All'} label={x ?? 'All'} selected={x === selected} onPress={() => setCategory(x)} />
                 ))}
               </ScrollView>
             )}
             <Entrance>
-              <View style={[rowStyle, { gap: 12 }]}>
-                <View style={{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', ...shadow, backgroundColor: c.paper, borderWidth: c.dark ? 1 : 0, borderColor: c.line }}>
-                  <Store size={20} color={c.ink} strokeWidth={1.75} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text numberOfLines={1} style={[c.heading, { color: c.ink }]}>{outlet.outlet}</Text>
-                  <View style={rowStyle}>
-                    <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: outlet.open ? c.success : c.muted }} />
-                    <Text style={[type.label, { color: c.muted, fontWeight: '500' }]}>
-                      {outlet.open ? 'Open' : 'Closed'} · {outlet.payment_mode === 'cash' ? 'Pay at the counter' : 'Charge to account'}
-                    </Text>
-                  </View>
+              <View style={{ gap: 2 }}>
+                <Text numberOfLines={1} style={{ fontSize: 16, lineHeight: 20, fontWeight: '800', color: c.ink }}>{selected ?? outlet.outlet}</Text>
+                <View style={rowStyle}>
+                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: outlet.open ? c.success : c.muted }} />
+                  <Text numberOfLines={1} style={{ flex: 1, fontSize: 12, lineHeight: 16, color: c.muted }}>
+                    {selected ? outlet.outlet + ' · ' : ''}{outlet.open ? 'Open' : 'Closed'} · {outlet.payment_mode === 'cash' ? 'Pay at the counter' : 'Charge to account'}
+                  </Text>
                 </View>
               </View>
             </Entrance>
@@ -428,44 +440,43 @@ export function CustomerMenuRouter({
               <EmptyState text={needle ? 'Nothing matches “' + query.trim() + '”.' : 'Nothing in this category.'}
                 action={<Action label="Show everything" onPress={() => { setQuery(''); setCategory(null); }} />} />
             )}
-            <View onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 18 }}>
+            <View onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 8 }}>
               {gridWidth > 0 && <EntranceGroup>{[...items].sort((a, b) => Number(!!buyAgain?.has(b.name)) - Number(!!buyAgain?.has(a.name))).map((i) => {
                 const qty = countOf(i.id);
                 const orderable = outlet.open && i.available;
                 const newLine = i.groups.length ? true : plainIndex(i.id) < 0;
                 const canAdd = orderable && (!newLine || state.cart.lines.length < 50);
-                const artHeight = Math.round(column * 1.05);
                 const tag = !orderable ? (outlet.open ? 'SOLD OUT' : 'CLOSED') : buyAgain?.has(i.name) ? 'BUY AGAIN' : null;
                 return (
                   <Entrance key={i.id}><RefreshRow revision={i}><View style={{ width: column }}>
-                    {/* A product tile like a quick-commerce grid: picture with "+", then price, name and one meta line. */}
+                    {/* A product card like a quick-commerce listing: picture, name, one meta line, then price and ADD. */}
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={i.name + ', ' + rib.money(i.price) + (orderable ? '' : ', unavailable') + (buyAgain?.has(i.name) ? ', ordered before' : '')}
                       disabled={!canAdd}
                       accessibilityState={{ disabled: !canAdd }}
                       onPress={() => selectItem(i)}
-                      style={{ gap: 4 }}
+                      style={{ gap: 4, padding: 8, borderRadius: 10, borderWidth: 1, borderColor: c.line, backgroundColor: c.paper }}
                     >
-                      <View style={{ opacity: orderable ? 1 : 0.5, borderRadius: 14, overflow: 'hidden', borderWidth: c.dark ? 1 : 0, borderColor: c.line }}>
-                        <ItemArt item={i} size={Math.round(column * 0.4)} height={artHeight} />
+                      <View style={{ opacity: orderable ? 1 : 0.5, borderRadius: 8, overflow: 'hidden' }}>
+                        <ItemArt item={i} size={Math.round(column * 0.34)} height={Math.round(column * 0.78)} />
                         {tag && (
                           <View style={{ position: 'absolute', left: 0, top: 0, paddingHorizontal: 6, paddingVertical: 3, borderBottomRightRadius: 8,
                             backgroundColor: orderable ? (c.dark ? rib.config.tint : accent) : c.ink }}>
-                            <Text style={{ fontSize: 10, fontWeight: '700', letterSpacing: 0.3, color: orderable ? inkOn(c.dark ? rib.config.tint : accent) : c.paper }}>{tag}</Text>
+                            <Text style={{ fontSize: 9, fontWeight: '800', letterSpacing: 0.3, color: orderable ? inkOn(c.dark ? rib.config.tint : accent) : c.paper }}>{tag}</Text>
                           </View>
                         )}
                       </View>
-                      <View style={{ position: 'absolute', right: 6, top: artHeight - 40 }}>
+                      <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink, minHeight: 34, marginTop: 2 }}>{i.name}</Text>
+                      <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>
+                        {i.groups.length ? 'Customisable' : i.tags.join(' · ') || i.category}
+                      </Text>
+                      <View style={[rowStyle, { gap: 4, justifyContent: 'space-between', marginTop: 4 }]}>
+                        <Text style={[type.mono, { fontSize: 13, lineHeight: 17, fontWeight: '700', color: c.ink }]}>{rib.money(i.price)}</Text>
                         <AddStepper small qty={qty} label={i.name} accent={accent} disabled={!canAdd}
                           add={() => (i.groups.length ? selectItem(i) : flow.add({ item: i, ids: [], qty: 1 }))}
                           remove={() => removeItem(i.id)} />
                       </View>
-                      <Text style={[type.mono, { fontSize: 17, lineHeight: 22, fontWeight: '700', color: c.ink, marginTop: 4 }]}>{rib.money(i.price)}</Text>
-                      <Text numberOfLines={2} style={{ fontSize: 14, lineHeight: 18, fontWeight: '500', color: c.ink, minHeight: 36 }}>{i.name}</Text>
-                      <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>
-                        {i.groups.length ? 'Customisable' : i.tags.join(' · ') || i.category}
-                      </Text>
                     </Pressable>
                   </View></RefreshRow></Entrance>
                 );
@@ -474,6 +485,8 @@ export function CustomerMenuRouter({
           </>
         )}
       </ListPage>
+      </View>
+      </View>
       {!item && !cart && state.error === quantityLimitError && <Notice text={state.error} />}
       {!!state.cart.lines.length && (
         <Animated.View style={{ paddingHorizontal: 16, paddingTop: 4, opacity: cartVisibility, transform: [{

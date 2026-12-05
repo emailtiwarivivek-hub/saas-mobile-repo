@@ -1,5 +1,5 @@
 import { Entrance, CountUp, RefreshRow } from '../../motion';
-import { useState } from 'react';
+import { createElement, useState } from 'react';
 import { ChevronRight } from 'lucide-react-native';
 import { ScrollView, View, Text } from 'react-native';
 import type { Due, Home, Lesson, Menu, OrderSummary } from '../../lib/portal';
@@ -9,6 +9,7 @@ import { useTheme } from '../../theme';
 import { Ticket } from '../customer-orders/router';
 import { Banner, Figures, Hero, Section } from './view';
 import type { Item } from '../customer-menu/interactor';
+import { iconFor } from '../customer-menu/router';
 import { CustomerClassesRouter } from '../customer-classes/router';
 import { verticalConfig } from '../../verticals';
 import { openOrder, shipmentLabel, type Portal } from './interactor';
@@ -156,12 +157,18 @@ export function FoodHome({
   openDetail,
   hotel,
   reorder,
+  shopCategory,
+  outlets,
+  shopOutlet,
 }: {
   rib: Portal;
   orders: OrderSummary[];
   outlet?: Menu['outlets'][number];
+  outlets: Menu['outlets'];
+  shopOutlet: (id: string) => void;
   orderFood: () => void;
   orderHistory: () => void;
+  shopCategory: (category: string) => void;
   openDetail: (number: number) => void;
   hotel: boolean;
   reorder: (item: Item) => void;
@@ -180,6 +187,10 @@ export function FoodHome({
   const favorites = outlet?.open ? outlet.items.filter(i => i.available && frequencies.has(i.name) &&
     outlet.items.filter(other => other.name === i.name).length === 1)
     .sort((a,b) => frequencies.get(b.name)! - frequencies.get(a.name)!) : [];
+  // Several outlets are the shelves; with one outlet its categories are.
+  const shelves = outlets.length > 1
+    ? outlets.map(o => ({ label: o.outlet, icon: o.outlet + ' ' + (o.items[0]?.category ?? ''), press: () => shopOutlet(o.outlet_id) }))
+    : [...new Set(outlet?.items.map(i => i.category))].map(x => ({ label: x, icon: x, press: () => shopCategory(x) }));
   return (
     <>
       {newest && <Ticket key={newest.number} rib={rib} order={newest} summary onPress={() => openDetail(newest.number)} />}
@@ -199,16 +210,37 @@ export function FoodHome({
         title={hotel ? 'Need anything in your room?' : live.length ? 'Fancy something to go with it?' : 'Hungry? Let\'s fix that'}
         detail={[outlet?.outlet || rib.profile.business, payment].filter(Boolean).join(' · ')}
         action={hotel ? 'Room service menu' : 'Let\'s order'} onPress={orderFood} />
-      {!!favorites.length && <Entrance><Copy heading>Order again</Copy>
+      {!!favorites.length && <Entrance><Text style={[sectionTitle, { color: c.ink }]}>Order again</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 8 }}>
-          {favorites.map(item => <Pressable key={item.id} accessibilityRole="button" onPress={() => reorder(item)}>
-            <Card><Copy heading>{item.name}</Copy><Copy muted>{rib.money(item.price)} · {item.groups.length ? 'Choose options' : 'Add to cart'}</Copy></Card>
+          {favorites.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={'Order ' + item.name + ' again, ' + rib.money(item.price)} onPress={() => reorder(item)}
+            style={{ width: 128, gap: 4, padding: 8, borderRadius: 10, borderWidth: 1, borderColor: c.line, backgroundColor: c.paper }}>
+            <View style={{ height: 88, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+              {createElement(iconFor(item.category + ' ' + item.name), { size: 34, color: c.muted, strokeWidth: 1.5 })}
+            </View>
+            <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink, minHeight: 34 }}>{item.name}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={{ fontSize: 13, lineHeight: 17, fontWeight: '700', color: c.ink, fontVariant: ['tabular-nums'] }}>{rib.money(item.price)}</Text>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: c.dark ? rib.config.tint : rib.config.accent }}>{item.groups.length ? 'Choose' : 'ADD'}</Text>
+            </View>
           </Pressable>)}
         </ScrollView>
+      </Entrance>}
+      {!!shelves.length && <Entrance><Text style={[sectionTitle, { color: c.ink, marginBottom: 8 }]}>Shop by category</Text>
+        {/* Four to a row, like a quick-commerce home: a soft tile with the shelf's picture, the name under it. */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 }}>
+          {shelves.map(shelf => <View key={shelf.label} style={{ width: '25%', paddingHorizontal: 4 }}><Pressable accessibilityRole="button" accessibilityLabel={'Shop ' + shelf.label} onPress={shelf.press}
+            style={{ alignItems: 'center', gap: 6 }}>
+            <View style={{ alignSelf: 'stretch', aspectRatio: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: c.dark ? c.tile : rib.config.tint }}>
+              {createElement(iconFor(shelf.icon), { size: 30, color: c.dark ? rib.config.tint : rib.config.accent, strokeWidth: 1.6 })}
+            </View>
+            <Text numberOfLines={2} style={{ fontSize: 12, lineHeight: 15, fontWeight: '600', textAlign: 'center', color: c.ink }}>{shelf.label}</Text>
+          </Pressable></View>)}
+        </View>
       </Entrance>}
     </>
   );
 }
+const sectionTitle = { fontSize: 18, lineHeight: 23, fontWeight: '800', letterSpacing: -0.2 } as const;
 const chargeRows = (rib: Portal, charges: Home['stay_charges']) =>
   charges?.map((c) => (
     <Copy key={c.number}>

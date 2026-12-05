@@ -48,6 +48,7 @@ export function CustomerHomeRouter({
   const { outlet, tokens, pending } = useStore(flow);
   const [tab, select] = useState<Tab>('Home');
   const [requestedItem, requestItem] = useState<Item | null>(null);
+  const [requestedCategory, requestCategory] = useState<string | null>(null);
   const [requestedOrder, requestOrder] = useState<number | null>(null);
   const [receipt, setReceipt] = useState<number | null>(null);
   const [trackingError, setTrackingError] = useState('');
@@ -155,7 +156,7 @@ export function CustomerHomeRouter({
   );
   let body: ReactNode;
   if (tab === 'Profile') {
-    body = <CustomerProfileRouter rib={rib} busy={busy} figures={(config.layout === 'food' || config.layout === 'hotel') && <>
+    body = <CustomerProfileRouter rib={rib} busy={busy} orderHistory={config.tabs.includes('Orders') ? () => select('Orders') : undefined} figures={(config.layout === 'food' || config.layout === 'hotel') && <>
       {home.error && <View>
         <Notice text={message(home.error)} />
         <Action compact label="Retry" loading={refreshing} onPress={refresh} />
@@ -170,7 +171,8 @@ export function CustomerHomeRouter({
         flow={flow}
         menu={menu.data}
         initialItem={requestedItem}
-        consumeInitialItem={() => requestItem(null)}
+        initialCategory={requestedCategory}
+        consumeInitialItem={() => { requestItem(null); requestCategory(null); }}
         placed={placed}
         refresh={refresh}
         refreshing={refreshing}
@@ -212,6 +214,9 @@ export function CustomerHomeRouter({
             outlet={selectedOutlet}
             orderFood={() => select('Order')}
             orderHistory={() => select('Orders')}
+            shopCategory={category => { requestCategory(category); select('Order'); }}
+            outlets={menu.data?.outlets ?? []}
+            shopOutlet={id => { if (flow.snapshot().busy) return; flow.outlet(id); select('Order'); }}
             reorder={item => {
               if (!selectedOutlet || flow.snapshot().busy) return;
               flow.outlet(selectedOutlet.outlet_id);

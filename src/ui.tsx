@@ -100,7 +100,7 @@ export function IconButton({ label, children, onPress, dark, disabled }:  { labe
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress?: () => void }) {
   const c = useTheme();
   return <Pressable accessibilityRole={onPress ? 'button' : 'text'} aria-selected={selected} accessibilityState={{ selected }} onPress={onPress}
-    style={[center, { minHeight: 44, paddingHorizontal: 14, borderRadius: 24, backgroundColor: selected ? c.ink : c.paper }, !selected && shadow]}>
+    style={[center, { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: selected ? c.ink : c.line, backgroundColor: selected ? c.ink : c.paper }]}>
     <Text style={[type.label, { color: selected ? inkOn(c.ink) : c.ink }]}>{label}</Text></Pressable>;
 }
 
@@ -146,8 +146,8 @@ export function AddStepper({ qty, add, remove, label, accent, disabled = false, 
   const fg = inkOn(accent);
   const hit = { top: 6, bottom: 6, left: 6, right: 6 };
   const handlers = { onPressIn: () => press(true), onPressOut: () => press(false) };
-  return <Animated.View style={{ height: wide ? 44 : small ? 34 : 36, width: wide ? 132 : 88, borderRadius: 10, transform: [{ scale }], opacity: disabled && !qty ? 0.45 : 1 }}>
-    <Animated.View pointerEvents={qty > 0 ? 'none' : 'auto'} style={[small ? { position: 'absolute', top: 0, right: 0, bottom: 0, width: 60 } : StyleSheetFill, { opacity: Animated.subtract(1, shown) }]}>
+  return <Animated.View style={{ height: wide ? 44 : small ? 34 : 36, width: wide ? 132 : small ? 64 : 88, borderRadius: 10, transform: [{ scale }], opacity: disabled && !qty ? 0.45 : 1 }}>
+    <Animated.View pointerEvents={qty > 0 ? 'none' : 'auto'} style={[small ? { position: 'absolute', top: 0, right: 0, bottom: 0, width: 56 } : StyleSheetFill, { opacity: Animated.subtract(1, shown) }]}>
       <NativePressable {...handlers} hitSlop={hit} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Add ' + label} accessibilityState={{ disabled }} onPress={add}
         style={[center, { flex: 1, borderRadius: 8, borderWidth: 1, backgroundColor: c.dark ? c.paper : blend(accent), borderColor: c.dark ? c.ink : accent }]}>
         <Text style={{ color: c.dark ? c.ink : accent, fontSize: 13, fontWeight: '700', letterSpacing: 0.3 }}>ADD</Text>
@@ -209,7 +209,7 @@ export function Signature({ text }: { text: string }) {
 
 export function SearchField({ value, change, label }: { value: string; change: (text: string) => void; label: string }) {
   const c = useTheme();
-  return <View style={[row, shadow, { minHeight: 50, borderRadius: 25, paddingHorizontal: space.lg, backgroundColor: c.paper }]}>
+  return <View style={[row, { minHeight: 48, borderRadius: 12, paddingHorizontal: space.md, borderWidth: 1, borderColor: c.line, backgroundColor: c.dark ? c.tile : '#f8f8f8' }]}>
     <Search color={c.muted} size={20} />
     <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={c.muted} value={value} onChangeText={change}
       autoCapitalize="none" autoCorrect={false} returnKeyType="search" style={[type.text, { flex: 1, minHeight: 48, color: c.ink }]} />

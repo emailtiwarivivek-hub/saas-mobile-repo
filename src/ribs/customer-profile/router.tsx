@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
+import { createElement, type ReactNode } from 'react';
 import { View, Text } from 'react-native';
-import { LogOut, Moon, Repeat, Sun, Smartphone } from 'lucide-react-native';
-import { Action, Card, Copy, Segmented } from '../../ui';
+import { ChevronRight, LogOut, Moon, ReceiptText, Repeat, Sun, Smartphone, type LucideIcon } from 'lucide-react-native';
+import { Card, Pressable, Segmented } from '../../ui';
 import { setThemeMode, type, useTheme, useThemeMode, type ThemeMode } from '../../theme';
 import { Entrance } from '../../motion';
 import type { Portal } from '../customer-home/interactor';
@@ -12,37 +12,50 @@ const modes: { value: ThemeMode; label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ];
 
-export function CustomerProfileRouter({ rib, busy, figures }: { rib: Portal; busy: boolean; figures?: ReactNode }) {
+/** An account row like a quick-commerce app: icon on a grey tile, label, chevron. */
+function Row({ icon, label, onPress, disabled }: { icon: LucideIcon; label: string; onPress: () => void; disabled?: boolean }) {
+  const c = useTheme();
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} accessibilityState={{ disabled }} onPress={onPress}
+    style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, opacity: disabled ? 0.5 : 1 }}>
+    <View style={{ width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+      {createElement(icon, { size: 18, color: c.ink, strokeWidth: 1.75 })}
+    </View>
+    <Text style={[type.text, { flex: 1, color: c.ink }]}>{label}</Text>
+    <ChevronRight size={18} color={c.muted} />
+  </Pressable>;
+}
+
+export function CustomerProfileRouter({ rib, busy, figures, orderHistory }: { rib: Portal; busy: boolean; figures?: ReactNode; orderHistory?: () => void }) {
   const c = useTheme();
   const mode = useThemeMode();
   const initials = rib.profile.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('');
   const ModeIcon = mode === 'dark' ? Moon : mode === 'light' ? Sun : Smartphone;
+  const caption = { fontSize: 12, lineHeight: 16, color: c.muted, marginTop: 6 };
   return <>
-    <Entrance><Card style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-      <View style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: rib.config.tint }}>
-        <Text style={[type.heading, { color: rib.config.accent }]}>{initials || '·'}</Text>
+    <Entrance><View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 4 }}>
+      <View style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: c.dark ? rib.config.accent : rib.config.tint }}>
+        <Text style={[type.heading, { color: c.dark ? rib.config.tint : rib.config.accent }]}>{initials || '·'}</Text>
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Copy heading>{rib.profile.name}</Copy>
-        <Copy muted>{rib.profile.business}</Copy>
-        {!!rib.email && <Copy muted>{rib.email}</Copy>}
+        <Text style={{ fontSize: 18, lineHeight: 23, fontWeight: '800', color: c.ink }}>{rib.profile.name}</Text>
+        <Text style={{ fontSize: 13, lineHeight: 18, color: c.muted }}>{[rib.profile.business, rib.email].filter(Boolean).join(' · ')}</Text>
       </View>
-    </Card></Entrance>
+    </View></Entrance>
     {figures}
-    <Entrance><Card>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <ModeIcon size={18} color={c.muted} />
-        <Text style={[type.label, { color: c.ink, flex: 1 }]}>Appearance</Text>
+    <Text style={caption}>Your information</Text>
+    <Entrance><Card style={{ paddingVertical: 4, gap: 0 }}>
+      {orderHistory && <Row icon={ReceiptText} label="Order history" onPress={orderHistory} />}
+      {rib.picker && <Row icon={Repeat} label="Switch profile" disabled={busy} onPress={rib.picker} />}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}>
+        <View style={{ width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+          <ModeIcon size={18} color={c.ink} strokeWidth={1.75} />
+        </View>
+        <Text style={[type.text, { color: c.ink }]}>Appearance</Text>
       </View>
-      <Segmented label="Appearance" options={modes} value={mode} change={setThemeMode} />
+      <View style={{ paddingBottom: 10 }}><Segmented label="Appearance" options={modes} value={mode} change={setThemeMode} /></View>
     </Card></Entrance>
-    <Entrance><Card>
-      {rib.picker && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Repeat size={18} color={c.muted} /><View style={{ flex: 1 }}><Action label="Switch profile" disabled={busy} onPress={rib.picker} /></View>
-      </View>}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <LogOut size={18} color={c.muted} /><View style={{ flex: 1 }}><Action primary label="Sign out" disabled={busy} onPress={rib.logout} /></View>
-      </View>
+    <Entrance><Card style={{ paddingVertical: 4, gap: 0 }}>
+      <Row icon={LogOut} label="Log out" disabled={busy} onPress={rib.logout} />
     </Card></Entrance>
   </>;
 }

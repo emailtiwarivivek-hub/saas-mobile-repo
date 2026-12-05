@@ -21,15 +21,21 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 ## Patterns
 - **Focal band:** one dark block per Home (`Card band`), in the business colour. In dark mode it gets a hairline.
 - **Figure tiles** above the band: figure big, label small and muted; tapping opens detail.
-- **Order tab (food and hotel):** Home shows the newest live order, "N more in progress", a "Let's order" card and "Order again"; the Order tab is the menu: search field and category rail fixed at the top; outlet name with an open/closed
-  dot; a three-column product grid (picture with an outlined ADD, price, name, one meta line; "BUY AGAIN" on dishes ordered before).
+Screens follow Blinkit's mobile layouts, in each business's own colour.
+- **Home (food and hotel):** the newest live order, "N more in progress", a "Let's order" card, "Order again" product
+  cards, then "Shop by category": four tiles a row (outlets when there are several, else categories) that open the menu there.
+- **Order tab:** search box on top; a left sidebar of outlets (or categories with one outlet), round picture, label and an
+  accent bar on the chosen one; a grey pane with category chips, the shelf name and a two-column grid of white product
+  cards (picture, name, one meta line, price and an outlined ADD; "BUY AGAIN" on dishes ordered before).
+  ADD turns into − qty + in place; customisable items open the item sheet first. A cart bar in the business
+  colour slides up from the bottom once anything is in the cart.
+- **Cart sheet:** "Your order from …" with the item count, lines with a bordered picture, price and stepper; fields;
+  terms with a `Checkbox`; bill details with icons; a pay bar fixed at the bottom (total · TOTAL, "Place order ›").
 - **History:** one card per order: business and outlet · number on a grey band with the status and a round icon on
   the right, the first two items as "qty ×" chips plus "& N more", one button (filled "Track order" while live,
   tinted "View details" after), then "Ordered … · Bill total ₹x".
-  ADD turns into − qty + in place; customisable items open the item sheet first. A cart bar in the business
-  colour slides up from the bottom once anything is in the cart.
-- **Cart sheet:** lines with steppers, instructions and outlet fields in one card, terms with a `Checkbox`,
-  bill details, then one primary "Place order · amount" button that shows a spinner while it submits.
+- **Profile:** name and business with initials, the figure tiles, then "Your information" rows (icon on a grey tile,
+  label, chevron): Order history, Switch profile, Appearance, and Log out on its own.
 
 ## Motion
 - Every pressable scales down slightly while held (`Pressable` in `src/ui.tsx`).
