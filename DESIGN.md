@@ -19,8 +19,11 @@ We copy no brand: no names, logos, colours or artwork from any other app.
   steppers, the cart bar and selection. Green (`c.success`) only confirms something succeeded.
 
 ## Patterns
-- **Focal band:** one dark block per Home (`Card band`), in the business colour. In dark mode it gets a hairline.
-- **Figure tiles** above the band: figure big, label small and muted; tapping opens detail.
+- **One Home for every business:** the same order top to bottom. First the picture band (`Scene`, the business's illustration)
+  with a white card floating over it holding the one thing that matters now (live order, membership, next dose, next
+  lesson, parcel). Then the figure tiles, then sections as cards. `Banner` draws the band and card for all of them.
+- **Figure tiles:** figure big, label small and muted, each with an icon on its own soft colour from `pastels`
+  (`src/verticals.ts`); tapping opens detail. Category tiles on Home and in the Order sidebar use the same six colours.
 Screens follow Blinkit's mobile layouts, in each business's own colour.
 - **Home (food and hotel):** the newest live order, "N more in progress", a "Let's order" card, "Order again" product
   cards, then "Shop by category": four tiles a row (outlets when there are several, else categories) that open the menu there.
@@ -43,15 +46,18 @@ Screens follow Blinkit's mobile layouts, in each business's own colour.
 - Success: an order shows `SuccessMoment` (circle pops, tick draws, then the live ticket); bookings and sign-in
   show a toast (`showToast` in `src/toast.tsx`). Inside a sheet, confirm inline instead, because a sheet covers the toast.
 - Failure: a wrong code shakes the code boxes (`useShake`); cart errors bump into view.
+- The picture band settles from a slight zoom once when a screen opens (`Scene`).
 - Short ease-out, 120–320 ms; everything is skipped when the phone asks for reduced motion (see AGENTS.md).
 
 ## Per business
+
+Every business shares the type, layout and parts; only the accent, its tint, the band colour and the picture change.
 
 | Business | Accent | Band | Character |
 |---|---|---|---|
 | Café / restaurant | burnt orange `#c2410c` | deep rust | grid menu, order-again strip, live ticket |
 | Hotel | forest green `#166534` | deep green | current stay and room service |
-| Gym | orange `#ea580c` on black | black | uppercase 900 headings, days-left ring |
+| Gym | orange `#ea580c` | deep orange | membership card with days-left ring, class booking |
 | School | blue `#1d4ed8` | navy | next lesson band, pastel subject tints |
 | Hospital | teal `#0f766e` | deep teal | next dose band, dose schedule |
-| Courier | indigo `#4f46e5`, black actions | black | parcel arriving soonest with its route |
+| Courier | indigo `#4f46e5` | deep indigo | parcel arriving soonest with its route |

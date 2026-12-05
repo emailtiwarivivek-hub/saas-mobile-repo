@@ -1,13 +1,13 @@
-import { createElement, isValidElement, useState, type ReactNode } from 'react';
-import { Animated, Image, View, Text } from 'react-native';
+import { createElement, isValidElement, useEffect, useState, type ReactNode } from 'react';
+import { Animated, Easing, View, Text } from 'react-native';
 import Svg, { Path, Circle } from 'react-native-svg';
 import { Activity, BedDouble, CalendarClock, ChevronRight, ConciergeBell, Pill, Receipt, ReceiptText, Star, Wallet } from 'lucide-react-native';
 import { Card, Copy, DetailSheet, ListPage, Pressable } from '../../ui';
-import { inkOn, shadow, type, useTheme } from '../../theme';
+import { inkOn, type, useTheme } from '../../theme';
 import type { Portal } from './interactor';
 import { sceneFor } from '../../scenes';
-
-import { Entrance, RefreshRow, useTransition } from '../../motion';
+import { pastels } from '../../verticals';
+import { Entrance, RefreshRow, useReducedMotion, useTransition } from '../../motion';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 /** The screen's one focal block: a dark band, or for food a white card led by the accent action (DESIGN.md). */
@@ -27,14 +27,31 @@ export function Banner({
   progress?: number;
 }) {
   const config = rib.config;
-  const band = config.focal === 'band';
+  const c = useTheme();
   const ring = useTransition(progress ?? 0, false, 0);
+  // Every business leads the same way as the café's live order: its picture band with a white card floating over it.
   return (
-    <Entrance><Card band={band} style={band ? undefined : { padding: 24 }}>
-      <BannerBody title={title} value={value} detail={detail} art={config.art} accent={config.accent} band={band}
-        ring={progress !== undefined ? ring : undefined}>{children}</BannerBody>
-    </Card></Entrance>
+    <Entrance><View>
+      <Scene layout={config.layout} />
+      <Card style={{ marginTop: -28, marginHorizontal: 12, padding: 16 }}>
+        <BannerBody title={title} value={value} detail={detail} art={config.art} accent={c.dark ? config.tint : config.accent} band={false}
+          ring={progress !== undefined ? ring : undefined}>{children}</BannerBody>
+      </Card>
+    </View></Entrance>
   );
+}
+/** The business's picture band. It settles from a slight zoom once, when the screen first opens. */
+export function Scene({ layout, ratio = 3.6 }: { layout: Portal['config']['layout']; ratio?: number }) {
+  const c = useTheme();
+  const reduced = useReducedMotion();
+  const [zoom] = useState(() => new Animated.Value(reduced === false ? 1.12 : 1));
+  useEffect(() => {
+    if (reduced === false) Animated.timing(zoom, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [reduced, zoom]);
+  return <View style={{ width: '100%', aspectRatio: ratio, borderRadius: c.cardRadius, overflow: 'hidden' }}>
+    <Animated.Image accessible={false} source={sceneFor(layout)} resizeMode="cover"
+      style={{ width: '100%', height: '100%', opacity: c.dark && layout !== 'gym' ? 0.8 : 1, transform: [{ scale: zoom }] }} />
+  </View>;
 }
 function BannerBody({ title, value, detail, art, accent, band, ring, children }: {
   title?: string; value: ReactNode; detail?: string; art: string; accent: string; band: boolean;
@@ -47,9 +64,9 @@ function BannerBody({ title, value, detail, art, accent, band, ring, children }:
       <View style={{ flex: 1, gap: 4 }}>
         {title && <Text style={[type.label, { color: c.muted }]}>{title}</Text>}
         <Text accessibilityRole="header" adjustsFontSizeToFit numberOfLines={2}
-          style={[type.title, type.mono, c.display, { color: c.ink }]}>{value}</Text>
+          style={[type.title, type.mono, c.display, { color: band ? c.ink : accent }]}>{value}</Text>
       </View>
-      <Svg width={64} height={64} viewBox="0 0 48 48">
+      <View style={{ borderRadius: 32, backgroundColor: band ? 'transparent' : accent + '1f' }}><Svg width={64} height={64} viewBox="0 0 48 48">
         {ring && <>
           <Circle cx={24} cy={24} r={22} stroke={c.line} strokeWidth={3} fill="none" />
           <AnimatedCircle cx={24} cy={24} r={22} stroke={accent} strokeWidth={3} fill="none" strokeLinecap="round"
@@ -57,7 +74,7 @@ function BannerBody({ title, value, detail, art, accent, band, ring, children }:
             rotation="-90" origin="24,24" />
         </>}
         <Path d={art} fill="none" stroke={mark} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
-      </Svg>
+      </Svg></View>
     </View>
     {detail && <Text style={[type.label, { color: c.muted }]}>{detail}</Text>}
     {children}
@@ -97,12 +114,14 @@ export function Figures({ items }: { items: (Figure | false | undefined | null)[
         {item.value}{item.unit && ' '}{item.unit && <Text style={{ fontSize: 13, fontWeight: '500', letterSpacing: 0, color: c.muted }}>{item.unit}</Text>}
       </Text>;
       const name = <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, fontWeight: '500', color: c.muted }}>{item.label}</Text>;
-      const chip = <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
-        {createElement(icon, { size: 18, color: c.ink, strokeWidth: 1.75 })}</View>;
+      // Each tile gets its own soft colour from the shared palette.
+      const tone = pastels[c.dark ? 'dark' : 'light'];
+      const chip = <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: tone.fill[i % 6] }}>
+        {createElement(icon, { size: 18, color: tone.ink[i % 6], strokeWidth: 2 })}</View>;
       return <View key={item.label} style={{ flexBasis: wide ? '100%' : '45%', flexGrow: 1 }}>
         <Pressable accessibilityRole="button" onPress={item.open ?? (() => select(item.label))}
           accessibilityLabel={item.label + ', ' + (item.a11yValue ?? item.value) + (item.unit ? ' ' + item.unit : '')}
-          style={{ minHeight: wide ? 72 : 112, padding: 14, gap: wide ? 12 : 10, ...shadow, backgroundColor: c.paper, borderWidth: c.dark ? 1 : 0, borderColor: c.line,
+          style={{ minHeight: wide ? 72 : 112, padding: 14, gap: wide ? 12 : 10, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line,
             borderRadius: Math.max(0, c.cardRadius - 4), flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch',
             justifyContent: 'space-between' }}>
           {wide ? <>{chip}<View style={{ flex: 1 }}>{name}{value}</View><ChevronRight size={18} color={c.muted} /></>
@@ -120,11 +139,8 @@ export function Figures({ items }: { items: (Figure | false | undefined | null)[
 export function Hero({ rib, title, detail, action, onPress }: { rib: Portal; title: string; detail?: string; action: string; onPress: () => void }) {
   const c = useTheme();
   const config = rib.config;
-  return <Entrance><View style={[shadow, { borderRadius: c.cardRadius, overflow: 'hidden', backgroundColor: c.paper, borderWidth: c.dark ? 1 : 0, borderColor: c.line }]}>
-    <View style={{ width: '100%', aspectRatio: 3.6 }}>
-      <Image accessible={false} source={sceneFor(config.layout)} resizeMode="cover"
-        style={{ width: '100%', height: '100%', opacity: c.dark && config.layout !== 'gym' ? 0.8 : 1 }} />
-    </View>
+  return <Entrance><View style={{ borderRadius: c.cardRadius, overflow: 'hidden', backgroundColor: c.paper, borderWidth: 1, borderColor: c.line }}>
+    <Scene layout={config.layout} />
     <View style={{ padding: 14, gap: 10 }}>
       <View style={{ gap: 4 }}>
         <Text accessibilityRole="header" style={{ fontSize: 19, lineHeight: 24, fontWeight: '700', letterSpacing: -0.2, color: c.ink }}>{title}</Text>

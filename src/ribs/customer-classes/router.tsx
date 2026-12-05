@@ -9,7 +9,7 @@ import type { Portal } from '../customer-home/interactor';
 import { Section } from '../customer-home/view';
 
 import { Entrance, useTransition } from '../../motion';
-import { type, useTheme } from '../../theme';
+import { inkOn, type, useTheme } from '../../theme';
 
 function BookingButton({ booked, busy, change, loading = false }: { booked: boolean; busy: boolean; change: () => void; loading?: boolean }) {
   const c = useTheme();
@@ -18,9 +18,9 @@ function BookingButton({ booked, busy, change, loading = false }: { booked: bool
     accessibilityState={{ disabled: busy, busy: loading }} disabled={busy} onPress={change}>
     <Animated.View style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 24,
       width: progress.interpolate({ inputRange: [0, 1], outputRange: [72, 104] }),
-      backgroundColor: progress.interpolate({ inputRange: [0, 1], outputRange: [c.ink, c.tile] }) }}>
-      {loading ? <ActivityIndicator size="small" color={booked ? c.ink : c.paper} style={{ position: 'absolute' }} /> : null}
-      <Animated.Text aria-hidden style={[type.label, { color: c.paper, opacity: loading ? 0 : Animated.subtract(1, progress) }]}>Book</Animated.Text>
+      backgroundColor: progress.interpolate({ inputRange: [0, 1], outputRange: [c.primary, c.tile] }) }}>
+      {loading ? <ActivityIndicator size="small" color={booked ? c.ink : inkOn(c.primary)} style={{ position: 'absolute' }} /> : null}
+      <Animated.Text aria-hidden style={[type.label, { color: inkOn(c.primary), opacity: loading ? 0 : Animated.subtract(1, progress) }]}>Book</Animated.Text>
       <Animated.View aria-hidden style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', opacity: loading ? 0 : progress }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Check size={14} color={c.success} strokeWidth={3} /><Text style={[type.label, { color: c.ink }]}>Booked</Text></View>
         <Text style={{ fontSize: 12, color: c.muted }}>Cancel</Text>

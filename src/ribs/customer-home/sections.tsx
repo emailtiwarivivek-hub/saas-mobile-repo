@@ -7,11 +7,11 @@ import { openWebPage } from '../../lib/web';
 import { Action, EmptyState, Pressable, Card, Copy, Dot, Notice, Pill } from '../../ui';
 import { useTheme } from '../../theme';
 import { Ticket } from '../customer-orders/router';
-import { Banner, Figures, Hero, Section } from './view';
+import { Banner, Figures, Hero, Scene, Section } from './view';
 import type { Item } from '../customer-menu/interactor';
 import { iconFor } from '../customer-menu/router';
 import { CustomerClassesRouter } from '../customer-classes/router';
-import { verticalConfig } from '../../verticals';
+import { pastels, verticalConfig } from '../../verticals';
 import { openOrder, shipmentLabel, type Portal } from './interactor';
 
 const dayDiff = (later: string, earlier: string) => Math.max(0, (Date.parse(later) - Date.parse(earlier)) / 86400000);
@@ -228,10 +228,10 @@ export function FoodHome({
       {!!shelves.length && <Entrance><Text style={[sectionTitle, { color: c.ink, marginBottom: 8 }]}>Shop by category</Text>
         {/* Four to a row, like a quick-commerce home: a soft tile with the shelf's picture, the name under it. */}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 }}>
-          {shelves.map(shelf => <View key={shelf.label} style={{ width: '25%', paddingHorizontal: 4 }}><Pressable accessibilityRole="button" accessibilityLabel={'Shop ' + shelf.label} onPress={shelf.press}
+          {shelves.map((shelf, n) => <View key={shelf.label} style={{ width: '25%', paddingHorizontal: 4 }}><Pressable accessibilityRole="button" accessibilityLabel={'Shop ' + shelf.label} onPress={shelf.press}
             style={{ alignItems: 'center', gap: 6 }}>
-            <View style={{ alignSelf: 'stretch', aspectRatio: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: c.dark ? c.tile : rib.config.tint }}>
-              {createElement(iconFor(shelf.icon), { size: 30, color: c.dark ? rib.config.tint : rib.config.accent, strokeWidth: 1.6 })}
+            <View style={{ alignSelf: 'stretch', aspectRatio: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: pastels[c.dark ? 'dark' : 'light'].fill[n % 6] }}>
+              {createElement(iconFor(shelf.icon), { size: 30, color: pastels[c.dark ? 'dark' : 'light'].ink[n % 6], strokeWidth: 1.75 })}
             </View>
             <Text numberOfLines={2} style={{ fontSize: 12, lineHeight: 15, fontWeight: '600', textAlign: 'center', color: c.ink }}>{shelf.label}</Text>
           </Pressable></View>)}
@@ -257,11 +257,6 @@ export function GymHome({ rib, home, classes, refresh }: { rib: Portal; home: Ho
   const duration = m ? Math.max(1, (Date.parse(m.ends_on) - Date.parse(m.starts_on)) / 86400000) : 1;
   return (
     <>
-      <Figures items={[
-        m && { label: 'Membership', value: days, unit: days === 1 ? 'day left' : 'days left', detail: <Copy>{m.plan_name} · {rib.date(m.starts_on)} – {rib.date(m.ends_on)}</Copy> },
-        home.dues && { label: 'Dues', value: <CountUp amount={total(home.dues)} format={rib.shortMoney}/>, a11yValue: rib.money(total(home.dues)), detail: <Section title="Outstanding" rows={dueRows(rib,home.dues)} /> },
-        visits && { label: 'Last 30 days', value: bounded(visits.length,20), unit: 'visits', detail: visits.map(v => <Copy key={v.id}>{rib.timestamp(v.at)} {v.site}</Copy>) },
-      ]} />
       {m && (
         <Banner
           rib={rib}
@@ -271,6 +266,11 @@ export function GymHome({ rib, home, classes, refresh }: { rib: Portal; home: Ho
           progress={Math.min(1, days / duration)}
         />
       )}
+      <Figures items={[
+        m && { label: 'Membership', value: days, unit: days === 1 ? 'day left' : 'days left', detail: <Copy>{m.plan_name} · {rib.date(m.starts_on)} – {rib.date(m.ends_on)}</Copy> },
+        home.dues && { label: 'Dues', value: <CountUp amount={total(home.dues)} format={rib.shortMoney}/>, a11yValue: rib.money(total(home.dues)), detail: <Section title="Outstanding" rows={dueRows(rib,home.dues)} /> },
+        visits && { label: 'Last 30 days', value: bounded(visits.length,20), unit: 'visits', detail: visits.map(v => <Copy key={v.id}>{rib.timestamp(v.at)} {v.site}</Copy>) },
+      ]} />
       <CustomerClassesRouter rib={rib} home={home} refresh={refresh} preview />
       {!!visits?.length && <Entrance><Card><Copy heading>Last two weeks</Copy>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -321,6 +321,8 @@ export function SchoolHome({ rib, home, timetable, fees }: { rib: Portal; home: 
   };
   return (
     <>
+      {next && <Banner rib={rib} title={(dayLabel === 'Today' ? 'Next lesson · ' : dayLabel + ' · ') + next.starts_at.slice(0, 5)}
+        value={next.subject} detail={[next.teacher, next.room && 'Room ' + next.room].filter(Boolean).join(' · ') || undefined} />}
       <Figures items={[
         home.attendance && { label: recorded >= 5 ? 'Attendance' : 'Days recorded',
           value: recorded >= 5 ? <CountUp amount={home.attendance.pct} format={percent}/> : recorded,
@@ -423,13 +425,6 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
   const billDue = home.bills?.reduce((sum, bill) => sum + bill.due, 0) ?? 0;
   return (
     <>
-      <Figures items={[
-        doses.length > 0 && { label: 'Doses today', value: doses.length, detail: doses.map(d => <Copy key={d.time + d.p.medicine}>{d.time} · {doseDetail(d.p)}</Copy>) },
-        home.bills && { label: 'Bill due', value: <CountUp amount={billDue} format={rib.shortMoney}/>, a11yValue: rib.money(billDue),
-          detail: home.bills.map(b => <Copy key={b.number}>#{b.number} · {b.title} · {rib.money(b.due)} due {rib.date(b.due_on)}</Copy>) },
-        a && { label: 'Days admitted', value: dayDiff(clock.day,rib.clock(Date.parse(a.started_at)).day)+1,
-          detail: <Copy>{[a.ward,'Bed ' + a.bed,'Since ' + rib.timestamp(a.started_at)].filter(Boolean).join(' · ')}</Copy> },
-      ]} />
       {next && (
         <Banner
           rib={rib}
@@ -440,6 +435,13 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
             .join(' · ')}
         />
       )}
+      <Figures items={[
+        doses.length > 0 && { label: 'Doses today', value: doses.length, detail: doses.map(d => <Copy key={d.time + d.p.medicine}>{d.time} · {doseDetail(d.p)}</Copy>) },
+        home.bills && { label: 'Bill due', value: <CountUp amount={billDue} format={rib.shortMoney}/>, a11yValue: rib.money(billDue),
+          detail: home.bills.map(b => <Copy key={b.number}>#{b.number} · {b.title} · {rib.money(b.due)} due {rib.date(b.due_on)}</Copy>) },
+        a && { label: 'Days admitted', value: dayDiff(clock.day,rib.clock(Date.parse(a.started_at)).day)+1,
+          detail: <Copy>{[a.ward,'Bed ' + a.bed,'Since ' + rib.timestamp(a.started_at)].filter(Boolean).join(' · ')}</Copy> },
+      ]} />
       <Section title="Today’s dose schedule" revisions={doses.map(d => JSON.stringify(d))} rows={doses.map(({time,p},i) =>
         <View key={time + '/' + i} style={{flexDirection: 'row', gap: 12}}>
           <Copy heading>{time}</Copy><View style={{flex: 1}}><Copy heading>{p.medicine}</Copy>
@@ -527,10 +529,6 @@ export function ShipmentsHome({ rib, home }: { rib: Portal; home: Home }) {
     label={'Track #' + s.number} onPress={() => track(s.track_token)} />) : <Copy>No matching shipments in recent history.</Copy>;
   return (
     <>
-      {!!shipments.length && <Figures items={[
-        { label: shipments.length === 20 ? 'On the way · recent 20' : 'On the way', value: moving.length, detail: summary(moving) },
-        { label: shipments.length === 20 ? 'Delivered · 30 days (recent 20)' : 'Delivered · 30 days', value: delivered.length, detail: summary(delivered) },
-      ]} />}
       <Notice text={error} />
       {!home.shipments?.length && <EmptyState text="No shipments yet." />}
       {featured && (
@@ -539,7 +537,8 @@ export function ShipmentsHome({ rib, home }: { rib: Portal; home: Home }) {
           accessibilityLabel={'Track shipment ' + featured.number + ', ' + shipmentLabel(featured.status)}
           onPress={() => track(featured.track_token)}
         >
-          <Card band>
+          <Scene layout={rib.config.layout} />
+          <Card band style={{ marginTop: -28, marginHorizontal: 12 }}>
             <View
               style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}
             >
@@ -554,6 +553,10 @@ export function ShipmentsHome({ rib, home }: { rib: Portal; home: Home }) {
           </Card>
         </Pressable></RefreshRow></Entrance>
       )}
+      {!!shipments.length && <Figures items={[
+        { label: shipments.length === 20 ? 'On the way · recent 20' : 'On the way', value: moving.length, detail: summary(moving) },
+        { label: shipments.length === 20 ? 'Delivered · 30 days (recent 20)' : 'Delivered · 30 days', value: delivered.length, detail: summary(delivered) },
+      ]} />}
       <Section title={featured ? 'Other shipments' : 'Recent shipments'} revisions={shipments.filter(s => s !== featured)}
         rows={shipments.filter(s => s !== featured).map(s => <Pressable key={s.number} accessibilityRole="link"
           onPress={() => track(s.track_token)} style={{minHeight: 44, justifyContent: 'center'}}>

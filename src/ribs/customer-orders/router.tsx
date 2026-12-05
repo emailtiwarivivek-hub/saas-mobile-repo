@@ -1,14 +1,14 @@
 import { createElement, useEffect, useRef, useState } from 'react';
 import { Check, ChevronsRight, MessageSquareText, X } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Animated, Image, View, Text } from 'react-native';
+import { Animated, View, Text } from 'react-native';
 import { Action, EmptyState, Pressable, Card, ConfirmDialog, DetailSheet, ListPage, Notice } from '../../ui';
 import { Entrance, RefreshRow, useTransition } from '../../motion';
 import { type, useTheme } from '../../theme';
 import type { OrderSummary } from '../../lib/portal';
 import { ApiError, message } from '../../lib/api';
 import { openWebPage } from '../../lib/web';
-import { sceneFor } from '../../scenes';
+import { Scene } from '../customer-home/view';
 import { openOrder, type Portal } from '../customer-home/interactor';
 
 const row = { flexDirection: 'row', alignItems: 'center', gap: 8 } as const;
@@ -100,10 +100,7 @@ export function Ticket({
   const currentStage = stages.findIndex(stage => stage === order.status);
   const header = (
     <View>
-      <View style={{ width: '100%', aspectRatio: 3.6, borderRadius: c.cardRadius, overflow: 'hidden' }}>
-        <Image accessible={false} source={sceneFor(rib.config.layout)} resizeMode="cover"
-          style={{ width: '100%', height: '100%', opacity: c.dark && rib.config.layout !== 'gym' ? 0.8 : 1 }} />
-      </View>
+      <Scene layout={rib.config.layout} />
       <Card style={{ marginTop: -28, marginHorizontal: 12, padding: 14, gap: 0 }}>
         <View style={[row, { gap: 16, paddingBottom: 16 }]}>
           <Badge rib={rib} />

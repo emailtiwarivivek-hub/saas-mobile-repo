@@ -9,6 +9,7 @@ import { AddStepper, Checkbox, EmptyState, Pressable, Action, Card, Chip, Copy, 
 import { inkOn, type, useTheme } from '../../theme';
 import type { Menu, PlaceOrderResponse } from '../../lib/portal';
 import type { Portal } from '../customer-home/interactor';
+import { pastels } from '../../verticals';
 import { useStore } from '../core';
 import { MenuInteractor, quantityLimitError, unit, type Item, type Outlet } from './interactor';
 
@@ -307,12 +308,13 @@ function Sidebar({ entries, accent, tint }: { entries: SideEntry[]; accent: stri
   const c = useTheme();
   return (
     <ScrollView style={{ width: 80, flexGrow: 0, borderRightWidth: 1, borderColor: c.line }} contentContainerStyle={{ paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
-      {entries.map(({ label, icon, on, press }) => {
+      {entries.map(({ label, icon, on, press }, n) => {
+        const tone = pastels[c.dark ? 'dark' : 'light'];
         return (
           <Pressable key={label} accessibilityRole="tab" aria-selected={on} accessibilityState={{ selected: on }} accessibilityLabel={label}
             onPress={press} style={{ alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 4 }}>
-            <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (c.dark ? accent + '40' : tint) : c.tile }}>
-              {createElement(icon, { size: 24, color: on ? (c.dark ? tint : accent) : c.muted, strokeWidth: 1.75 })}
+            <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (c.dark ? accent + '40' : tint) : tone.fill[n % 6], borderWidth: 2, borderColor: on ? (c.dark ? tint : accent) : 'transparent' }}>
+              {createElement(icon, { size: 24, color: on ? (c.dark ? tint : accent) : tone.ink[n % 6], strokeWidth: 1.75 })}
             </View>
             <Text numberOfLines={2} style={{ fontSize: 11, lineHeight: 14, textAlign: 'center', color: on ? c.ink : c.muted, fontWeight: on ? '700' : '500' }}>{label}</Text>
             <RailMark on={on} accent={c.dark ? tint : accent} />

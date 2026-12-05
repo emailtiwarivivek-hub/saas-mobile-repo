@@ -57,9 +57,9 @@ const designs: Record<Layout, Design> = {
     name: 'Gym', accent: '#ea580c', tint: '#ffedd5',
     page: '#ffffff', darkPage: '#0b0b0c', surface: '#ffffff', darkSurface: '#18181a',
     radius: 12, buttonRadius: 10, elevation: 'soft',
-    display: { fontWeight: '700', textTransform: 'uppercase', letterSpacing: -0.8 },
-    heading: { fontSize: 18, lineHeight: 24, fontWeight: '800', textTransform: 'uppercase', letterSpacing: -0.2 },
-    bodySize: 16, focal: 'band', band: '#111111', bandInk: '#ffffff', primary: '#111111',
+    display: { fontWeight: '700', letterSpacing: -0.6 },
+    heading: { fontSize: 18, lineHeight: 26, fontWeight: '800', letterSpacing: -0.2 },
+    bodySize: 16, focal: 'band', band: '#9a3412', bandInk: '#fff7ed', primary: '#ea580c',
     art: 'M6 15v12 M11 10v22 M11 21h23 M34 10v22 M39 15v12',
   },
   school: {
@@ -90,7 +90,7 @@ const designs: Record<Layout, Design> = {
     radius: 12, buttonRadius: 10, elevation: 'soft',
     display: { fontWeight: '700', letterSpacing: -0.6 },
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '800', letterSpacing: -0.2 },
-    bodySize: 16, focal: 'band', band: '#111214', bandInk: '#ffffff', primary: '#111214',
+    bodySize: 16, focal: 'band', band: '#3730a3', bandInk: '#eef2ff', primary: '#4f46e5',
     art: 'M7 31h10q7 0 7-8t7-8h5 M6 27v8 M36 11v8',
   },
   empty: {
@@ -102,6 +102,11 @@ const designs: Record<Layout, Design> = {
     bodySize: 16, focal: 'band', band: '#111214', bandInk: '#ffffff', primary: '#111214',
     art: 'M8 20h28',
   },
+};
+/** Six soft colours every business shares for tiles and icons, so screens aren't only black and white: fill then ink, light and dark. */
+export const pastels = {
+  light: { fill: ['#ffedd5', '#fce7f3', '#dcfce7', '#ede9fe', '#e0f2fe', '#fef9c3'], ink: ['#c2410c', '#be185d', '#15803d', '#6d28d9', '#0369a1', '#a16207'] },
+  dark: { fill: ['#3a2a1c', '#3a2230', '#1c3326', '#2b2642', '#1c2f3d', '#3a3520'], ink: ['#fdba74', '#f9a8d4', '#86efac', '#c4b5fd', '#7dd3fc', '#fde047'] },
 };
 const kinds: Record<string, { kinds: string[]; layout: Layout }> = {
   cafeteria: { kinds: ['guest', 'employee', 'resident', 'customer'], layout: 'food' },
