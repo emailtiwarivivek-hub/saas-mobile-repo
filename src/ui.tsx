@@ -48,10 +48,11 @@ export function Brand({ onPaper = false }: { onPaper?: boolean }) {
 export function Card({ children, style, band = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; band?: boolean }) {
   const c = useTheme();
   const config = useContext(BusinessStyle);
-  const card = <View style={[!band && c.elevation === 'soft' && shadow, {
+  // Flat white tiles with a hairline, like quick-commerce apps; no shadow.
+  const card = <View style={[{
     backgroundColor: band && config ? config.band : c.paper, borderRadius: c.cardRadius,
     padding: band ? 18 : 14, gap: space.sm,
-    borderWidth: c.dark ? 1 : 0, borderColor: c.line }, style]}>{children}</View>;
+    borderWidth: band ? 0 : 1, borderColor: c.line }, style]}>{children}</View>;
   return band ? <OnBand.Provider value>{card}</OnBand.Provider> : card;
 }
 
@@ -146,11 +147,10 @@ export function AddStepper({ qty, add, remove, label, accent, disabled = false, 
   const hit = { top: 6, bottom: 6, left: 6, right: 6 };
   const handlers = { onPressIn: () => press(true), onPressOut: () => press(false) };
   return <Animated.View style={{ height: wide ? 44 : small ? 34 : 36, width: wide ? 132 : 88, borderRadius: 10, transform: [{ scale }], opacity: disabled && !qty ? 0.45 : 1 }}>
-    <Animated.View pointerEvents={qty > 0 ? 'none' : 'auto'} style={[small ? { position: 'absolute', top: 0, right: 0, bottom: 0, width: 34 } : StyleSheetFill, { opacity: Animated.subtract(1, shown) }]}>
+    <Animated.View pointerEvents={qty > 0 ? 'none' : 'auto'} style={[small ? { position: 'absolute', top: 0, right: 0, bottom: 0, width: 60 } : StyleSheetFill, { opacity: Animated.subtract(1, shown) }]}>
       <NativePressable {...handlers} hitSlop={hit} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Add ' + label} accessibilityState={{ disabled }} onPress={add}
-        style={[center, shadow, { flex: 1, borderRadius: 10, backgroundColor: c.paper, borderWidth: small ? 1.5 : c.dark ? 1 : 0, borderColor: small ? (c.dark ? c.ink : accent) : c.line }]}>
-        {small ? <Plus size={18} color={c.dark ? c.ink : accent} strokeWidth={2.75} />
-          : <Text style={{ color: c.dark ? c.ink : accent, fontSize: 14, fontWeight: '700', letterSpacing: 0.4 }}>ADD</Text>}
+        style={[center, { flex: 1, borderRadius: 8, borderWidth: 1, backgroundColor: c.dark ? c.paper : blend(accent), borderColor: c.dark ? c.ink : accent }]}>
+        <Text style={{ color: c.dark ? c.ink : accent, fontSize: 13, fontWeight: '700', letterSpacing: 0.3 }}>ADD</Text>
       </NativePressable>
     </Animated.View>
     <Animated.View pointerEvents={qty > 0 ? 'auto' : 'none'} style={[StyleSheetFill, row, { gap: 0, borderRadius: 10, backgroundColor: accent, opacity: shown,
@@ -163,7 +163,9 @@ export function AddStepper({ qty, add, remove, label, accent, disabled = false, 
     </Animated.View>
   </Animated.View>;
 }
-const StyleSheetFill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
+/** The accent at 6% on white, opaque so it reads over a product picture. */
+const blend = (hex: string) => '#' + [1, 3, 5].map(i => Math.round(255 - (255 - parseInt(hex.slice(i, i + 2), 16)) * 0.06).toString(16).padStart(2, '0')).join('');
+const StyleSheetFill ={ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
 
 /** A tick box with a short pop when it changes. */
 export function Checkbox({ checked, change, label, disabled }: { checked: boolean; change: (checked: boolean) => void; label: string; disabled?: boolean }) {

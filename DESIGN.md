@@ -9,10 +9,9 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 
 ## Foundations
 - **Font:** the phone's own system font everywhere (San Francisco on iOS, Roboto on Android). Never set
-  `fontFamily`. Hierarchy comes from size and weight: figures and section headings 700, labels 500, body 400.
-- **Page and cards:** a cool grey page (`#f3f4f6` light, `#0e0f11` dark) with white cards (`#1a1b1e` dark),
-  20 px card radius, pill buttons, chips and a white tab bar. Light mode separates surfaces with one soft shadow and
-  no borders; dark mode uses a grey hairline instead. Never draw a border in a business colour.
+  `fontFamily`. Quick-commerce weights (after Blinkit): headings 800, labels 13 px 600, body 400; ink `#1f1f1f`, muted `#666`.
+- **Page and cards:** a white page (`#0e0f11` dark) with flat white cards (`#1a1b1e` dark): 12 px radius, a
+  `#e8e8e8` hairline and no shadow; 10 px buttons. The ADD button is the only control outlined in the business colour.
 - **Figures** use tabular numbers. Money tiles use short money (₹15K) so a tile never wraps.
 - **Light and dark:** Profile → Appearance offers Phone, Light and Dark. The choice is saved on the device
   (`setThemeMode` in `src/theme.ts`); Phone follows the system setting. Check both modes for every change.
@@ -23,7 +22,10 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 - **Focal band:** one dark block per Home (`Card band`), in the business colour. In dark mode it gets a hairline.
 - **Figure tiles** above the band: figure big, label small and muted; tapping opens detail.
 - **Order tab (food and hotel):** Home shows the newest live order, "N more in progress", a "Let's order" card and "Order again"; the Order tab is the menu: search field and category rail fixed at the top; outlet name with an open/closed
-  dot; a three-column product grid (picture with a "+", price, name, one meta line; "BUY AGAIN" on dishes ordered before).
+  dot; a three-column product grid (picture with an outlined ADD, price, name, one meta line; "BUY AGAIN" on dishes ordered before).
+- **History:** one card per order: business and outlet · number on a grey band with the status and a round icon on
+  the right, the first two items as "qty ×" chips plus "& N more", one button (filled "Track order" while live,
+  tinted "View details" after), then "Ordered … · Bill total ₹x".
   ADD turns into − qty + in place; customisable items open the item sheet first. A cart bar in the business
   colour slides up from the bottom once anything is in the cart.
 - **Cart sheet:** lines with steppers, instructions and outlet fields in one card, terms with a `Checkbox`,

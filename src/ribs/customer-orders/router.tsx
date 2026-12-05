@@ -2,7 +2,7 @@ import { createElement, useEffect, useRef, useState } from 'react';
 import { Check, ChevronsRight, MessageSquareText, X } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Animated, Image, View, Text } from 'react-native';
-import { Action, EmptyState, Pressable, Card, ConfirmDialog, Copy, DetailSheet, ListPage, Notice } from '../../ui';
+import { Action, EmptyState, Pressable, Card, ConfirmDialog, DetailSheet, ListPage, Notice } from '../../ui';
 import { Entrance, RefreshRow, useTransition } from '../../motion';
 import { type, useTheme } from '../../theme';
 import type { OrderSummary } from '../../lib/portal';
@@ -136,6 +136,48 @@ export function Ticket({
   </RefreshRow></Entrance>;
 }
 
+/** One order in History, like a delivery app's past orders: shop and status on a grey band, items, one button, date and bill. */
+function HistoryCard({ rib, order, onPress }: { rib: Portal; order: OrderSummary; onPress: () => void }) {
+  const c = useTheme();
+  const accent = c.dark ? rib.config.tint : rib.config.accent;
+  const ink = statusInk(order.status, c, accent);
+  const open = openOrder(order);
+  const shown = order.items.slice(0, 2);
+  const more = order.items.length - shown.length;
+  const icon = order.status === 'cancelled' ? X : order.status === 'delivered' ? Check : ChevronsRight;
+  const muted = [type.label, { color: c.muted, fontWeight: '400' }] as const;
+  return <Entrance><RefreshRow revision={order}><Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+    <View style={[row, { alignItems: 'flex-start', padding: 14, backgroundColor: c.tile }]}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text numberOfLines={1} style={[type.text, { color: c.ink, fontWeight: '800' }]}>{rib.profile.business}</Text>
+        <Text numberOfLines={1} style={muted}>{[order.outlet, '#' + order.number].filter(Boolean).join(' · ')}</Text>
+      </View>
+      <View style={[row, { gap: 6 }]}>
+        <Text accessibilityLiveRegion="polite" style={[type.label, { color: ink, fontWeight: '700' }]}>{headlines[order.status]}</Text>
+        <View style={{ width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: ink }}>
+          {createElement(icon, { size: 13, color: c.dark ? '#000' : '#fff', strokeWidth: 3 })}</View>
+      </View>
+    </View>
+    <View style={{ paddingHorizontal: 14, paddingTop: 12, gap: 8 }}>
+      {shown.map((item, i) => <View key={i} style={row}>
+        <View style={{ minWidth: 34, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, alignItems: 'center', backgroundColor: c.tile }}>
+          <Text style={[type.label, type.mono, { fontSize: 12, color: c.muted, fontWeight: '700' }]}>{item.qty} ×</Text>
+        </View>
+        <Text numberOfLines={1} style={[type.text, { flex: 1, color: c.ink }]}>{item.name}</Text>
+      </View>)}
+      {more > 0 && <Text style={[muted, { textDecorationLine: 'underline' }]}>& {more} more</Text>}
+    </View>
+    <View style={{ margin: 14, marginTop: 12, paddingTop: 12, gap: 10, borderTopWidth: 1, borderColor: c.line }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={(open ? 'Track order ' : 'View order ') + order.number} onPress={onPress}
+        style={{ minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: open ? accent : c.dark ? c.paper : accent + '14', borderWidth: c.dark && !open ? 1 : 0, borderColor: c.line }}>
+        <Text style={[type.text, { fontWeight: '700', color: open ? (c.dark ? '#000' : '#fff') : accent }]}>{open ? 'Track order' : 'View details'}</Text>
+      </Pressable>
+      <Text style={[muted, { textAlign: 'center' }]}>Ordered {rib.timestamp(order.created_at)} · Bill total{' '}
+        <Text style={[type.mono, { color: c.ink, fontWeight: '700' }]}>{rib.money(order.total)}</Text></Text>
+    </View>
+  </Card></RefreshRow></Entrance>;
+}
+
 function DetailTicket({ rib, order, token }: { rib: Portal; order: OrderSummary; token?: string }) {
   const c = useTheme();
   const [error, setError] = useState('');
@@ -267,13 +309,7 @@ export function CustomerOrdersRouter({
   return (
     <>
       {orders.length ? (
-        <>
-          {orders.filter(openOrder).map(o => <Ticket key={o.number} rib={rib} summary order={o} onPress={() => select(o.number)} />)}
-          {orders.some(o => !openOrder(o)) && <Copy heading>Earlier</Copy>}
-          {orders.some(o => !openOrder(o)) && <Card style={{ paddingVertical: 0, gap: 0 }}>
-            {orders.filter(o => !openOrder(o)).map(o => <Ticket key={o.number} rib={rib} order={o} onPress={() => select(o.number)} />)}
-          </Card>}
-        </>
+        orders.map(o => <HistoryCard key={o.number} rib={rib} order={o} onPress={() => select(o.number)} />)
       ) : (
         <EmptyState text="Your orders will appear here." action={<Action compact label="Browse menu" onPress={orderFood} />} />
       )}
