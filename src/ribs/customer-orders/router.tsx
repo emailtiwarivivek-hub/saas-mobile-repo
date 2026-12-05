@@ -230,7 +230,7 @@ function CancelOrder({ rib, order, refresh }: { rib: Portal; order: OrderSummary
     {confirmed && order.status === 'placed' ? <View style={row}>
       <Check size={16} color={c.success} />
       <Text accessibilityLiveRegion="polite" style={[type.label, { color: c.success }]}>Order cancelled</Text>
-    </View> : order.status === 'placed' && <Action muted label="Cancel order" onPress={() => { setError(''); setConfirming(true); }} />}
+    </View> : order.status === 'placed' && <Action destructive label="Cancel order" onPress={() => { setError(''); setConfirming(true); }} />}
     <ConfirmDialog visible={confirming} title={`Cancel order #${order.number}?`}
       detail="You won't be charged. This can't be undone." confirmLabel="Yes, cancel order" dismissLabel="Keep order"
       onConfirm={cancel} onDismiss={() => { if (!sending.current) setConfirming(false); }}

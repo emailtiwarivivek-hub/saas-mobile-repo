@@ -113,8 +113,8 @@ const kinds: Record<string, { kinds: string[]; layout: Layout }> = {
   logistics: { kinds: ['customer'], layout: 'logistics' },
 };
 const middle: Record<Layout, Tab[]> = {
-  food: ['Orders'],
-  hotel: ['Orders'],
+  food: ['Order', 'Orders'],
+  hotel: ['Order', 'Orders'],
   gym: ['Classes'],
   school: ['Timetable', 'Fees'],
   hospital: [],

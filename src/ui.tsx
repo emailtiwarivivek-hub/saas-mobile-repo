@@ -69,7 +69,7 @@ export function Action({ label, onPress, disabled = false, primary = false, comp
   label: string; onPress: () => void; disabled?: boolean; primary?: boolean; compact?: boolean; loading?: boolean; muted?: boolean; destructive?: boolean;
 }) {
   const c = useTheme();
-  const fill = destructive ? (c.dark ? '#ff6b9a' : '#d6336c') : primary ? (c.onBand ? c.ink : c.primary) : undefined;
+  const fill = destructive ? (c.dark ? '#ef4444' : '#dc2626') : primary ? (c.onBand ? c.ink : c.primary) : undefined;
   const ink = destructive ? '#fff' : fill ? inkOn(fill) : muted ? c.muted : c.ink;
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled, busy: loading }} disabled={disabled || loading} onPress={onPress}
     style={({ pressed }) => ({ ...center, minHeight: compact ? 44 : size.control, paddingHorizontal: compact ? space.md : space.lg,

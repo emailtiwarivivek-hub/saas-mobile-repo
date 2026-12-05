@@ -1,13 +1,14 @@
 import { Entrance, CountUp, RefreshRow } from '../../motion';
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react-native';
-import { View, Text } from 'react-native';
+import { ScrollView, View, Text } from 'react-native';
 import type { Due, Home, Lesson, Menu, OrderSummary } from '../../lib/portal';
 import { openWebPage } from '../../lib/web';
 import { Action, EmptyState, Pressable, Card, Copy, Dot, Notice, Pill } from '../../ui';
 import { useTheme } from '../../theme';
 import { Ticket } from '../customer-orders/router';
-import { Banner, Figures, Section } from './view';
+import { Banner, Figures, Hero, Section } from './view';
+import type { Item } from '../customer-menu/interactor';
 import { CustomerClassesRouter } from '../customer-classes/router';
 import { verticalConfig } from '../../verticals';
 import { openOrder, shipmentLabel, type Portal } from './interactor';
@@ -145,22 +146,40 @@ export function FoodFigures({ rib, home, orders, outlet, hotel, orderHistory }: 
 /** Names of dishes in the customer's past orders (cancelled ones left out), for "Buy again" in the shop grid. */
 export const orderedNames = (orders: OrderSummary[]) =>
   new Set(orders.filter(o => o.status !== 'cancelled').flatMap(o => (o.items ?? []).map(i => i.name)));
-/** The top of the café and hotel Home: the newest live order and how many more are on the way. The shop grid follows. */
+/** Café and hotel Home: the newest live order, how many more are on the way, an invitation to order and Order again. */
 export function FoodHome({
   rib,
   orders,
+  outlet,
+  orderFood,
   orderHistory,
   openDetail,
+  hotel,
+  reorder,
 }: {
   rib: Portal;
   orders: OrderSummary[];
+  outlet?: Menu['outlets'][number];
+  orderFood: () => void;
   orderHistory: () => void;
   openDetail: (number: number) => void;
+  hotel: boolean;
+  reorder: (item: Item) => void;
 }) {
   const c = useTheme();
   const live = orders.filter(openOrder);
   const newest = live[0];
   const moreCount = live.length - 1;
+  const account = outlet?.payment_mode === 'account';
+  const payment = outlet ? account ? 'Charge to account' : 'Pay at the counter' : undefined;
+  const frequencies = new Map<string, number>();
+  for (const order of orders) {
+    if (order.status === 'cancelled') continue;
+    for (const item of order.items ?? []) frequencies.set(item.name, (frequencies.get(item.name) ?? 0) + item.qty);
+  }
+  const favorites = outlet?.open ? outlet.items.filter(i => i.available && frequencies.has(i.name) &&
+    outlet.items.filter(other => other.name === i.name).length === 1)
+    .sort((a,b) => frequencies.get(b.name)! - frequencies.get(a.name)!) : [];
   return (
     <>
       {newest && <Ticket key={newest.number} rib={rib} order={newest} summary onPress={() => openDetail(newest.number)} />}
@@ -176,6 +195,17 @@ export function FoodHome({
           </Pressable>
         </Entrance>
       )}
+      <Hero rib={rib}
+        title={hotel ? 'Need anything in your room?' : live.length ? 'Fancy something to go with it?' : 'Hungry? Let\'s fix that'}
+        detail={[outlet?.outlet || rib.profile.business, payment].filter(Boolean).join(' · ')}
+        action={hotel ? 'Room service menu' : 'Let\'s order'} onPress={orderFood} />
+      {!!favorites.length && <Entrance><Copy heading>Order again</Copy>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 8 }}>
+          {favorites.map(item => <Pressable key={item.id} accessibilityRole="button" onPress={() => reorder(item)}>
+            <Card><Copy heading>{item.name}</Copy><Copy muted>{rib.money(item.price)} · {item.groups.length ? 'Choose options' : 'Add to cart'}</Copy></Card>
+          </Pressable>)}
+        </ScrollView>
+      </Entrance>}
     </>
   );
 }
