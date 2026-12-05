@@ -16,27 +16,12 @@ import { CustomerOrdersRouter } from '../customer-orders/router';
 import { CustomerClassesRouter } from '../customer-classes/router';
 import type { buildCustomerHome } from './builder';
 import { openOrder, ordersOf, shipmentLabel } from './interactor';
-import {
-  FeesRouter,
-  FoodFigures,
-  FoodHome,
-  orderedNames,
-  GymHome,
-  HospitalHome,
-  SchoolHome,
-  ShipmentsHome,
-  TimetableRouter,
-} from './sections';
+import { FoodFigures, FoodHome, orderedNames } from './home/food';
+import { GymHome } from './home/gym';
+import { FeesRouter, SchoolHome, TimetableRouter } from './home/school';
+import { HospitalHome } from './home/hospital';
+import { ShipmentsHome } from './home/logistics';
 
-/** The conversational Home headline per business; the last words are highlighted. */
-const prompts: Record<string, [string, string]> = {
-  food: ['What are you craving', 'today?'],
-  hotel: ['How can we make your stay', 'better?'],
-  gym: ['Ready to move', 'today?'],
-  school: ["What's happening", 'today?'],
-  hospital: ['How are you feeling', 'today?'],
-  logistics: ['Where are your parcels', 'today?'],
-};
 
 export function CustomerHomeRouter({
   build,
@@ -65,7 +50,7 @@ export function CustomerHomeRouter({
     enabled: active,
     refetchInterval: (query) => {
       if (!active) return false;
-      if (config.layout === 'logistics' && tab === 'Home') return 30000;
+      if (config.refreshMs && tab === 'Home') return config.refreshMs;
       return food && (pending || ordersOf(query.state.data).some(openOrder)) ? 10000 : false;
     },
   });
@@ -76,11 +61,11 @@ export function CustomerHomeRouter({
   });
   const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60000));
   useEffect(() => {
-    if (!active || (!food && !['school', 'hospital', 'gym'].includes(config.layout))) return;
+    if (!active || (!food && !config.liveClock)) return;
     const delay = food ? rib.nextMidnight(day) - Date.now() : 60000 - (Date.now() % 60000);
     const timer = setTimeout(() => setMinute(Math.floor(Date.now() / 60000)), delay);
     return () => clearTimeout(timer);
-  }, [minute, config.layout, active, food, rib, day]);
+  }, [minute, config.liveClock, active, food, rib, day]);
   const previousDay = useRef(day);
   const refetchHome = home.refetch;
   useEffect(() => {
@@ -157,7 +142,7 @@ export function CustomerHomeRouter({
   );
   let body: ReactNode;
   if (tab === 'Profile') {
-    body = <CustomerProfileRouter rib={rib} busy={busy} orderHistory={config.tabs.includes('Orders') ? () => select('Orders') : undefined} figures={(config.layout === 'food' || config.layout === 'hotel') && <>
+    body = <CustomerProfileRouter rib={rib} busy={busy} orderHistory={config.tabs.includes('Orders') ? () => select('Orders') : undefined} figures={food && <>
       {home.error && <View>
         <Notice text={message(home.error)} />
         <Action compact label="Retry" loading={refreshing} onPress={refresh} />
@@ -265,7 +250,7 @@ export function CustomerHomeRouter({
   const guardian = profile.relation === 'guardian';
   const title = tab === 'Home' ? profile.business : tabLabel(tab);
   const subtitle = tab === 'Home' ? ['Hi ' + profile.name.split(/\s+/)[0], data?.class_name, guardian && 'Parent view'].filter(Boolean).join(' · ') : profile.business;
-  const prompt = prompts[config.layout];
+  const prompt = config.prompt;
   return (
     <BusinessStyle.Provider value={config}>
       <View style={{ flex: 1, backgroundColor: c.dark ? config.darkPage : config.page }}>

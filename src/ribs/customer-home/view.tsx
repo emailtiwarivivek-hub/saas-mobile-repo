@@ -33,7 +33,7 @@ export function Banner({
   // Every business leads the same way as the café's live order: its picture band with a white card floating over it.
   return (
     <Entrance><View>
-      <Scene layout={config.layout} />
+      <Scene config={config} />
       <Card style={{ marginTop: -28, marginHorizontal: 12, padding: 16 }}>
         <BannerBody title={title} value={value} detail={detail} art={config.art} accent={c.dark ? config.tint : config.accent} band={false}
           ring={progress !== undefined ? ring : undefined}>{children}</BannerBody>
@@ -42,7 +42,7 @@ export function Banner({
   );
 }
 /** The business's picture band. It settles from a slight zoom once, when the screen first opens. */
-export function Scene({ layout, ratio = 3.6 }: { layout: Portal['config']['layout']; ratio?: number }) {
+export function Scene({ config, ratio = 3.6 }: { config: Portal['config']; ratio?: number }) {
   const c = useTheme();
   const reduced = useReducedMotion();
   const [zoom] = useState(() => new Animated.Value(reduced === false ? 1.12 : 1));
@@ -50,8 +50,8 @@ export function Scene({ layout, ratio = 3.6 }: { layout: Portal['config']['layou
     if (reduced === false) Animated.timing(zoom, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [reduced, zoom]);
   return <View style={{ width: '100%', aspectRatio: ratio, borderRadius: c.cardRadius, overflow: 'hidden' }}>
-    <Animated.Image accessible={false} source={sceneFor(layout)} resizeMode="cover"
-      style={{ width: '100%', height: '100%', opacity: c.dark && layout !== 'gym' ? 0.8 : 1, transform: [{ scale: zoom }] }} />
+    <Animated.Image accessible={false} source={sceneFor(config.layout)} resizeMode="cover"
+      style={{ width: '100%', height: '100%', opacity: c.dark && !config.darkScene ? 0.8 : 1, transform: [{ scale: zoom }] }} />
   </View>;
 }
 function BannerBody({ title, value, detail, art, accent, band, ring, children }: {
@@ -141,7 +141,7 @@ export function Hero({ rib, title, detail, action, onPress }: { rib: Portal; tit
   const c = useTheme();
   const config = rib.config;
   return <Entrance><View style={{ borderRadius: c.cardRadius, overflow: 'hidden', backgroundColor: c.paper, borderWidth: 1, borderColor: c.line }}>
-    <Scene layout={config.layout} />
+    <Scene config={config} />
     <View style={{ padding: 14, gap: 10 }}>
       <View style={{ gap: 4 }}>
         <Text accessibilityRole="header" style={{ fontSize: 19, lineHeight: 24, fontWeight: '700', letterSpacing: -0.2, color: c.ink }}>{title}</Text>

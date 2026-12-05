@@ -43,7 +43,7 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## UI checklist
 
-The look of every business (type, shapes, colour use, focal band) is defined in DESIGN.md and its tokens live in `src/verticals.ts` and `src/theme.ts`. Read DESIGN.md before changing any screen; use `Card band` for a focal block and theme tokens (`c.heading`, `c.primary`, `c.buttonRadius`, `c.success`) instead of hard-coded colours or sizes. Never set `fontFamily` or import `Text`/`TextInput` from react-native: use `src/text.tsx`, which maps `fontWeight` to the Plus Jakarta Sans files. Give every submit a loading state (`Action loading`) and a success moment (`SuccessMoment`, `showToast` or an inline tick inside sheets).
+The look of every business (type, shapes, colour use, focal band) is defined in DESIGN.md and its tokens live in `src/verticals.ts` and `src/theme.ts`. Read DESIGN.md before changing any screen (its "Where each business lives" says which files are shared); use `Card band` for a focal block and theme tokens (`c.heading`, `c.primary`, `c.buttonRadius`, `c.success`) instead of hard-coded colours or sizes. Never set `fontFamily` or import `Text`/`TextInput` from react-native: use `src/text.tsx`, which maps `fontWeight` to the Plus Jakarta Sans files. Give every submit a loading state (`Action loading`) and a success moment (`SuccessMoment`, `showToast` or an inline tick inside sheets).
 
 1. Give each screen one focal point. Lead Home with the open order or the business-specific summary. Keep pull-to-refresh on customer lists. Order cards show the number, amount and live progress.
 2. Use a 4/8 spacing scale, usually 8, 16, 24 and 32. Keep labels close to inputs and separate groups. Use three columns for five or six tools and four for four or eight. Keep long labels readable.

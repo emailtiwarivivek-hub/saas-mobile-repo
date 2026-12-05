@@ -101,7 +101,7 @@ export function Ticket({
   const currentStage = stages.findIndex(stage => stage === order.status);
   const header = (
     <View>
-      <Scene layout={rib.config.layout} />
+      <Scene config={rib.config} />
       <Card style={{ marginTop: -28, marginHorizontal: 12, padding: 14, gap: 0 }}>
         <View style={[row, { gap: 16, paddingBottom: 16 }]}>
           <Badge rib={rib} />

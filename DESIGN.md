@@ -62,3 +62,14 @@ Every business shares the type, layout and parts; only the accent, its tint, the
 | School | blue `#1d4ed8` | navy | next lesson band, pastel subject tints |
 | Hospital | teal `#0f766e` | deep teal | next dose band, dose schedule |
 | Courier | indigo `#4f46e5` | deep indigo | parcel arriving soonest with its route |
+
+### Where each business lives
+
+- **One business only:** its Home in `src/ribs/customer-home/home/<business>.tsx` (`food` covers café, restaurant
+  and hotel; `logistics` is the courier) and its entry in `src/verticals.ts`. Editing these can't change another business.
+- **Shared by every business:** the parts in `src/ui.tsx`, `src/theme.ts`, `src/text.tsx`, `Banner` and `Scene` in
+  `customer-home/view.tsx`, helpers in `customer-home/home/shared.tsx`, and the Order, Cart, History, Profile and sign-in
+  screens. After changing one, check every business.
+- **Different for one business:** add a setting to its entry in `verticals.ts` (like `prompt`, `darkScene`, `refreshMs`,
+  `liveClock`) and read it in the shared part. Shared code never checks which business it is; only the Home router picks
+  the business's file.

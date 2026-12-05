@@ -32,8 +32,16 @@ type Design = {
   art: string;
   /** Pastel tints that mean something (school subjects), light then dark. */
   tints?: { light: string[]; dark: string[] };
+  /** The Home headline; the second part is highlighted. */
+  prompt?: [string, string];
+  /** The picture band is already dark, so it isn't dimmed in dark mode. */
+  darkScene?: boolean;
+  /** Refresh Home this often (ms) while it is open, for things that change on their own. */
+  refreshMs?: number;
+  /** Home shows times that move (next class, next dose), so redraw it every minute. */
+  liveClock?: boolean;
 };
-// The principle each business borrows is described in DESIGN.md. Every business uses the phone's own font.
+// The principle each business borrows is described in DESIGN.md. Shared screens read these settings; they never check which business it is.
 const designs: Record<Layout, Design> = {
   food: {
     name: 'Food', accent: '#c2410c', tint: '#ffedd5',
@@ -43,6 +51,7 @@ const designs: Record<Layout, Design> = {
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '800', letterSpacing: -0.2 },
     bodySize: 16, focal: 'band', band: '#7c2d12', bandInk: '#fff7ed', primary: '#c2410c',
     art: 'M4 25h38 M8 23a15 15 0 0 1 30 0 M21 6h5 M11 31h24',
+    prompt: ['What are you craving', 'today?'],
   },
   hotel: {
     name: 'Hotel', accent: '#166534', tint: '#dcfce7',
@@ -52,6 +61,7 @@ const designs: Record<Layout, Design> = {
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '800', letterSpacing: -0.2 },
     bodySize: 16, focal: 'band', band: '#14532d', bandInk: '#f0fdf4', primary: '#166534',
     art: 'M6 9h32v22H6z M6 15h32 M13 24h9',
+    prompt: ['How can we make your stay', 'better?'],
   },
   gym: {
     name: 'Gym', accent: '#ea580c', tint: '#ffedd5',
@@ -61,6 +71,7 @@ const designs: Record<Layout, Design> = {
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '800', letterSpacing: -0.2 },
     bodySize: 16, focal: 'band', band: '#9a3412', bandInk: '#fff7ed', primary: '#ea580c',
     art: 'M6 15v12 M11 10v22 M11 21h23 M34 10v22 M39 15v12',
+    prompt: ['Ready to move', 'today?'], darkScene: true, liveClock: true,
   },
   school: {
     name: 'School', accent: '#1d4ed8', tint: '#dbeafe',
@@ -70,6 +81,7 @@ const designs: Record<Layout, Design> = {
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '800', letterSpacing: -0.2 },
     bodySize: 16, focal: 'band', band: '#1e3a8a', bandInk: '#ffffff', primary: '#1d4ed8',
     art: 'M3 17l19-9 19 9-19 9z M10 21v8q12 9 24 0v-8 M40 18v12',
+    prompt: ["What's happening", 'today?'], liveClock: true,
     tints: {
       light: ['#ffedd5', '#fce7f3', '#dcfce7', '#ede9fe', '#e0f2fe', '#fef9c3'],
       dark: ['#3a2a1c', '#3a2230', '#1c3326', '#2b2642', '#1c2f3d', '#3a3520'],
@@ -83,6 +95,7 @@ const designs: Record<Layout, Design> = {
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '800', letterSpacing: -0.2 },
     bodySize: 16, focal: 'band', band: '#134e4a', bandInk: '#f0fdfa', primary: '#0f766e',
     art: 'M18 7h9v9h9v9h-9v9h-9v-9H9v-9h9z',
+    prompt: ['How are you feeling', 'today?'], liveClock: true,
   },
   logistics: {
     name: 'Courier', accent: '#4f46e5', tint: '#e0e7ff',
@@ -92,6 +105,7 @@ const designs: Record<Layout, Design> = {
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '800', letterSpacing: -0.2 },
     bodySize: 16, focal: 'band', band: '#3730a3', bandInk: '#eef2ff', primary: '#4f46e5',
     art: 'M7 31h10q7 0 7-8t7-8h5 M6 27v8 M36 11v8',
+    prompt: ['Where are your parcels', 'today?'], refreshMs: 30000,
   },
   empty: {
     name: 'Profile', accent: '#111214', tint: '#e5e7eb',
