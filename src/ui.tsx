@@ -2,7 +2,7 @@ import { useContext, useLayoutEffect, useState, useEffect, useRef, type Componen
 import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Platform, ScrollView, RefreshControl, useWindowDimensions, Image, Pressable as NativePressable, type PressableProps, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, TextInput, AnimatedText } from './text';
 import { CalendarDays, Check, Minus, Plus, Utensils, Wallet, House, ReceiptText, Search, Trash2, UserRound, X } from 'lucide-react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { BusinessStyle, OnBand, inkOn, shadow, size, space, type, useTheme } from './theme';
 import { Entrance, Refreshing, useBump, useTransition, usePressScale, useShimmer, Sheet, SheetNavigation, animate, useReducedMotion, useCloseSheet } from './motion';
 import { tabLabel, type Tab, type VerticalConfig } from './verticals';
@@ -46,14 +46,26 @@ export function Brand({ onPaper = false }: { onPaper?: boolean }) {
 }
 
 /** A content card. `band` makes it the business's dark focal block (text inside turns light). */
+/** The business's gradient behind a focal card: deep band colour into the accent, with two soft light circles. */
+export function Glow({ config }: { config: VerticalConfig }) {
+  return <Svg pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
+    <Defs><LinearGradient id="glow" x1="0" y1="1" x2="1" y2="0">
+      <Stop offset="0" stopColor={config.band} /><Stop offset="1" stopColor={config.accent} />
+    </LinearGradient></Defs>
+    <Rect x="0" y="0" width="100" height="100" fill="url(#glow)" />
+    <Circle cx="92" cy="6" r="30" fill="#ffffff" opacity={0.1} />
+    <Circle cx="104" cy="34" r="22" fill="#ffffff" opacity={0.08} />
+  </Svg>;
+}
 export function Card({ children, style, band = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; band?: boolean }) {
   const c = useTheme();
   const config = useContext(BusinessStyle);
-  // Flat white tiles with a hairline, like quick-commerce apps; no shadow.
+  const focal = band && config;
+  // White tiles on the grey page with a soft shadow; the focal card is the business's gradient.
   const card = <View style={[{
-    backgroundColor: band && config ? config.band : c.paper, borderRadius: c.cardRadius,
-    padding: band ? 18 : 14, gap: space.sm,
-    borderWidth: band ? 0 : 1, borderColor: c.line }, style]}>{children}</View>;
+    backgroundColor: focal ? config.band : c.paper, borderRadius: c.cardRadius + (focal ? 4 : 0), overflow: focal ? 'hidden' : 'visible',
+    padding: focal ? 18 : 16, gap: space.sm }, c.dark ? { borderWidth: focal ? 0 : 1, borderColor: c.line } : !focal && shadow, style]}>
+    {focal && <Glow config={config} />}{children}</View>;
   return band ? <OnBand.Provider value>{card}</OnBand.Provider> : card;
 }
 
@@ -101,8 +113,8 @@ export function IconButton({ label, children, onPress, dark, disabled }:  { labe
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress?: () => void }) {
   const c = useTheme();
   return <Pressable accessibilityRole={onPress ? 'button' : 'text'} aria-selected={selected} accessibilityState={{ selected }} onPress={onPress}
-    style={[center, { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: selected ? c.ink : c.line, backgroundColor: selected ? c.ink : c.paper }]}>
-    <Text style={[type.label, { color: selected ? inkOn(c.ink) : c.ink }]}>{label}</Text></Pressable>;
+    style={[center, { minHeight: 40, paddingHorizontal: 16, borderRadius: 999, backgroundColor: selected ? c.primary : c.paper }]}>
+    <Text style={[type.label, { color: selected ? inkOn(c.primary) : c.ink }]}>{label}</Text></Pressable>;
 }
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -147,14 +159,14 @@ export function AddStepper({ qty, add, remove, label, accent, disabled = false, 
   const fg = inkOn(accent);
   const hit = { top: 6, bottom: 6, left: 6, right: 6 };
   const handlers = { onPressIn: () => press(true), onPressOut: () => press(false) };
-  return <Animated.View style={{ height: wide ? 44 : small ? 34 : 36, width: wide ? 132 : small ? 64 : 88, borderRadius: 10, transform: [{ scale }], opacity: disabled && !qty ? 0.45 : 1 }}>
+  return <Animated.View style={{ height: wide ? 44 : small ? 34 : 36, width: wide ? 132 : small ? 64 : 88, borderRadius: 999, transform: [{ scale }], opacity: disabled && !qty ? 0.45 : 1 }}>
     <Animated.View pointerEvents={qty > 0 ? 'none' : 'auto'} style={[small ? { position: 'absolute', top: 0, right: 0, bottom: 0, width: 56 } : StyleSheetFill, { opacity: Animated.subtract(1, shown) }]}>
       <NativePressable {...handlers} hitSlop={hit} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Add ' + label} accessibilityState={{ disabled }} onPress={add}
-        style={[center, { flex: 1, borderRadius: 8, borderWidth: 1, backgroundColor: c.dark ? c.paper : blend(accent), borderColor: c.dark ? c.ink : accent }]}>
+        style={[center, { flex: 1, borderRadius: 999, borderWidth: 1, backgroundColor: c.dark ? c.paper : blend(accent), borderColor: c.dark ? c.ink : accent }]}>
         <Text style={{ color: c.dark ? c.ink : accent, fontSize: 13, fontWeight: '700', letterSpacing: 0.3 }}>ADD</Text>
       </NativePressable>
     </Animated.View>
-    <Animated.View pointerEvents={qty > 0 ? 'auto' : 'none'} style={[StyleSheetFill, row, { gap: 0, borderRadius: 10, backgroundColor: accent, opacity: shown,
+    <Animated.View pointerEvents={qty > 0 ? 'auto' : 'none'} style={[StyleSheetFill, row, { gap: 0, borderRadius: 999, backgroundColor: accent, opacity: shown,
       transform: [{ scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]}>
       <NativePressable {...handlers} hitSlop={hit} accessibilityRole="button" accessibilityLabel={(qty === 1 ? 'Remove ' : 'Remove one ') + label} onPress={remove} style={[center, { flex: 1, alignSelf: 'stretch' }]}>
         {qty === 1 ? <Trash2 size={15} color={fg} strokeWidth={2.5} /> : <Minus size={16} color={fg} strokeWidth={3} />}</NativePressable>
@@ -210,7 +222,7 @@ export function Signature({ text }: { text: string }) {
 
 export function SearchField({ value, change, label }: { value: string; change: (text: string) => void; label: string }) {
   const c = useTheme();
-  return <View style={[row, { minHeight: 48, borderRadius: 12, paddingHorizontal: space.md, borderWidth: 1, borderColor: c.line, backgroundColor: c.dark ? c.tile : '#f8f8f8' }]}>
+  return <View style={[row, { minHeight: 48, borderRadius: 999, paddingHorizontal: space.lg, backgroundColor: c.paper }, c.dark ? { borderWidth: 1, borderColor: c.line } : shadow]}>
     <Search color={c.muted} size={20} />
     <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={c.muted} value={value} onChangeText={change}
       autoCapitalize="none" autoCorrect={false} returnKeyType="search" style={[type.text, { flex: 1, minHeight: 48, color: c.ink }]} />
@@ -337,12 +349,12 @@ export function Segmented<T extends string>({ options, value, change, label }: {
   }, [index, position, reduced]);
   const step = width / options.length;
   return <View accessibilityRole="radiogroup" accessibilityLabel={label} onLayout={e => setWidth(e.nativeEvent.layout.width - 8)}
-    style={[row, { gap: 0, padding: 4, borderRadius: 14, backgroundColor: c.tile }]}>
-    {width > 0 && <Animated.View pointerEvents="none" style={[shadow, { position: 'absolute', left: 4, top: 4, bottom: 4, width: step, borderRadius: 10,
-      backgroundColor: c.paper, transform: [{ translateX: Animated.multiply(position, step) }] }]} />}
+    style={[row, { gap: 0, padding: 4, borderRadius: 999, backgroundColor: c.tile }]}>
+    {width > 0 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 4, top: 4, bottom: 4, width: step, borderRadius: 999,
+      backgroundColor: c.primary, transform: [{ translateX: Animated.multiply(position, step) }] }]} />}
     {options.map(o => <NativePressable key={o.value} accessibilityRole="radio" accessibilityState={{ checked: o.value === value }} aria-checked={o.value === value}
       onPress={() => change(o.value)} style={[center, { flex: 1, minHeight: 40 }]}>
-      <Text style={[type.label, { color: o.value === value ? c.ink : c.muted }]}>{o.label}</Text>
+      <Text style={[type.label, { color: o.value === value ? inkOn(c.primary) : c.muted }]}>{o.label}</Text>
     </NativePressable>)}
   </View>;
 }

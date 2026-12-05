@@ -265,16 +265,16 @@ export function CustomerHomeRouter({
           }}
         >
           <VerticalMark config={config} />
-          <View style={{ flex: 1 }}>
-            <Text accessibilityRole="header" style={[type.heading, config.display, { color: c.ink }]}>
-              {title}
-            </Text>
+          {tab === 'Home' ? <View style={{ flex: 1 }}>
+            <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>{subtitle}</Text>
+            <Text accessibilityRole="header" numberOfLines={1} style={{ fontSize: 17, lineHeight: 23, fontWeight: '600', color: c.ink }}>{title}</Text>
+          </View> : <View style={{ flex: 1 }}>
+            <Text accessibilityRole="header" style={[type.heading, { color: c.ink }]}>{title}</Text>
             <Copy muted>{subtitle}</Copy>
-          </View>
+          </View>}
         </View>
-        {tab === 'Home' && prompt && <Text accessibilityRole="header" style={{ paddingHorizontal: 12, paddingTop: 2, paddingBottom: 6, fontSize: 24, lineHeight: 30,
-          fontWeight: '700', letterSpacing: -0.5, color: c.ink }}>{prompt[0] + ' '}<Text style={{ color: c.dark ? config.tint : config.accent,
-          backgroundColor: c.dark ? config.accent + '33' : config.tint }}>{prompt[1]}</Text></Text>}
+        {tab === 'Home' && prompt && <Text accessibilityRole="header" style={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 6, fontSize: 24, lineHeight: 30,
+          fontWeight: '600', letterSpacing: -0.5, color: c.ink }}>{prompt[0] + ' '}<Text style={{ color: c.dark ? config.tint : config.accent }}>{prompt[1]}</Text></Text>}
         <TabContent active={tab}>
           {tab === 'Order' && menu.data ? (
             <>

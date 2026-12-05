@@ -9,7 +9,6 @@ import { type, useTheme } from '../../theme';
 import type { OrderSummary } from '../../lib/portal';
 import { ApiError, message } from '../../lib/api';
 import { openWebPage } from '../../lib/web';
-import { Scene } from '../customer-home/view';
 import { openOrder, type Portal } from '../customer-home/interactor';
 
 const row = { flexDirection: 'row', alignItems: 'center', gap: 8 } as const;
@@ -101,8 +100,7 @@ export function Ticket({
   const currentStage = stages.findIndex(stage => stage === order.status);
   const header = (
     <View>
-      <Scene config={rib.config} />
-      <Card style={{ marginTop: -28, marginHorizontal: 12, padding: 14, gap: 0 }}>
+      <Card style={{ padding: 16, gap: 0 }}>
         <View style={[row, { gap: 16, paddingBottom: 16 }]}>
           <Badge rib={rib} />
           <View style={{ flex: 1, gap: 2 }}>
@@ -167,7 +165,7 @@ function HistoryCard({ rib, order, onPress }: { rib: Portal; order: OrderSummary
     </View>
     <View style={{ margin: 14, marginTop: 12, paddingTop: 12, gap: 10, borderTopWidth: 1, borderColor: c.line }}>
       <Pressable accessibilityRole="button" accessibilityLabel={(open ? 'Track order ' : 'View order ') + order.number} onPress={onPress}
-        style={{ minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: open ? accent : c.dark ? c.paper : accent + '14', borderWidth: c.dark && !open ? 1 : 0, borderColor: c.line }}>
+        style={{ minHeight: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: open ? accent : c.dark ? c.paper : accent + '14', borderWidth: c.dark && !open ? 1 : 0, borderColor: c.line }}>
         <Text style={[type.text, { fontWeight: '700', color: open ? (c.dark ? '#000' : '#fff') : accent }]}>{open ? 'Track order' : 'View details'}</Text>
       </Pressable>
       <Text style={[muted, { textAlign: 'center' }]}>Ordered {rib.timestamp(order.created_at)} · Bill total{' '}

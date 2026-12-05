@@ -6,7 +6,7 @@ import { ScrollView, View } from 'react-native';
 import { Text } from '../../../text';
 import type { Home, Menu, OrderSummary } from '../../../lib/portal';
 import { Pressable, Card, Copy } from '../../../ui';
-import { useTheme } from '../../../theme';
+import { shadow, useTheme } from '../../../theme';
 import { Ticket } from '../../customer-orders/router';
 import { Figures, Hero, Section } from '../view';
 import type { Item } from '../../customer-menu/interactor';
@@ -127,8 +127,8 @@ export function FoodHome({
       {!!favorites.length && <Entrance><Text style={[sectionTitle, { color: c.ink }]}>Order again</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 8 }}>
           {favorites.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={'Order ' + item.name + ' again, ' + rib.money(item.price)} onPress={() => reorder(item)}
-            style={{ width: 128, gap: 4, padding: 8, borderRadius: 10, borderWidth: 1, borderColor: c.line, backgroundColor: c.paper }}>
-            <View style={{ height: 88, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+            style={{ width: 128, gap: 4, padding: 8, borderRadius: 16, borderWidth: c.dark ? 1 : 0, borderColor: c.line, backgroundColor: c.paper, ...(c.dark ? null : shadow) }}>
+            <View style={{ height: 88, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
               {createElement(iconFor(item.category + ' ' + item.name), { size: 34, color: c.muted, strokeWidth: 1.5 })}
             </View>
             <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink, minHeight: 34 }}>{item.name}</Text>

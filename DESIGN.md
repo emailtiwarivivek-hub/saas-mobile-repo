@@ -10,9 +10,12 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 ## Foundations
 - **Font:** Plus Jakarta Sans (Google Fonts, `@expo-google-fonts/plus-jakarta-sans`), loaded in `App.tsx`. Import `Text`,
   `TextInput` and `AnimatedText` from `src/text.tsx`, never from react-native: it turns `fontWeight` into the matching font file.
-  Never set `fontFamily`. Quick-commerce weights (after Blinkit): headings 800, labels 13 px 600, body 400; ink `#1f1f1f`, muted `#666`.
-- **Page and cards:** a white page (`#0e0f11` dark) with flat white cards (`#1a1b1e` dark): 12 px radius, a
-  `#e8e8e8` hairline and no shadow; 10 px buttons. The ADD button is the only control outlined in the business colour.
+  Never set `fontFamily`. Soft weights: headings 600 (22 px page titles, 17–18 px card titles), labels 13 px 500, body 400;
+  ink `#16181d`, muted `#6b7280`.
+- **Page and cards:** a soft cool-grey page `#f3f4f8` (`#0e0f11` dark) with white cards (`#1a1b1e` dark): 20 px radius,
+  no outline and a soft `shadow` (dark mode uses a hairline instead). Buttons, search, chips, segmented controls and
+  steppers are pills. The focal card (`Card band`) is a gradient from the business's deep band colour into its accent,
+  with two soft light circles (`Glow`), white text and a full-width white pill button.
 - **Figures** use tabular numbers. Money tiles use short money (₹15K) so a tile never wraps.
 - **Light and dark:** Profile → Appearance offers Phone, Light and Dark. The choice is saved on the device
   (`setThemeMode` in `src/theme.ts`); Phone follows the system setting. Check both modes for every change.
@@ -20,12 +23,12 @@ We copy no brand: no names, logos, colours or artwork from any other app.
   steppers, the cart bar and selection. Green (`c.success`) only confirms something succeeded.
 
 ## Patterns
-- **One Home for every business:** the same order top to bottom. First the colour band (`Scene`: a solid block of the business's band colour with its icon drawn bold)
-  with a white card floating over it holding the one thing that matters now (live order, membership, next dose, next
-  lesson, parcel). Then the figure tiles, then sections as cards. `Banner` draws the band and card for all of them.
+- **One Home for every business:** the same order top to bottom. A small muted greeting over the business name, then the
+  headline (its last words in the accent). Then one gradient card holding the thing that matters now (membership,
+  next dose, next lesson, parcel; food shows its live order as a white card and the gradient "Let's order" card).
+  Then the figure tiles, then sections as cards. `Banner` and `Hero` draw the gradient cards for all of them.
 - **Figure tiles:** figure big, label small and muted, each with an icon on its own soft colour from `pastels`
   (`src/verticals.ts`); tapping opens detail. Category tiles on Home and in the Order sidebar use the same six colours.
-Screens follow Blinkit's mobile layouts, in each business's own colour.
 - **Home (food and hotel):** the newest live order, "N more in progress", a "Let's order" card, "Order again" product
   cards, then "Shop by category": four tiles a row (outlets when there are several, else categories) that open the menu there.
 - **Order tab:** search box on top; a left sidebar of outlets (or categories with one outlet), round picture, label and an
@@ -47,12 +50,11 @@ Screens follow Blinkit's mobile layouts, in each business's own colour.
 - Success: an order shows `SuccessMoment` (circle pops, tick draws, then the live ticket); bookings and sign-in
   show a toast (`showToast` in `src/toast.tsx`). Inside a sheet, confirm inline instead, because a sheet covers the toast.
 - Failure: a wrong code shakes the code boxes (`useShake`); cart errors bump into view.
-- The icon in the colour band rises in once when a screen opens (`Scene`).
 - Short ease-out, 120–320 ms; everything is skipped when the phone asks for reduced motion (see AGENTS.md).
 
 ## Per business
 
-Every business shares the type, layout and parts; only the accent, its tint, the band colour and the icon change. The courier's parcel card is already a colour block, so it has no band above it.
+Every business shares the type, layout and parts; only the accent, its tint, the gradient's band colour and the icon change.
 
 | Business | Accent | Band | Character |
 |---|---|---|---|
@@ -67,7 +69,7 @@ Every business shares the type, layout and parts; only the accent, its tint, the
 
 - **One business only:** its Home in `src/ribs/customer-home/home/<business>.tsx` (`food` covers café, restaurant
   and hotel; `logistics` is the courier) and its entry in `src/verticals.ts`. Editing these can't change another business.
-- **Shared by every business:** the parts in `src/ui.tsx`, `src/theme.ts`, `src/text.tsx`, `Banner` and `Scene` in
+- **Shared by every business:** the parts in `src/ui.tsx`, `src/theme.ts`, `src/text.tsx`, `Banner` and `Hero` in
   `customer-home/view.tsx`, helpers in `customer-home/home/shared.tsx`, and the Order, Cart, History, Profile and sign-in
   screens. After changing one, check every business.
 - **Different for one business:** add a setting to its entry in `verticals.ts` (like `prompt`, `refreshMs`,

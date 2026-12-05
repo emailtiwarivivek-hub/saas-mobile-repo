@@ -7,7 +7,7 @@ import {
   Leaf, Pizza, Salad, Sandwich, ReceiptText, ShoppingBag, Soup, Tag, Utensils, Wine, type LucideIcon,
 } from 'lucide-react-native';
 import { AddStepper, Checkbox, EmptyState, Pressable, Action, Card, Chip, Copy, DetailSheet, ListPage, Notice, SearchField } from '../../ui';
-import { inkOn, type, useTheme } from '../../theme';
+import { inkOn, shadow, type, useTheme } from '../../theme';
 import type { Menu, PlaceOrderResponse } from '../../lib/portal';
 import type { Portal } from '../customer-home/interactor';
 import { pastels } from '../../verticals';
@@ -283,7 +283,7 @@ function CartSheet({
             const receipt = await flow.place(outlet);
             if (receipt) placed(receipt);
           }}
-          style={{ minHeight: 56, borderRadius: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8,
+          style={{ minHeight: 56, borderRadius: 999, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8,
             backgroundColor: c.dark ? rib.config.tint : rib.config.accent, opacity: cart.lines.length ? 1 : 0.5 }}>
           {(() => {
             const fg = inkOn(c.dark ? rib.config.tint : rib.config.accent);
@@ -459,9 +459,9 @@ export function CustomerMenuRouter({
                       disabled={!canAdd}
                       accessibilityState={{ disabled: !canAdd }}
                       onPress={() => selectItem(i)}
-                      style={{ gap: 4, padding: 8, borderRadius: 10, borderWidth: 1, borderColor: c.line, backgroundColor: c.paper }}
+                      style={{ gap: 4, padding: 8, borderRadius: 16, borderWidth: c.dark ? 1 : 0, borderColor: c.line, backgroundColor: c.paper, ...(c.dark ? null : shadow) }}
                     >
-                      <View style={{ opacity: orderable ? 1 : 0.5, borderRadius: 8, overflow: 'hidden' }}>
+                      <View style={{ opacity: orderable ? 1 : 0.5, borderRadius: 12, overflow: 'hidden' }}>
                         <ItemArt item={i} size={Math.round(column * 0.34)} height={Math.round(column * 0.78)} />
                         {tag && (
                           <View style={{ position: 'absolute', left: 0, top: 0, paddingHorizontal: 6, paddingVertical: 3, borderBottomRightRadius: 8,

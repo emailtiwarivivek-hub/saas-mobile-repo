@@ -1,13 +1,13 @@
-import { createElement, isValidElement, useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, View } from 'react-native';
+import { createElement, isValidElement, useState, type ReactNode } from 'react';
+import { Animated, View } from 'react-native';
 import { Text } from '../../text';
 import Svg, { Path, Circle } from 'react-native-svg';
 import { Activity, BedDouble, CalendarClock, ChevronRight, ConciergeBell, Pill, Receipt, ReceiptText, Star, Wallet } from 'lucide-react-native';
 import { Card, Copy, DetailSheet, ListPage, Pressable } from '../../ui';
-import { inkOn, type, useTheme } from '../../theme';
+import { shadow, type, useTheme } from '../../theme';
 import type { Portal } from './interactor';
 import { pastels } from '../../verticals';
-import { Entrance, RefreshRow, useReducedMotion, useTransition } from '../../motion';
+import { Entrance, RefreshRow, useTransition } from '../../motion';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 /** The screen's one focal block: a dark band, or for food a white card led by the accent action (DESIGN.md). */
@@ -29,33 +29,13 @@ export function Banner({
   const config = rib.config;
   const c = useTheme();
   const ring = useTransition(progress ?? 0, false, 0);
-  // Every business leads the same way as the café's live order: its colour band with a white card floating over it.
+  // Every business leads with one gradient card in its own colour holding the thing that matters now.
   return (
-    <Entrance><View>
-      <Scene config={config} />
-      <Card style={{ marginTop: -28, marginHorizontal: 12, padding: 16 }}>
-        <BannerBody title={title} value={value} detail={detail} art={config.art} accent={c.dark ? config.tint : config.accent} band={false}
-          ring={progress !== undefined ? ring : undefined}>{children}</BannerBody>
-      </Card>
-    </View></Entrance>
+    <Entrance><Card band>
+      <BannerBody title={title} value={value} detail={detail} art={config.art} accent={c.ink} band
+        ring={progress !== undefined ? ring : undefined}>{children}</BannerBody>
+    </Card></Entrance>
   );
-}
-/** The business's band: a solid block of its colour with its icon, drawn bold. The icon rises in once when the screen opens. */
-export function Scene({ config, ratio = 3.6 }: { config: Portal['config']; ratio?: number }) {
-  const c = useTheme();
-  const reduced = useReducedMotion();
-  const [rise] = useState(() => new Animated.Value(reduced === false ? 0 : 1));
-  useEffect(() => {
-    if (reduced === false) Animated.timing(rise, { toValue: 1, duration: 600, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [reduced, rise]);
-  return <View accessible={false} style={{ width: '100%', aspectRatio: ratio, borderRadius: c.cardRadius, overflow: 'hidden', backgroundColor: config.band }}>
-    <Animated.View style={{ position: 'absolute', top: 12, right: 20, opacity: rise,
-      transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>
-      <Svg width={56} height={56} viewBox="0 0 48 48">
-        <Path d={config.art} fill="none" stroke={config.bandInk} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
-      </Svg>
-    </Animated.View>
-  </View>;
 }
 function BannerBody({ title, value, detail, art, accent, band, ring, children }: {
   title?: string; value: ReactNode; detail?: string; art: string; accent: string; band: boolean;
@@ -70,7 +50,7 @@ function BannerBody({ title, value, detail, art, accent, band, ring, children }:
         <Text accessibilityRole="header" adjustsFontSizeToFit numberOfLines={2}
           style={[type.title, type.mono, c.display, { color: band ? c.ink : accent }]}>{value}</Text>
       </View>
-      <View style={{ borderRadius: 32, backgroundColor: band ? 'transparent' : accent + '1f' }}><Svg width={64} height={64} viewBox="0 0 48 48">
+      <View style={{ borderRadius: 32, backgroundColor: band ? c.tile : accent + '1f' }}><Svg width={64} height={64} viewBox="0 0 48 48">
         {ring && <>
           <Circle cx={24} cy={24} r={22} stroke={c.line} strokeWidth={3} fill="none" />
           <AnimatedCircle cx={24} cy={24} r={22} stroke={accent} strokeWidth={3} fill="none" strokeLinecap="round"
@@ -125,9 +105,9 @@ export function Figures({ items }: { items: (Figure | false | undefined | null)[
       return <View key={item.label} style={{ flexBasis: wide ? '100%' : '45%', flexGrow: 1 }}>
         <Pressable accessibilityRole="button" onPress={item.open ?? (() => select(item.label))}
           accessibilityLabel={item.label + ', ' + (item.a11yValue ?? item.value) + (item.unit ? ' ' + item.unit : '')}
-          style={{ minHeight: wide ? 72 : 112, padding: 14, gap: wide ? 12 : 10, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line,
-            borderRadius: Math.max(0, c.cardRadius - 4), flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch',
-            justifyContent: 'space-between' }}>
+          style={[{ minHeight: wide ? 72 : 112, padding: 16, gap: wide ? 12 : 10, backgroundColor: c.paper,
+            borderRadius: c.cardRadius, flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch',
+            justifyContent: 'space-between' }, c.dark ? { borderWidth: 1, borderColor: c.line } : shadow]}>
           {wide ? <>{chip}<View style={{ flex: 1 }}>{name}{value}</View><ChevronRight size={18} color={c.muted} /></>
             : <><View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>{chip}<ChevronRight size={16} color={c.muted} /></View>
               <View>{value}{name}</View></>}
@@ -139,21 +119,23 @@ export function Figures({ items }: { items: (Figure | false | undefined | null)[
   </ListPage></DetailSheet>}</Entrance>;
 }
 
-/** A friendly invitation card: a short question, one white pill button and the business's art. */
+/** A friendly invitation card in the business's gradient: its icon, a short question and one full-width white pill. */
 export function Hero({ rib, title, detail, action, onPress }: { rib: Portal; title: string; detail?: string; action: string; onPress: () => void }) {
-  const c = useTheme();
   const config = rib.config;
-  return <Entrance><View style={{ borderRadius: c.cardRadius, overflow: 'hidden', backgroundColor: c.paper, borderWidth: 1, borderColor: c.line }}>
-    <Scene config={config} />
-    <View style={{ padding: 14, gap: 10 }}>
-      <View style={{ gap: 4 }}>
-        <Text accessibilityRole="header" style={{ fontSize: 19, lineHeight: 24, fontWeight: '700', letterSpacing: -0.2, color: c.ink }}>{title}</Text>
-        {detail && <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>{detail}</Text>}
-      </View>
-      <Pressable accessibilityRole="button" onPress={onPress} style={{ alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 18, borderRadius: 22,
-        justifyContent: 'center', backgroundColor: config.accent }}>
-        <Text style={[type.label, { fontWeight: '600', color: inkOn(config.accent) }]}>{action}</Text>
-      </Pressable>
+  return <Entrance><Card band style={{ gap: 12 }}><HeroBody config={config} title={title} detail={detail} action={action} onPress={onPress} /></Card></Entrance>;
+}
+function HeroBody({ config, title, detail, action, onPress }: { config: Portal['config']; title: string; detail?: string; action: string; onPress: () => void }) {
+  const c = useTheme();
+  return <>
+    <View style={{ width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+      <Svg width={24} height={24} viewBox="0 0 48 48"><Path d={config.art} fill="none" stroke={c.ink} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" /></Svg>
     </View>
-  </View></Entrance>;
+    <View style={{ gap: 6 }}>
+      <Text accessibilityRole="header" style={{ fontSize: 22, lineHeight: 28, fontWeight: '600', letterSpacing: -0.3, color: c.ink }}>{title}</Text>
+      {detail && <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>{detail}</Text>}
+    </View>
+    <Pressable accessibilityRole="button" onPress={onPress} style={{ minHeight: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff' }}>
+      <Text style={{ fontSize: 15, fontWeight: '600', color: config.band }}>{action}</Text>
+    </Pressable>
+  </>;
 }
