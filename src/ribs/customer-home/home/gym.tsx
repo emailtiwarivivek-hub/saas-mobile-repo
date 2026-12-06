@@ -1,13 +1,88 @@
 /** Gym: Home. */
+import { useRef, useState } from 'react';
+import { Download } from 'lucide-react-native';
 import { Entrance, CountUp } from '../../../motion';
-import { View } from 'react-native';
-import type { Home } from '../../../lib/portal';
-import { Action, EmptyState, Card, Copy, Dot } from '../../../ui';
-import { useTheme } from '../../../theme';
+import { ActivityIndicator, View } from 'react-native';
+import { Text } from '../../../text';
+import type { Due, Home } from '../../../lib/portal';
+import { buildReceiptHtml, shareReceipt } from '../../../lib/receipt';
+import { Action, EmptyState, Pressable, Card, Copy, Dot, Notice } from '../../../ui';
+import { type, useTheme } from '../../../theme';
 import { Banner, Figures, Section } from '../view';
 import { CustomerClassesRouter } from '../../customer-classes/router';
 import { type Portal } from '../interactor';
-import { dayDiff, bounded, total, dueRows } from './shared';
+import { dayDiff, bounded, total } from './shared';
+
+function GymDueRow({ rib, due, today }: { rib: Portal; due: Due; today: string }) {
+  const c = useTheme();
+  const busyRef = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function onShare() {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const html = buildReceiptHtml({
+        business: rib.profile.business,
+        title: 'Due statement',
+        number: due.number,
+        date: 'Due ' + rib.date(due.due_on),
+        lines: [{ label: due.title, amount: rib.money(due.amount) }],
+        total: rib.money(due.amount),
+        footer: [rib.profile.name, due.due_on < today ? 'Overdue' : undefined].filter(Boolean).join(' · ') || undefined,
+      });
+      await shareReceipt(html, `due-${due.number}.pdf`);
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : 'Could not share due statement.');
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Copy>
+            {due.title} · {rib.money(due.amount)}
+          </Copy>
+          <Copy muted>
+            #{due.number} · Due {rib.date(due.due_on)}
+          </Copy>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={'Share PDF statement for ' + due.title + ', #' + due.number}
+          accessibilityState={{ busy, disabled: busy }}
+          disabled={busy}
+          hitSlop={6}
+          onPress={() => void onShare()}
+          style={{
+            minHeight: 32,
+            paddingHorizontal: 10,
+            borderRadius: c.buttonRadius,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 4,
+            backgroundColor: c.tile,
+            borderWidth: c.dark ? 1 : 0,
+            borderColor: c.line,
+            opacity: busy ? 0.7 : 1,
+          }}
+        >
+          {busy ? <ActivityIndicator size="small" color={c.ink} /> : <Download size={13} color={c.ink} strokeWidth={2.2} />}
+          <Text style={[type.label, { fontSize: 12, lineHeight: 16, fontWeight: '600', color: c.ink }]}>PDF</Text>
+        </Pressable>
+      </View>
+      <Notice text={error} />
+    </View>
+  );
+}
 
 export function GymHome({ rib, home, classes, refresh }: { rib: Portal; home: Home; refresh: () => Promise<unknown>; classes: () => void }) {
   const m = home.membership;
@@ -30,7 +105,7 @@ export function GymHome({ rib, home, classes, refresh }: { rib: Portal; home: Ho
       )}
       <Figures items={[
         m && { label: 'Membership', value: days, unit: days === 1 ? 'day left' : 'days left', detail: <Copy>{m.plan_name} · {rib.date(m.starts_on)} – {rib.date(m.ends_on)}</Copy> },
-        home.dues && { label: 'Dues', value: <CountUp amount={total(home.dues)} format={rib.shortMoney}/>, a11yValue: rib.money(total(home.dues)), detail: <Section title="Outstanding" rows={dueRows(rib,home.dues)} /> },
+        home.dues && { label: 'Dues', value: <CountUp amount={total(home.dues)} format={rib.shortMoney}/>, a11yValue: rib.money(total(home.dues)), detail: <Section title="Outstanding" rows={home.dues.map((d) => <GymDueRow key={d.number} rib={rib} due={d} today={today} />)} /> },
         visits && { label: 'Last 30 days', value: bounded(visits.length,20), unit: 'visits', detail: visits.map(v => <Copy key={v.id}>{rib.timestamp(v.at)} {v.site}</Copy>) },
       ]} />
       <CustomerClassesRouter rib={rib} home={home} refresh={refresh} preview open={classes} />
@@ -45,7 +120,11 @@ export function GymHome({ rib, home, classes, refresh }: { rib: Portal; home: Ho
         </View><Copy muted>Filled dots show recorded visits.</Copy>
       </Card></Entrance>}
       {!!home.dues?.length && (
-        <Section title={<>Dues · <CountUp amount={total(home.dues)} format={rib.money} /></>} revisions={home.dues} rows={dueRows(rib, home.dues)} />
+        <Section
+          title={<>Dues · <CountUp amount={total(home.dues)} format={rib.money} /></>}
+          revisions={home.dues}
+          rows={home.dues.map((d) => <GymDueRow key={d.number} rib={rib} due={d} today={today} />)}
+        />
       )}
       <Section
         title="Recent check-ins"

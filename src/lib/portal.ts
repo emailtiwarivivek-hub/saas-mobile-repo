@@ -25,7 +25,11 @@ export type OrderSummary = {
   track_token?: string; // The order's tracking and feedback link token
   number: number;
   status: 'placed' | 'preparing' | 'ready' | 'delivered' | 'cancelled';
+  subtotal?: number; // Before discount and tax
+  discount?: number;
+  tax?: number;
   total: number;
+  payment_mode?: 'cash' | 'card' | 'upi' | 'wallet' | 'account';
   created_at: Timestamp;
   items: {
     name: string;

@@ -1,14 +1,95 @@
 /** Hospital: Home. */
-import { Check } from 'lucide-react-native';
+import { useRef, useState } from 'react';
+import { Check, Download } from 'lucide-react-native';
 import { Entrance, CountUp, RefreshRow } from '../../../motion';
-import { View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { Text } from '../../../text';
 import type { Home } from '../../../lib/portal';
-import { EmptyState, Card, Copy } from '../../../ui';
+import { buildReceiptHtml, shareReceipt, type ReceiptLine } from '../../../lib/receipt';
+import { EmptyState, Pressable, Card, Copy, Notice } from '../../../ui';
 import { inkOn, type, useTheme } from '../../../theme';
 import { Banner, Figures, Section } from '../view';
 import { type Portal } from '../interactor';
 import { dayDiff, chargeRows } from './shared';
+
+type HospitalBill = NonNullable<Home['bills']>[number];
+
+function HospitalBillRow({ rib, bill, today }: { rib: Portal; bill: HospitalBill; today: string }) {
+  const c = useTheme();
+  const busyRef = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function onShare() {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const paid = Math.round((bill.amount - bill.due) * 100) / 100;
+      const lines: ReceiptLine[] = [{ label: bill.title, amount: rib.money(bill.amount) }];
+      if (paid > 0) lines.push({ label: 'Amount paid', amount: '−' + rib.money(paid) });
+      const html = buildReceiptHtml({
+        business: rib.profile.business,
+        title: 'Bill statement',
+        number: bill.number,
+        date: 'Due ' + rib.date(bill.due_on),
+        lines,
+        total: rib.money(bill.due),
+        footer:
+          [rib.profile.name, 'Amount due: ' + rib.money(bill.due), bill.due_on < today ? 'Overdue' : undefined]
+            .filter(Boolean)
+            .join(' · ') || undefined,
+      });
+      await shareReceipt(html, `bill-${bill.number}.pdf`);
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : 'Could not share bill statement.');
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Copy>
+            #{bill.number} · {bill.title} · {rib.money(bill.amount)}
+          </Copy>
+          <Copy>
+            Due {rib.money(bill.due)} · {rib.date(bill.due_on)}
+          </Copy>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={'Share PDF statement for ' + bill.title + ', #' + bill.number}
+          accessibilityState={{ busy, disabled: busy }}
+          disabled={busy}
+          hitSlop={6}
+          onPress={() => void onShare()}
+          style={{
+            minHeight: 32,
+            paddingHorizontal: 10,
+            borderRadius: c.buttonRadius,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 4,
+            backgroundColor: c.tile,
+            borderWidth: c.dark ? 1 : 0,
+            borderColor: c.line,
+            opacity: busy ? 0.7 : 1,
+          }}
+        >
+          {busy ? <ActivityIndicator size="small" color={c.ink} /> : <Download size={13} color={c.ink} strokeWidth={2.2} />}
+          <Text style={[type.label, { fontSize: 12, lineHeight: 16, fontWeight: '600', color: c.ink }]}>PDF</Text>
+        </Pressable>
+      </View>
+      <Notice text={error} />
+    </View>
+  );
+}
 
 function toMinutes(hhmm: string) {
   const [h, m] = hhmm.split(':').map(Number);
@@ -57,7 +138,7 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
       <Figures items={[
         doses.length > 0 && { label: 'Doses today', value: doses.length, detail: doses.map(d => <Copy key={d.time + d.p.medicine}>{d.time} · {doseDetail(d.p)}</Copy>) },
         home.bills && { label: 'Bill due', value: <CountUp amount={billDue} format={rib.shortMoney}/>, a11yValue: rib.money(billDue),
-          detail: home.bills.map(b => <Copy key={b.number}>#{b.number} · {b.title} · {rib.money(b.due)} due {rib.date(b.due_on)}</Copy>) },
+          detail: home.bills.map(b => <HospitalBillRow key={b.number} rib={rib} bill={b} today={clock.day} />) },
         a && { label: 'Days admitted', value: dayDiff(clock.day,rib.clock(Date.parse(a.started_at)).day)+1,
           detail: <Copy>{[a.ward,'Bed ' + a.bed,'Since ' + rib.timestamp(a.started_at)].filter(Boolean).join(' · ')}</Copy> },
       ]} />
@@ -226,14 +307,7 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
         title="Bills"
         revisions={home.bills}
         rows={home.bills?.map((b) => (
-          <>
-            <Copy>
-              #{b.number} · {b.title} · {rib.money(b.amount)}
-            </Copy>
-            <Copy>
-              Due {rib.money(b.due)} · {rib.date(b.due_on)}
-            </Copy>
-          </>
+          <HospitalBillRow key={b.number} rib={rib} bill={b} today={clock.day} />
         ))}
       />
       <Section title="Stay charges" revisions={home.stay_charges} rows={chargeRows(rib, home.stay_charges)} />

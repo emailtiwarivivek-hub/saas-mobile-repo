@@ -1,10 +1,12 @@
 /** School: Home, timetable and fees. */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Download } from 'lucide-react-native';
 import { Entrance, CountUp, RefreshRow } from '../../../motion';
-import { View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { Text } from '../../../text';
-import type { Home, Lesson } from '../../../lib/portal';
-import { Action, EmptyState, Pressable, Card, Copy } from '../../../ui';
+import type { Due, Home, Lesson } from '../../../lib/portal';
+import { buildReceiptHtml, shareReceipt } from '../../../lib/receipt';
+import { Action, EmptyState, Pressable, Card, Copy, Notice } from '../../../ui';
 import { inkOn, shadow, type, useTheme } from '../../../theme';
 import { Banner, Figures, Section } from '../view';
 import { pastels, verticalConfig } from '../../../verticals';
@@ -120,6 +122,34 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
   const c = useTheme();
   const today = rib.clock().day;
   const dues = home.fees_due ?? [];
+  const busyRef = useRef(false);
+  const [busyNumber, setBusyNumber] = useState<number | null>(null);
+  const [pdfError, setPdfError] = useState('');
+
+  async function shareFee(d: Due) {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusyNumber(d.number);
+    setPdfError('');
+    try {
+      const html = buildReceiptHtml({
+        business: rib.profile.business,
+        title: 'Fee statement',
+        number: d.number,
+        date: 'Due ' + rib.date(d.due_on),
+        lines: [{ label: d.title, amount: rib.money(d.amount) }],
+        total: rib.money(d.amount),
+        footer: [rib.profile.name, d.due_on < today ? 'Overdue' : undefined].filter(Boolean).join(' · ') || undefined,
+      });
+      await shareReceipt(html, `fee-${d.number}.pdf`);
+    } catch (e) {
+      setPdfError(e instanceof Error && e.message ? e.message : 'Could not share fee statement.');
+    } finally {
+      busyRef.current = false;
+      setBusyNumber(null);
+    }
+  }
+
   return (
     <>
       {!dues.length && !home.fee_schedules?.length && <EmptyState text="No fees to show." />}
@@ -132,6 +162,7 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
             </Text>
             {dues.map((d) => {
               const overdue = d.due_on < today;
+              const busy = busyNumber === d.number;
               return (
                 <Entrance key={d.number}>
                   <RefreshRow revision={d}>
@@ -145,23 +176,54 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
                           {overdue ? ' · Due ' + rib.date(d.due_on) : ''}
                         </Copy>
                       </View>
-                      <View
-                        style={{
-                          paddingHorizontal: 10,
-                          paddingVertical: 4,
-                          borderRadius: c.buttonRadius,
-                          backgroundColor: overdue ? c.danger + '1f' : c.tile,
-                        }}
-                      >
-                        <Text style={[type.label, type.mono, { fontSize: 12, lineHeight: 16, color: overdue ? c.danger : c.muted }]}>
-                          {overdue ? 'Overdue' : 'Due ' + rib.date(d.due_on)}
-                        </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <View
+                          style={{
+                            paddingHorizontal: 10,
+                            paddingVertical: 4,
+                            borderRadius: c.buttonRadius,
+                            backgroundColor: overdue ? c.danger + '1f' : c.tile,
+                          }}
+                        >
+                          <Text style={[type.label, type.mono, { fontSize: 12, lineHeight: 16, color: overdue ? c.danger : c.muted }]}>
+                            {overdue ? 'Overdue' : 'Due ' + rib.date(d.due_on)}
+                          </Text>
+                        </View>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={'Share PDF statement for ' + d.title + ', #' + d.number}
+                          accessibilityState={{ busy, disabled: busyNumber !== null }}
+                          disabled={busyNumber !== null}
+                          hitSlop={6}
+                          onPress={() => void shareFee(d)}
+                          style={{
+                            minHeight: 32,
+                            paddingHorizontal: 10,
+                            borderRadius: c.buttonRadius,
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 4,
+                            backgroundColor: c.tile,
+                            borderWidth: c.dark ? 1 : 0,
+                            borderColor: c.line,
+                            opacity: busy ? 0.7 : 1,
+                          }}
+                        >
+                          {busy ? (
+                            <ActivityIndicator size="small" color={c.ink} />
+                          ) : (
+                            <Download size={13} color={c.ink} strokeWidth={2.2} />
+                          )}
+                          <Text style={[type.label, { fontSize: 12, lineHeight: 16, fontWeight: '600', color: c.ink }]}>PDF</Text>
+                        </Pressable>
                       </View>
                     </View>
                   </RefreshRow>
                 </Entrance>
               );
             })}
+            <Notice text={pdfError} />
           </Card>
         </Entrance>
       )}

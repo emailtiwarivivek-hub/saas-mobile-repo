@@ -1,16 +1,63 @@
 import { createElement, useEffect, useRef, useState } from 'react';
-import { Check, ChevronsRight, MessageSquareText, Star, X } from 'lucide-react-native';
+import { Check, ChevronsRight, Download, MessageSquareText, Star, X } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Animated, View } from 'react-native';
+import { ActivityIndicator, Animated, View } from 'react-native';
 import { Text, TextInput } from '../../text';
 import { Action, EmptyState, Pressable, Card, ConfirmDialog, DetailSheet, ListPage, Notice } from '../../ui';
 import { Entrance, RefreshRow, useTransition } from '../../motion';
-import { type, useTheme } from '../../theme';
+import { shadow, type, useTheme } from '../../theme';
 import type { OrderSummary } from '../../lib/portal';
 import { ApiError, message } from '../../lib/api';
+import { buildReceiptHtml, shareReceipt, type ReceiptLine } from '../../lib/receipt';
 import { openWebPage } from '../../lib/web';
 import { iconFor } from '../customer-menu/router';
 import { openOrder, type Portal } from '../customer-home/interactor';
+
+const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+const paymentLabels = { cash: 'Cash', card: 'Card', upi: 'UPI', wallet: 'Wallet', account: 'Account' } as const;
+
+function receiptErrorText(error: unknown, fallback: string) {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
+function orderReceiptHtml(rib: Portal, order: OrderSummary) {
+  const lines: ReceiptLine[] = order.items.map((item) => {
+    const details = [item.options, item.free_qty > 0 ? `${item.free_qty} free` : ''].filter(Boolean).join(' · ');
+    return {
+      label: details ? `${item.name} (${details})` : item.name,
+      qty: item.qty,
+      amount: rib.money(item.line_total),
+    };
+  });
+  if (order.discount) lines.push({ label: 'Discount', amount: '−' + rib.money(order.discount) });
+  const paidVia = order.payment_mode ? paymentLabels[order.payment_mode] : undefined;
+  const business = [rib.profile.business, order.outlet].filter(Boolean).join(' · ');
+  const footer =
+    [
+      rib.profile.name,
+      order.status === 'cancelled'
+        ? order.cancel_reason
+          ? 'Cancelled · ' + order.cancel_reason
+          : 'Cancelled'
+        : undefined,
+      order.note ? 'Note: ' + order.note : undefined,
+    ]
+      .filter(Boolean)
+      .join(' · ') || undefined;
+
+  return buildReceiptHtml({
+    business,
+    title: 'Order receipt',
+    number: order.number,
+    date: rib.timestamp(order.created_at),
+    lines,
+    tax: order.tax ? rib.money(order.tax) : undefined,
+    total: rib.money(order.total),
+    paidVia,
+    footer,
+  });
+}
 
 const row = { flexDirection: 'row', alignItems: 'center', gap: 8 } as const;
 const stages = ['placed', 'preparing', 'ready', 'delivered'] as const;
@@ -148,6 +195,9 @@ function HistoryCard({
   rate?: () => void;
 }) {
   const c = useTheme();
+  const sharingRef = useRef(false);
+  const [sharing, setSharing] = useState(false);
+  const [receiptError, setReceiptError] = useState('');
   const accent = c.dark ? rib.config.tint : rib.config.accent;
   const ink = statusInk(order.status, c, accent);
   const open = openOrder(order);
@@ -158,6 +208,21 @@ function HistoryCard({
   const more = order.items.length - shown.length;
   const icon = order.status === 'cancelled' ? X : order.status === 'delivered' ? Check : ChevronsRight;
   const muted = [type.label, { color: c.muted, fontWeight: '400' }] as const;
+
+  async function onShareReceipt() {
+    if (sharingRef.current) return;
+    sharingRef.current = true;
+    setSharing(true);
+    setReceiptError('');
+    try {
+      await shareReceipt(orderReceiptHtml(rib, order), `order-${order.number}-receipt.pdf`);
+    } catch (e) {
+      setReceiptError(receiptErrorText(e, 'Could not share receipt.'));
+    } finally {
+      sharingRef.current = false;
+      setSharing(false);
+    }
+  }
   return <Entrance><RefreshRow revision={order}><Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
     <Pressable accessibilityRole="button" accessibilityLabel={'View order ' + order.number + ', ' + headlines[order.status] + ', ' + rib.money(order.total)} onPress={onPress}>
       <View style={[row, { alignItems: 'flex-start', padding: 14, backgroundColor: c.tile }]}>
@@ -217,6 +282,39 @@ function HistoryCard({
           style={{ minHeight: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: open ? accent : c.dark ? c.paper : accent + '14', borderWidth: c.dark && !open ? 1 : 0, borderColor: c.line }}>
           <Text style={[type.text, { fontWeight: '700', color: open ? (c.dark ? '#000' : '#fff') : accent }]}>{open ? 'Track order' : 'View details'}</Text>
         </Pressable>
+      )}
+      {!open && (
+        <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={'Share receipt for order ' + order.number}
+            accessibilityState={{ busy: sharing, disabled: sharing }}
+            disabled={sharing}
+            onPress={() => void onShareReceipt()}
+            style={{
+              minHeight: 44,
+              borderRadius: 999,
+              paddingHorizontal: 14,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              borderWidth: 1,
+              borderColor: c.line,
+              opacity: sharing ? 0.7 : 1,
+            }}
+          >
+            {sharing ? (
+              <ActivityIndicator size="small" color={c.ink} />
+            ) : (
+              <Download size={16} color={c.ink} strokeWidth={2} />
+            )}
+            <Text numberOfLines={1} style={[type.text, { fontSize: 15, fontWeight: '700', color: c.ink }]}>
+              PDF receipt
+            </Text>
+          </Pressable>
+          <Notice text={receiptError} />
+        </>
       )}
       <Text style={[muted, { textAlign: 'center' }]}>Ordered {rib.timestamp(order.created_at)} · Bill total{' '}
         <Text style={[type.mono, { color: c.ink, fontWeight: '700' }]}>{rib.money(order.total)}</Text></Text>
@@ -444,15 +542,94 @@ export function CustomerOrdersRouter({
   initialOrder: number | null;
   consumeInitialOrder: () => void;
 }) {
+  const c = useTheme();
+  const accent = c.dark ? rib.config.tint : rib.config.accent;
   const [selected, select] = useState(initialOrder);
   const [ratingTarget, setRatingTarget] = useState<number | null>(null);
+  const statementRef = useRef(false);
+  const [statementBusy, setStatementBusy] = useState(false);
+  const [statementError, setStatementError] = useState('');
   useEffect(() => {
     if (initialOrder !== null) consumeInitialOrder();
   }, [initialOrder, consumeInitialOrder]);
   const order = orders.find((o) => o.number === selected);
   const ratingOrder = orders.find((o) => o.number === ratingTarget);
+  const clock = rib.clock();
+  const monthKey = clock.day.slice(0, 7);
+  const monthLabel = monthFormat.format(new Date(monthKey + '-01T00:00:00Z'));
+  const monthOrders = orders.filter(
+    (o) => o.status !== 'cancelled' && rib.clock(Date.parse(o.created_at)).day.slice(0, 7) === monthKey,
+  );
+  const monthTotal = monthOrders.reduce((sum, o) => sum + o.total, 0);
+
+  async function onShareStatement() {
+    if (statementRef.current || !monthOrders.length) return;
+    statementRef.current = true;
+    setStatementBusy(true);
+    setStatementError('');
+    try {
+      const html = buildReceiptHtml({
+        business: rib.profile.business,
+        title: 'Monthly statement',
+        number: monthLabel,
+        date: rib.date(clock.day),
+        lines: monthOrders.map((o) => ({
+          label: [`#${o.number}`, o.outlet, rib.timestamp(o.created_at)].filter(Boolean).join(' · '),
+          amount: rib.money(o.total),
+        })),
+        total: rib.money(monthTotal),
+        footer: [rib.profile.name, `${monthOrders.length} ${monthOrders.length === 1 ? 'order' : 'orders'}`]
+          .filter(Boolean)
+          .join(' · '),
+      });
+      await shareReceipt(html, `statement-${monthKey}.pdf`);
+    } catch (e) {
+      setStatementError(receiptErrorText(e, 'Could not share statement.'));
+    } finally {
+      statementRef.current = false;
+      setStatementBusy(false);
+    }
+  }
+
   return (
     <>
+      <Entrance>
+        <View style={{ gap: 8 }}>
+          <View style={[row, { justifyContent: 'space-between', paddingHorizontal: 4 }]}>
+            <Text style={[type.label, type.mono, { flex: 1, color: c.muted }]}>
+              This month:{' '}
+              <Text style={{ color: c.ink, fontWeight: '600' }}>{rib.money(monthTotal)}</Text>
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={'Share statement for ' + monthLabel}
+              accessibilityState={{ busy: statementBusy, disabled: statementBusy || !monthOrders.length }}
+              disabled={statementBusy || !monthOrders.length}
+              onPress={() => void onShareStatement()}
+              style={[
+                row,
+                {
+                  minHeight: 44,
+                  paddingHorizontal: 14,
+                  borderRadius: 999,
+                  gap: 6,
+                  backgroundColor: c.paper,
+                  opacity: !monthOrders.length ? 0.5 : statementBusy ? 0.7 : 1,
+                },
+                c.dark ? { borderWidth: 1, borderColor: c.line } : shadow,
+              ]}
+            >
+              {statementBusy ? (
+                <ActivityIndicator size="small" color={accent} />
+              ) : (
+                <Download size={15} color={accent} strokeWidth={2.2} />
+              )}
+              <Text style={[type.label, { color: accent, fontWeight: '600' }]}>Statement</Text>
+            </Pressable>
+          </View>
+          <Notice text={statementError} />
+        </View>
+      </Entrance>
       {orders.length ? (
         // Live and finished orders first, cancelled ones after; each group keeps its newest-first order.
         [...orders].sort((x, y) => Number(x.status === 'cancelled') - Number(y.status === 'cancelled')).map((o) => (
