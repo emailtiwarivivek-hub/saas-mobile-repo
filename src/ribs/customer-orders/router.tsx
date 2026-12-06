@@ -1,14 +1,15 @@
 import { createElement, useEffect, useRef, useState } from 'react';
-import { Check, ChevronsRight, MessageSquareText, X } from 'lucide-react-native';
+import { Check, ChevronsRight, MessageSquareText, Star, X } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Animated, View } from 'react-native';
-import { Text } from '../../text';
+import { Text, TextInput } from '../../text';
 import { Action, EmptyState, Pressable, Card, ConfirmDialog, DetailSheet, ListPage, Notice } from '../../ui';
 import { Entrance, RefreshRow, useTransition } from '../../motion';
 import { type, useTheme } from '../../theme';
 import type { OrderSummary } from '../../lib/portal';
 import { ApiError, message } from '../../lib/api';
 import { openWebPage } from '../../lib/web';
+import { iconFor } from '../customer-menu/router';
 import { openOrder, type Portal } from '../customer-home/interactor';
 
 const row = { flexDirection: 'row', alignItems: 'center', gap: 8 } as const;
@@ -49,7 +50,7 @@ function Badge({ rib, size = 48 }: { rib: Portal; size?: number }) {
   </View>;
 }
 const statusInk = (status: OrderSummary['status'], c: ReturnType<typeof useTheme>, accent: string) =>
-  status === 'delivered' ? c.success : status === 'cancelled' ? (c.dark ? '#ff6b9a' : '#d6336c') : accent;
+  status === 'delivered' ? c.success : status === 'cancelled' ? c.danger : accent;
 function Round({ color, icon }: { color: string; icon: typeof Check }) {
   return <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: color + '22' }}>
     {createElement(icon, { size: 20, color, strokeWidth: 2.5 })}</View>;
@@ -132,49 +133,98 @@ export function Ticket({
   </RefreshRow></Entrance>;
 }
 
-/** One order in History, like a delivery app's past orders: shop and status on a grey band, items, one button, date and bill. */
-function HistoryCard({ rib, order, onPress }: { rib: Portal; order: OrderSummary; onPress: () => void }) {
+/** One order in History, like a delivery app's past orders: shop and status on a grey band, items, actions, date and bill. */
+function HistoryCard({
+  rib,
+  order,
+  onPress,
+  reorder,
+  rate,
+}: {
+  rib: Portal;
+  order: OrderSummary;
+  onPress: () => void;
+  reorder?: () => void;
+  rate?: () => void;
+}) {
   const c = useTheme();
   const accent = c.dark ? rib.config.tint : rib.config.accent;
   const ink = statusInk(order.status, c, accent);
   const open = openOrder(order);
+  const delivered = order.status === 'delivered';
+  const rated = delivered && order.rating != null;
+  const canRate = delivered && order.rating == null && !!order.track_token && !!rate;
   const shown = order.items.slice(0, 2);
   const more = order.items.length - shown.length;
   const icon = order.status === 'cancelled' ? X : order.status === 'delivered' ? Check : ChevronsRight;
   const muted = [type.label, { color: c.muted, fontWeight: '400' }] as const;
   return <Entrance><RefreshRow revision={order}><Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-    <View style={[row, { alignItems: 'flex-start', padding: 14, backgroundColor: c.tile }]}>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text numberOfLines={1} style={[type.text, { color: c.ink, fontWeight: '800' }]}>{rib.profile.business}</Text>
-        <Text numberOfLines={1} style={muted}>{[order.outlet, '#' + order.number].filter(Boolean).join(' · ')}</Text>
-      </View>
-      <View style={[row, { gap: 6 }]}>
-        <Text accessibilityLiveRegion="polite" style={[type.label, { color: ink, fontWeight: '700' }]}>{headlines[order.status]}</Text>
-        <View style={{ width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: ink }}>
-          {createElement(icon, { size: 13, color: c.dark ? '#000' : '#fff', strokeWidth: 3 })}</View>
-      </View>
-    </View>
-    <View style={{ paddingHorizontal: 14, paddingTop: 12, gap: 8 }}>
-      {shown.map((item, i) => <View key={i} style={row}>
-        <View style={{ minWidth: 34, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, alignItems: 'center', backgroundColor: c.tile }}>
-          <Text style={[type.label, type.mono, { fontSize: 12, color: c.muted, fontWeight: '700' }]}>{item.qty} ×</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={'View order ' + order.number + ', ' + headlines[order.status] + ', ' + rib.money(order.total)} onPress={onPress}>
+      <View style={[row, { alignItems: 'flex-start', padding: 14, backgroundColor: c.tile }]}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text numberOfLines={1} style={[type.text, { color: c.ink, fontWeight: '800' }]}>{rib.profile.business}</Text>
+          <Text numberOfLines={1} style={muted}>{[order.outlet, '#' + order.number].filter(Boolean).join(' · ')}</Text>
         </View>
-        <Text numberOfLines={1} style={[type.text, { flex: 1, color: c.ink }]}>{item.name}</Text>
-      </View>)}
-      {more > 0 && <Text style={[muted, { textDecorationLine: 'underline' }]}>& {more} more</Text>}
-    </View>
+        <View style={[row, { gap: 6 }]}>
+          <Text accessibilityLiveRegion="polite" style={[type.label, { color: ink, fontWeight: '700' }]}>{headlines[order.status]}</Text>
+          <View style={{ width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: ink }}>
+            {createElement(icon, { size: 13, color: c.dark ? '#000' : '#fff', strokeWidth: 3 })}</View>
+        </View>
+      </View>
+      <View style={{ paddingHorizontal: 14, paddingTop: 12, gap: 8 }}>
+        {shown.map((item, i) => <View key={i} style={row}>
+          <View style={{ minWidth: 34, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, alignItems: 'center', backgroundColor: c.tile }}>
+            <Text style={[type.label, type.mono, { fontSize: 12, color: c.muted, fontWeight: '700' }]}>{item.qty} ×</Text>
+          </View>
+          <Text numberOfLines={1} style={[type.text, { flex: 1, color: c.ink }]}>{item.name}</Text>
+        </View>)}
+        {more > 0 && <Text style={[muted, { textDecorationLine: 'underline' }]}>& {more} more</Text>}
+      </View>
+    </Pressable>
     <View style={{ margin: 14, marginTop: 12, paddingTop: 12, gap: 10, borderTopWidth: 1, borderColor: c.line }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={(open ? 'Track order ' : 'View order ') + order.number} onPress={onPress}
-        style={{ minHeight: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: open ? accent : c.dark ? c.paper : accent + '14', borderWidth: c.dark && !open ? 1 : 0, borderColor: c.line }}>
-        <Text style={[type.text, { fontWeight: '700', color: open ? (c.dark ? '#000' : '#fff') : accent }]}>{open ? 'Track order' : 'View details'}</Text>
-      </Pressable>
+      {delivered && (reorder || canRate || rated) ? (
+        <View style={row}>
+          {reorder && <View style={{ flex: 1 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={'Reorder order ' + order.number} onPress={reorder}
+              style={{ minHeight: 44, borderRadius: 999, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center',
+                backgroundColor: c.dark ? c.paper : accent + '14', borderWidth: c.dark ? 1 : 0, borderColor: c.line }}>
+              <Text numberOfLines={1} style={[type.text, { fontSize: 15, fontWeight: '700', color: accent }]}>Reorder</Text>
+            </Pressable>
+          </View>}
+          {rated ? (
+            <View accessible accessibilityLabel={'You rated ' + order.rating + ' out of 5'}
+              style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+              <View style={{ flexDirection: 'row', gap: 2 }}>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Star key={n} size={14} color={n <= order.rating! ? accent : c.muted} fill={n <= order.rating! ? accent : 'none'} strokeWidth={1.75} />
+                ))}
+              </View>
+              <Text style={[muted, { fontSize: 12 }]}>You rated {order.rating}</Text>
+            </View>
+          ) : canRate ? (
+            <View style={{ flex: 1 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={'Rate order ' + order.number} onPress={rate}
+                style={{ minHeight: 44, borderRadius: 999, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+                  borderWidth: 1, borderColor: c.line }}>
+                <Star size={16} color={c.ink} strokeWidth={2} />
+                <Text numberOfLines={1} style={[type.text, { fontSize: 15, fontWeight: '700', color: c.ink }]}>Rate order</Text>
+              </Pressable>
+            </View>
+          ) : null}
+        </View>
+      ) : (
+        <Pressable accessibilityRole="button" accessibilityLabel={(open ? 'Track order ' : 'View order ') + order.number} onPress={onPress}
+          style={{ minHeight: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: open ? accent : c.dark ? c.paper : accent + '14', borderWidth: c.dark && !open ? 1 : 0, borderColor: c.line }}>
+          <Text style={[type.text, { fontWeight: '700', color: open ? (c.dark ? '#000' : '#fff') : accent }]}>{open ? 'Track order' : 'View details'}</Text>
+        </Pressable>
+      )}
       <Text style={[muted, { textAlign: 'center' }]}>Ordered {rib.timestamp(order.created_at)} · Bill total{' '}
         <Text style={[type.mono, { color: c.ink, fontWeight: '700' }]}>{rib.money(order.total)}</Text></Text>
     </View>
   </Card></RefreshRow></Entrance>;
 }
 
-function DetailTicket({ rib, order, token }: { rib: Portal; order: OrderSummary; token?: string }) {
+function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: OrderSummary; token?: string; reorder?: () => void }) {
   const c = useTheme();
   const [error, setError] = useState('');
   const accent = c.dark ? rib.config.tint : rib.config.accent;
@@ -203,8 +253,8 @@ function DetailTicket({ rib, order, token }: { rib: Portal; order: OrderSummary;
         <Text style={[type.label, { color: c.muted }]}>{count} {count === 1 ? 'item' : 'items'}</Text>
       </View>
       {order.items.map((item, i) => <View key={i} style={[row, { gap: 12, alignItems: 'flex-start' }]}>
-        <View style={{ width: 52, height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.dark ? c.tile : rib.config.tint }}>
-          <Text style={{ fontSize: 22, fontWeight: '700', color: accent }}>{item.name.charAt(0).toUpperCase()}</Text>
+        <View style={{ width: 52, height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+          {createElement(iconFor(item.name), { size: 24, color: c.muted, strokeWidth: 1.5 })}
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[type.text, { color: c.ink, fontWeight: '500' }]}>{item.name}</Text>
@@ -231,11 +281,105 @@ function DetailTicket({ rib, order, token }: { rib: Portal; order: OrderSummary;
         color={charges < 0 ? accent : undefined} />}
       <Line strong name={cancelled ? 'Total' : 'To pay'} value={rib.money(order.total)} color={cancelled ? c.muted : c.success} />
     </Card>
-    {!!token && <View>
+    {order.status === 'delivered' && reorder && <Action primary label="Reorder" onPress={reorder} />}
+    {openOrder(order) && !!token && <View>
       <Action compact muted label="Follow order" onPress={() => void openWebPage('f/' + encodeURIComponent(token)).catch(() => setError('Could not open order tracking.'))} />
       <Notice text={error} />
     </View>}
   </View></RefreshRow></Entrance>;
+}
+
+function RateSheet({ rib, order, refresh, close }: { rib: Portal; order: OrderSummary; refresh: () => void; close: () => void }) {
+  const c = useTheme();
+  const accent = c.dark ? rib.config.tint : rib.config.accent;
+  const sending = useRef(false);
+  const [rating, setRating] = useState(0);
+  const [feedback, setFeedback] = useState('');
+  const [focused, setFocused] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState('');
+
+  async function submit() {
+    if (sending.current || !rating || !order.track_token) return;
+    sending.current = true;
+    setLoading(true);
+    setError('');
+    try {
+      await rib.deps.api.request('/api/public/feedback/' + encodeURIComponent(order.track_token), 'POST', {
+        rating,
+        feedback: feedback.trim(),
+      });
+      setDone(true);
+      refresh();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      sending.current = false;
+      setLoading(false);
+    }
+  }
+
+  return (
+    <DetailSheet close={close} locked={loading}>
+      <ListPage>
+        {done ? (
+          <Card style={{ alignItems: 'center', paddingVertical: 24, gap: 12 }}>
+            <Round color={c.success} icon={Check} />
+            <Text accessibilityLiveRegion="polite" style={[c.heading, { color: c.ink }]}>Thanks for rating</Text>
+            <View style={{ width: '100%', paddingTop: 4 }}>
+              <Action label="Done" onPress={close} />
+            </View>
+          </Card>
+        ) : (
+          <View style={{ gap: 16, padding: 4 }}>
+            <Text accessibilityRole="header" style={[c.heading, { color: c.ink }]}>How was order #{order.number}?</Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <Pressable
+                  key={n}
+                  accessibilityRole="button"
+                  accessibilityLabel={n === 1 ? '1 star' : `${n} stars`}
+                  accessibilityState={{ selected: n <= rating, disabled: loading }}
+                  disabled={loading}
+                  onPress={() => setRating(n)}
+                  style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Star size={32} color={n <= rating ? accent : c.muted} fill={n <= rating ? accent : 'none'} strokeWidth={1.75} />
+                </Pressable>
+              ))}
+            </View>
+            <TextInput
+              accessibilityLabel="Tell us more (optional)"
+              placeholder="Tell us more (optional)"
+              placeholderTextColor={c.muted}
+              value={feedback}
+              editable={!loading}
+              onChangeText={setFeedback}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              multiline
+              textAlignVertical="top"
+              style={[
+                type.text,
+                {
+                  color: c.ink,
+                  backgroundColor: c.tile,
+                  minHeight: 96,
+                  padding: 12,
+                  borderRadius: 12,
+                  borderWidth: 1.5,
+                  borderColor: focused ? c.focus : 'transparent',
+                },
+              ]}
+            />
+            <Notice text={error} />
+            <Action primary label="Send rating" loading={loading} disabled={!rating} onPress={() => void submit()} />
+          </View>
+        )}
+      </ListPage>
+    </DetailSheet>
+  );
 }
 function CancelOrder({ rib, order, refresh }: { rib: Portal; order: OrderSummary; refresh: () => void }) {
   const c = useTheme();
@@ -284,6 +428,7 @@ export function CustomerOrdersRouter({
   refreshing,
   error,
   orderFood,
+  reorder,
   initialOrder,
   consumeInitialOrder,
 }: {
@@ -294,10 +439,12 @@ export function CustomerOrdersRouter({
   refreshing: boolean;
   error: string;
   orderFood: () => void;
+  reorder?: (order: OrderSummary) => void;
   initialOrder: number | null;
   consumeInitialOrder: () => void;
 }) {
   const [selected, select] = useState(initialOrder);
+  const [ratingTarget, setRatingTarget] = useState<OrderSummary | null>(null);
   useEffect(() => {
     if (initialOrder !== null) consumeInitialOrder();
   }, [initialOrder, consumeInitialOrder]);
@@ -306,14 +453,28 @@ export function CustomerOrdersRouter({
     <>
       {orders.length ? (
         // Live and finished orders first, cancelled ones after; each group keeps its newest-first order.
-        [...orders].sort((x, y) => Number(x.status === 'cancelled') - Number(y.status === 'cancelled')).map(o => <HistoryCard key={o.number} rib={rib} order={o} onPress={() => select(o.number)} />)
+        [...orders].sort((x, y) => Number(x.status === 'cancelled') - Number(y.status === 'cancelled')).map((o) => (
+          <HistoryCard
+            key={o.number}
+            rib={rib}
+            order={o}
+            onPress={() => select(o.number)}
+            reorder={reorder ? () => reorder(o) : undefined}
+            rate={o.status === 'delivered' && o.rating == null && o.track_token ? () => setRatingTarget(o) : undefined}
+          />
+        ))
       ) : (
         <EmptyState text="Your orders will appear here." action={<Action compact label="Browse menu" onPress={orderFood} />} />
       )}
       {order && (
         <DetailSheet close={() => select(null)}>
           <ListPage refresh={refresh} refreshing={refreshing}>
-            <DetailTicket rib={rib} order={order} token={tokens[order.number]} />
+            <DetailTicket
+              rib={rib}
+              order={order}
+              token={tokens[order.number] ?? order.track_token}
+              reorder={reorder ? () => { select(null); reorder(order); } : undefined}
+            />
             {!!error && (
               <>
                 <Notice text={error} />
@@ -323,6 +484,15 @@ export function CustomerOrdersRouter({
             <CancelOrder key={order.number} rib={rib} order={order} refresh={refresh} />
           </ListPage>
         </DetailSheet>
+      )}
+      {ratingTarget && (
+        <RateSheet
+          key={ratingTarget.number}
+          rib={rib}
+          order={ratingTarget}
+          refresh={refresh}
+          close={() => setRatingTarget(null)}
+        />
       )}
     </>
   );

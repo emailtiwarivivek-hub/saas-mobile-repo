@@ -1,13 +1,30 @@
 /** Hospital: Home. */
-import { Entrance, CountUp } from '../../../motion';
+import { Check } from 'lucide-react-native';
+import { Entrance, CountUp, RefreshRow } from '../../../motion';
 import { View } from 'react-native';
+import { Text } from '../../../text';
 import type { Home } from '../../../lib/portal';
 import { EmptyState, Card, Copy } from '../../../ui';
+import { inkOn, type, useTheme } from '../../../theme';
 import { Banner, Figures, Section } from '../view';
 import { type Portal } from '../interactor';
 import { dayDiff, chargeRows } from './shared';
 
+function toMinutes(hhmm: string) {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+function nextLabel(mins: number) {
+  if (mins <= 0) return 'Next · now';
+  if (mins < 60) return `Next · in ${mins} min`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m ? `Next · in ${h}h ${m}m` : `Next · in ${h} ${h === 1 ? 'hour' : 'hours'}`;
+}
+
 export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
+  const c = useTheme();
+  const accent = c.dark ? rib.config.tint : rib.config.accent;
   const clock = rib.clock();
   const activeOn = (day: string) => (home.prescriptions ?? []).filter(
     (p) => p.starts_on <= day && (p.ends_on === null || p.ends_on >= day),
@@ -17,6 +34,7 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
     .flatMap((p) => p.times.map((time) => ({ p, time })))
     .sort((a, b) => a.time.localeCompare(b.time));
   const doses = scheduled(active);
+  const asNeeded = active.filter((p) => !p.times.length);
   const laterToday = doses.find(d => d.time >= clock.time);
   const tomorrow = new Date(Date.parse(clock.day) + 86400000).toISOString().slice(0, 10);
   const next = laterToday ?? scheduled(activeOn(tomorrow))[0];
@@ -42,30 +60,167 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
         a && { label: 'Days admitted', value: dayDiff(clock.day,rib.clock(Date.parse(a.started_at)).day)+1,
           detail: <Copy>{[a.ward,'Bed ' + a.bed,'Since ' + rib.timestamp(a.started_at)].filter(Boolean).join(' · ')}</Copy> },
       ]} />
-      <Section title="Today’s dose schedule" revisions={doses.map(d => JSON.stringify(d))} rows={doses.map(({time,p},i) =>
-        <View key={time + '/' + i} style={{flexDirection: 'row', gap: 12}}>
-          <Copy heading>{time}</Copy><View style={{flex: 1}}><Copy heading>{p.medicine}</Copy>
-          <Copy muted>{[p.dose,p.route,p.food,p.notes].filter(Boolean).join(' · ')}</Copy></View>
-        </View>)} />
-      <Section
-        title="Prescription dates"
-        revisions={active} rows={active.map((p) => (
-          <>
-            <Copy heading>{p.medicine}</Copy>
-            {!p.times.length && <Copy muted>{[p.dose, p.route, p.food, p.notes].filter(Boolean).join(' · ')}</Copy>}
-            <Copy>{rib.date(p.starts_on) + (p.ends_on ? ' – ' + rib.date(p.ends_on) : ' onward')}</Copy>
-          </>
-        ))}
-      />
-      {a && (
-        <Entrance><Card>
-          <Copy heading>Admission</Copy>
-          <Copy>{[a.ward, 'Bed ' + a.bed].filter(Boolean).join(' · ')}</Copy>
-          <Copy muted>
-            Since {rib.timestamp(a.started_at)} · {rib.money(a.bill)}
-          </Copy>
-        </Card></Entrance>
+      {!!doses.length && (
+        <Entrance>
+          <Card>
+            <Copy heading>Today’s dose schedule</Copy>
+            <View>
+              {doses.map((d, i) => {
+                const { time, p } = d;
+                const past = time < clock.time;
+                const isNext = d === laterToday;
+                const meta = [p.dose, p.route, p.food, p.notes].filter(Boolean).join(' · ');
+                const statusLabel = past
+                  ? 'Time passed'
+                  : isNext
+                    ? nextLabel(toMinutes(time) - toMinutes(clock.time))
+                    : undefined;
+                return (
+                  <Entrance key={time + '/' + i}>
+                    <RefreshRow revision={JSON.stringify(d)}>
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          gap: 8,
+                          paddingHorizontal: 8,
+                          borderRadius: 12,
+                          backgroundColor: isNext ? accent + '14' : 'transparent',
+                        }}
+                      >
+                        <Text
+                          style={[
+                            type.mono,
+                            {
+                              width: 46,
+                              paddingTop: 10,
+                              fontSize: 13,
+                              lineHeight: 20,
+                              fontWeight: isNext ? '600' : '500',
+                              color: past ? c.muted : isNext ? accent : c.ink,
+                            },
+                          ]}
+                        >
+                          {time}
+                        </Text>
+                        <View style={{ width: 24, alignItems: 'center' }}>
+                          {i > 0 && (
+                            <View
+                              style={{
+                                position: 'absolute',
+                                top: 0,
+                                height: 20,
+                                width: 2,
+                                backgroundColor: c.line,
+                              }}
+                            />
+                          )}
+                          {i < doses.length - 1 && (
+                            <View
+                              style={{
+                                position: 'absolute',
+                                top: 20,
+                                bottom: 0,
+                                width: 2,
+                                backgroundColor: c.line,
+                              }}
+                            />
+                          )}
+                          <View style={{ marginTop: 8, width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>
+                            {isNext ? (
+                              <View
+                                style={{
+                                  width: 22,
+                                  height: 22,
+                                  borderRadius: 11,
+                                  backgroundColor: accent + '2e',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                }}
+                              >
+                                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: accent }} />
+                              </View>
+                            ) : past ? (
+                              <View
+                                style={{
+                                  width: 16,
+                                  height: 16,
+                                  borderRadius: 8,
+                                  backgroundColor: c.muted,
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                }}
+                              >
+                                <Check size={10} color={inkOn(c.muted)} strokeWidth={3} />
+                              </View>
+                            ) : (
+                              <View
+                                style={{
+                                  width: 12,
+                                  height: 12,
+                                  borderRadius: 6,
+                                  borderWidth: 2,
+                                  borderColor: c.line,
+                                  backgroundColor: c.paper,
+                                }}
+                              />
+                            )}
+                          </View>
+                        </View>
+                        <View style={{ flex: 1, paddingVertical: 10, gap: 2 }}>
+                          <Text
+                            style={{
+                              fontSize: c.bodySize,
+                              lineHeight: 20,
+                              fontWeight: '600',
+                              color: past ? c.muted : c.ink,
+                            }}
+                          >
+                            {p.medicine}
+                          </Text>
+                          {!!meta && (
+                            <Text style={{ fontSize: 13, lineHeight: 18, color: c.muted }}>
+                              {meta}
+                            </Text>
+                          )}
+                          {statusLabel && (
+                            <Text
+                              style={[
+                                type.mono,
+                                {
+                                  fontSize: 12,
+                                  lineHeight: 16,
+                                  fontWeight: isNext ? '600' : '500',
+                                  color: isNext ? accent : c.muted,
+                                },
+                              ]}
+                            >
+                              {statusLabel}
+                            </Text>
+                          )}
+                        </View>
+                      </View>
+                    </RefreshRow>
+                  </Entrance>
+                );
+              })}
+            </View>
+          </Card>
+        </Entrance>
       )}
+      <Section
+        title="As needed"
+        revisions={asNeeded}
+        rows={asNeeded.map((p) => {
+          const detail = [p.dose, p.route, p.food, p.notes].filter(Boolean).join(' · ');
+          return (
+            <View key={p.medicine + '/' + p.starts_on} style={{ gap: 2 }}>
+              <Copy heading>{p.medicine}</Copy>
+              {!!detail && <Copy muted>{detail}</Copy>}
+              <Copy>{rib.date(p.starts_on) + (p.ends_on ? ' – ' + rib.date(p.ends_on) : ' onward')}</Copy>
+            </View>
+          );
+        })}
+      />
       <Section
         title="Bills"
         revisions={home.bills}

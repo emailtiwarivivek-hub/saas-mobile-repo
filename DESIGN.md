@@ -20,7 +20,8 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 - **Light and dark:** Profile → Appearance offers Phone, Light and Dark. The choice is saved on the device
   (`setThemeMode` in `src/theme.ts`); Phone follows the system setting. Check both modes for every change.
 - **Colour:** neutrals carry the chrome. Each business has one accent for its focal band, ADD buttons,
-  steppers, the cart bar and selection. Green (`c.success`) only confirms something succeeded.
+  steppers, the cart bar and selection. Green (`c.success`) only confirms something succeeded;
+  red (`c.danger`) only marks a problem (cancelled, overdue, absent).
 
 ## Patterns
 - **One Home for every business:** the same order top to bottom. A small muted greeting over the business name, then the
@@ -32,16 +33,27 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 - **Home (food and hotel):** the newest live order, "N more in progress", a "Let's order" card, "Order again" product
   cards, then "Shop by category": white cards two a row, each with its icon on a soft colour, its name and item count
   (outlets when there are several, else categories); tapping opens the menu there.
-- **Order tab:** search box on top; a left sidebar of outlets (or categories with one outlet), round picture, label and an
+- **Order tab:** search box on top, then the outlet's offers (its banners) as a sideways strip of small cards; a
+  coupon offer has a dashed code pill and "Apply", which fills the cart's coupon and turns into a green "Applied"; a left sidebar of outlets (or categories with one outlet), round picture, label and an
   accent bar on the chosen one; a grey pane with category chips, the shelf name and a two-column grid of white product
-  cards (picture, name, one meta line, price and an outlined ADD; "BUY AGAIN" on dishes ordered before).
+  cards (picture, name, one meta line, price and an outlined ADD; "BUY AGAIN" on dishes ordered before, else "BESTSELLER" on popular ones; a star rating with its review count
+  replaces the meta line when the dish has one).
   ADD turns into − qty + in place; customisable items open the item sheet first. A cart bar in the business
   colour slides up from the bottom once anything is in the cart.
 - **Cart sheet:** "Your order from …" with the item count, lines with a bordered picture, price and stepper; fields;
   terms with a `Checkbox`; bill details with icons; a pay bar fixed at the bottom (total · TOTAL, "Place order ›").
 - **History:** live and delivered orders first, cancelled ones after. One card per order: business and outlet · number on a grey band with the status and a round icon on
   the right, the first two items as "qty ×" chips plus "& N more", one button (filled "Track order" while live,
-  tinted "View details" after), then "Ordered … · Bill total ₹x".
+  tinted "View details" once cancelled); a delivered order has two side by side, tinted "Reorder" and outlined
+  "Rate order" (or its stars once rated), then "Ordered … · Bill total ₹x".
+- **Reorder and rating:** Reorder puts a delivered order's dishes back in the cart at its outlet (with the same options) and
+  opens Order; dishes that are sold out or need a choice the old order lacks are left out, with a toast saying how many.
+  Rate order opens a sheet: five large stars, an optional note and "Send rating", confirmed inline.
+- **Day pickers:** Classes (gym) and Timetable (school) show one day at a time under a row of day pills; the chosen day is
+  filled with the primary colour. Gym classes show spots left (accent at 3 or fewer) and a disabled "Full" pill.
+- **Timelines:** the dose schedule (hospital) and a parcel's events (courier) are a line of nodes: done ones muted, the
+  next or newest one filled with the accent. A parcel opens an in-app sheet with its full timeline, "Share tracking link"
+  and "Open full tracking".
 - **Profile:** name and business with initials, the figure tiles, then "Your information" rows (icon on a grey tile,
   label, chevron): Order history, Switch profile, Appearance, and Log out on its own.
 

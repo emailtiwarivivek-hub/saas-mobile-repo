@@ -1,13 +1,15 @@
 /** School: Home, timetable and fees. */
-import { Entrance, CountUp } from '../../../motion';
+import { useState } from 'react';
+import { Entrance, CountUp, RefreshRow } from '../../../motion';
 import { View } from 'react-native';
+import { Text } from '../../../text';
 import type { Home, Lesson } from '../../../lib/portal';
 import { Action, EmptyState, Pressable, Card, Copy } from '../../../ui';
-import { useTheme } from '../../../theme';
+import { inkOn, shadow, type, useTheme } from '../../../theme';
 import { Banner, Figures, Section } from '../view';
-import { verticalConfig } from '../../../verticals';
+import { pastels, verticalConfig } from '../../../verticals';
 import { type Portal } from '../interactor';
-import { total, dueRows } from './shared';
+import { total } from './shared';
 
 const percent = (value: number) => Number(value.toFixed(1)) + '%';
 const school = verticalConfig('school');
@@ -45,26 +47,120 @@ function LessonText({ lesson, highlight }: { lesson: Lesson; highlight: boolean 
 function lessonRows(lessons: Lesson[], next?: Lesson) {
   return lessons.map((l) => <LessonRow key={[l.weekday, l.starts_at, l.subject].join('/')} lesson={l} highlight={l === next} />);
 }
-export function TimetableRouter({ home }: { home: Home }) {
-  if (!home.timetable_week?.length) return <EmptyState text="No timetable available." />;
+export function TimetableRouter({ rib, home }: { rib: Portal; home: Home }) {
+  const c = useTheme();
+  const clock = rib.clock();
+  const today = new Date(clock.day).getUTCDay() || 7;
+  const [selected, setSelected] = useState(today);
+  const week = home.timetable_week ?? [];
+  if (!week.length) return <EmptyState text="No timetable available." />;
+  const days = weekdays
+    .map((name, i) => ({
+      weekday: i + 1,
+      name,
+      lessons: week.filter((l) => l.weekday === i + 1).sort(byTime),
+    }))
+    .filter((d) => d.weekday <= 5 || d.lessons.length > 0);
+  const active = days.find((d) => d.weekday === selected) ?? days[0];
+  const next = active.weekday === today ? active.lessons.find((l) => l.starts_at.slice(0, 5) >= clock.time) : undefined;
+  const countLabel = active.lessons.length + (active.lessons.length === 1 ? ' lesson' : ' lessons');
   return (
     <>
-      {weekdays.map((day, i) => (
-        <Section
-          key={day}
-          title={day}
-          revisions={home.timetable_week!.filter(l => l.weekday === i + 1).sort(byTime)}
-          rows={lessonRows(home.timetable_week!.filter((l) => l.weekday === i + 1).sort(byTime))}
-        />
-      ))}
+      <Entrance>
+        <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 4 }}>
+          {days.map((d) => {
+            const isSelected = d.weekday === active.weekday;
+            const fg = isSelected ? inkOn(c.primary) : c.ink;
+            return (
+              <View key={d.weekday} style={{ flex: 1 }}>
+                <Pressable
+                  accessibilityRole="tab"
+                  aria-selected={isSelected}
+                  accessibilityState={{ selected: isSelected }}
+                  accessibilityLabel={`${d.name}, ${d.lessons.length} ${d.lessons.length === 1 ? 'lesson' : 'lessons'}`}
+                  onPress={() => setSelected(d.weekday)}
+                  style={[
+                    {
+                      minHeight: 48,
+                      paddingVertical: 8,
+                      paddingHorizontal: 4,
+                      borderRadius: c.buttonRadius,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: isSelected ? c.primary : c.paper,
+                    },
+                    c.dark ? { borderWidth: isSelected ? 0 : 1, borderColor: c.line } : !isSelected && shadow,
+                  ]}
+                >
+                  <Text numberOfLines={1} style={[type.label, { color: fg, fontWeight: isSelected ? '600' : '500' }]}>
+                    {d.name.slice(0, 3)}
+                  </Text>
+                  <Text style={[type.mono, { fontSize: 11, lineHeight: 14, fontWeight: '500', color: isSelected ? fg : c.muted }]}>
+                    {d.lessons.length}
+                  </Text>
+                </Pressable>
+              </View>
+            );
+          })}
+        </View>
+      </Entrance>
+      <Section
+        title={`${active.name} · ${countLabel}`}
+        revisions={active.lessons}
+        rows={active.lessons.length ? lessonRows(active.lessons, next) : [<Copy key="empty" muted>No lessons scheduled.</Copy>]}
+      />
     </>
   );
 }
 export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
+  const c = useTheme();
+  const today = rib.clock().day;
+  const dues = home.fees_due ?? [];
   return (
     <>
-      {!home.fees_due?.length && !home.fee_schedules?.length && <EmptyState text="No fees to show." />}
-      <Section title="Fees due" revisions={home.fees_due} rows={dueRows(rib, home.fees_due)} />
+      {!dues.length && !home.fee_schedules?.length && <EmptyState text="No fees to show." />}
+      {!!dues.length && (
+        <Entrance>
+          <Card>
+            <Copy heading>Fees due</Copy>
+            <Text style={[type.mono, { fontSize: 16, lineHeight: 22, fontWeight: '600', color: c.dark ? school.tint : school.accent }]}>
+              {rib.money(total(dues))} due
+            </Text>
+            {dues.map((d) => {
+              const overdue = d.due_on < today;
+              return (
+                <Entrance key={d.number}>
+                  <RefreshRow revision={d}>
+                    <View style={{ paddingTop: 8, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Copy>
+                          {d.title} · {rib.money(d.amount)}
+                        </Copy>
+                        <Copy muted>
+                          #{d.number}
+                          {overdue ? ' · Due ' + rib.date(d.due_on) : ''}
+                        </Copy>
+                      </View>
+                      <View
+                        style={{
+                          paddingHorizontal: 10,
+                          paddingVertical: 4,
+                          borderRadius: c.buttonRadius,
+                          backgroundColor: overdue ? c.danger + '1f' : c.tile,
+                        }}
+                      >
+                        <Text style={[type.label, type.mono, { fontSize: 12, lineHeight: 16, color: overdue ? c.danger : c.muted }]}>
+                          {overdue ? 'Overdue' : 'Due ' + rib.date(d.due_on)}
+                        </Text>
+                      </View>
+                    </View>
+                  </RefreshRow>
+                </Entrance>
+              );
+            })}
+          </Card>
+        </Entrance>
+      )}
       <Section
         title="Fee schedules"
         revisions={home.fee_schedules}
@@ -97,9 +193,9 @@ export function SchoolHome({ rib, home, timetable, fees }: { rib: Portal; home: 
   const dayLabel = weekday === today ? 'Today' : weekdays[weekday - 1];
   const recorded = new Set(home.attendance?.days.map((day) => day.on_date)).size;
   const colors = {
-    present: c.dark ? '#8fbae5' : '#315a89',
-    late: c.dark ? '#bdd0df' : '#91adc4',
-    absent: c.ink,
+    present: c.dark ? school.tint : school.accent,
+    late: pastels[c.dark ? 'dark' : 'light'].ink[5],
+    absent: c.danger,
     leave: c.muted,
   };
   return (

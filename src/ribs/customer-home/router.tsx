@@ -6,7 +6,9 @@ import { Action, EmptyState, SuccessMoment, VerticalMark, Card, Copy, ListPage, 
 import { BusinessStyle, type, useTheme } from '../../theme';
 import { EntranceGroup, Entrance, TabContent } from '../../motion';
 import { message } from '../../lib/api';
+import type { OrderSummary } from '../../lib/portal';
 import { openWebPage } from '../../lib/web';
+import { showToast } from '../../toast';
 import { tabLabel, type Tab } from '../../verticals';
 import { useAppActive, useStore } from '../core';
 import { CustomerProfileRouter } from '../customer-profile/router';
@@ -57,7 +59,7 @@ export function CustomerHomeRouter({
   const menu = useQuery({
     queryKey: ['portal', profile.person_id, 'menu'],
     queryFn: rib.menu,
-    enabled: active && food && (tab === 'Home' || tab === 'Order'),
+    enabled: active && food && (tab === 'Home' || tab === 'Order' || tab === 'Orders'),
   });
   const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60000));
   useEffect(() => {
@@ -122,6 +124,35 @@ export function CustomerHomeRouter({
     void home.refetch();
   };
   const selectedOutlet = menu.data?.outlets.find((o) => o.outlet_id === outlet) ?? menu.data?.outlets[0];
+  const reorderOrder = (order: OrderSummary) => {
+    if (flow.snapshot().busy) return;
+    const target = (order.outlet ? menu.data?.outlets.find((o) => o.outlet === order.outlet) : undefined) ?? selectedOutlet;
+    if (!target) return;
+    flow.outlet(target.outlet_id);
+    const byId = new Map(target.items.map((item) => [item.id, item]));
+    let skipped = 0;
+    for (const line of order.items) {
+      const item = target.open && line.item_id ? byId.get(line.item_id) : undefined;
+      if (!item?.available) {
+        skipped++;
+        continue;
+      }
+      const valid = new Set(item.groups.flatMap((g) => g.options.map((o) => o.id)));
+      const ids = [...new Set((line.option_ids ?? []).filter((id) => valid.has(id)))];
+      // Options the item now needs but the old order didn't record make the line unorderable, so it's left out.
+      const choices = (g: Item['groups'][number]) => g.options.filter((o) => ids.includes(o.id)).length;
+      if (item.groups.some((g) => (g.required && !choices(g)) || (!g.multiple && choices(g) > 1))) {
+        skipped++;
+        continue;
+      }
+      const lines = flow.snapshot().cart.lines;
+      const existing = lines.some((l) => l.item.id === item.id && l.ids.length === ids.length && l.ids.every((id) => ids.includes(id)));
+      if (!existing && lines.length >= 50) continue;
+      flow.add({ item, ids, qty: line.qty });
+    }
+    select('Order');
+    if (skipped) showToast(skipped === 1 ? "1 item isn't available right now" : `${skipped} items aren't available right now`);
+  };
   const data = home.data;
   const pendingCard = pending && !orders.some((o) => o.number === pending.number) && (
     <Entrance><Card>
@@ -177,6 +208,7 @@ export function CustomerHomeRouter({
         initialOrder={requestedOrder}
         consumeInitialOrder={() => requestOrder(null)}
         orderFood={() => select('Order')}
+        reorder={food ? reorderOrder : undefined}
         tokens={tokens}
         refresh={refresh}
         refreshing={refreshing}
@@ -188,7 +220,7 @@ export function CustomerHomeRouter({
   } else if (tab === 'Fees') {
     body = <FeesRouter rib={rib} home={data} />;
   } else if (tab === 'Timetable') {
-    body = <TimetableRouter home={data} />;
+    body = <TimetableRouter rib={rib} home={data} />;
   } else {
     switch (config.layout) {
       case 'food':

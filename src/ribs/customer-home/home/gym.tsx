@@ -33,7 +33,7 @@ export function GymHome({ rib, home, classes, refresh }: { rib: Portal; home: Ho
         home.dues && { label: 'Dues', value: <CountUp amount={total(home.dues)} format={rib.shortMoney}/>, a11yValue: rib.money(total(home.dues)), detail: <Section title="Outstanding" rows={dueRows(rib,home.dues)} /> },
         visits && { label: 'Last 30 days', value: bounded(visits.length,20), unit: 'visits', detail: visits.map(v => <Copy key={v.id}>{rib.timestamp(v.at)} {v.site}</Copy>) },
       ]} />
-      <CustomerClassesRouter rib={rib} home={home} refresh={refresh} preview />
+      <CustomerClassesRouter rib={rib} home={home} refresh={refresh} preview open={classes} />
       {!!visits?.length && <Entrance><Card><Copy heading>Last two weeks</Copy>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           {Array.from({length: 14}, (_, index) => {

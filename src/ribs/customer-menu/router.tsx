@@ -3,8 +3,8 @@ import { createElement, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '../../text';
 import {
-  Beef, CakeSlice, ChevronRight, Coffee, Cookie, Croissant, CupSoda, Drumstick, Egg, Fish, IceCreamCone, LayoutGrid,
-  Leaf, Pizza, Salad, Sandwich, ReceiptText, ShoppingBag, Soup, Tag, Utensils, Wine, type LucideIcon,
+  Beef, CakeSlice, Check, ChevronRight, Coffee, Cookie, Croissant, CupSoda, Drumstick, Egg, Fish, IceCreamCone, LayoutGrid,
+  Leaf, Pizza, Salad, Sandwich, ReceiptText, ShoppingBag, Soup, Star, Tag, Utensils, Wine, type LucideIcon,
 } from 'lucide-react-native';
 import { AddStepper, Checkbox, EmptyState, Pressable, Action, Card, Chip, Copy, DetailSheet, ListPage, Notice, SearchField } from '../../ui';
 import { inkOn, shadow, type, useTheme } from '../../theme';
@@ -184,6 +184,10 @@ function CartSheet({
   const { cart, busy, error } = useStore(flow);
   const terms = outlet.pages.filter((p) => p.is_terms);
   const subtotal = cart.lines.reduce((s, l) => s + unit(l) * l.qty, 0);
+  const coupon = cart.coupon.trim();
+  const matchedBanner = coupon
+    ? outlet.banners.find((b) => !!b.coupon_code && b.coupon_code.trim().toLowerCase() === coupon.toLowerCase())
+    : undefined;
   const shake = useBump(error, true);
   return (
     <DetailSheet close={close} locked={busy}>
@@ -266,7 +270,16 @@ function CartSheet({
         <Card style={{ gap: 4 }}>
           <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: c.ink, marginBottom: 2 }}>Bill details</Text>
           <BillRow icon={ReceiptText} label="Items total" value={rib.money(subtotal)} />
-          {!!cart.coupon.trim() && <BillRow icon={Tag} label="Coupon" value="Applied when placed" />}
+          {!!coupon && (
+            <View>
+              <BillRow icon={Tag} label="Coupon" value="Applied when placed" />
+              {!!matchedBanner && (
+                <Text style={{ fontSize: 12, lineHeight: 16, color: c.muted, paddingLeft: 24, marginTop: -2 }}>
+                  {matchedBanner.title}
+                </Text>
+              )}
+            </View>
+          )}
           <BillRow strong label="Estimated total" value={rib.money(subtotal)} />
         </Card>
         {!!error && (
@@ -373,6 +386,7 @@ export function CustomerMenuRouter({
   const subtotal = state.cart.lines.reduce((sum, line) => sum + unit(line) * line.qty, 0);
   const c = useTheme();
   const accent = rib.config.accent;
+  const accentInk = c.dark ? rib.config.tint : accent;
   const cartVisibility = useTransition(itemCount > 0 ? 1 : 0);
   const cartScale = useBump(itemCount + '/' + subtotal, true);
   const categories = [...new Set(outlet?.items.map((i) => i.category))];
@@ -407,8 +421,115 @@ export function CustomerMenuRouter({
   return (
     <>
       {outlet && (
-        <View style={{ paddingHorizontal: 12, paddingBottom: 8, borderBottomWidth: 1, borderColor: c.line }}>
-          <SearchField value={query} change={setQuery} label={'Search ' + outlet.outlet} />
+        <View style={{ borderBottomWidth: 1, borderColor: c.line }}>
+          <View style={{ paddingHorizontal: 12, paddingBottom: 8 }}>
+            <SearchField value={query} change={setQuery} label={'Search ' + outlet.outlet} />
+          </View>
+          {!!outlet.banners.length && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              accessibilityLabel="Offers"
+              style={{ flexGrow: 0 }}
+              contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 2, paddingBottom: 10, gap: 8 }}
+            >
+              {outlet.banners.map((b, n) => {
+                const tone = pastels[c.dark ? 'dark' : 'light'];
+                const code = b.coupon_code?.trim() || null;
+                const applied = !!code && state.cart.coupon.trim() === code;
+                const offerLabel = [b.title, b.body, code ? 'Coupon ' + code : null].filter(Boolean).join('. ');
+                return (
+                  <View
+                    key={(code ?? '') + '|' + b.title + '|' + n}
+                    accessible={!code}
+                    accessibilityLabel={!code ? offerLabel : undefined}
+                    style={{
+                      width: 248,
+                      gap: 8,
+                      padding: 10,
+                      borderRadius: 16,
+                      borderWidth: c.dark ? 1 : 0,
+                      borderColor: c.line,
+                      backgroundColor: c.paper,
+                      ...(c.dark ? null : shadow),
+                    }}
+                  >
+                    <View
+                      accessible={!!code}
+                      accessibilityLabel={code ? offerLabel : undefined}
+                      style={[rowStyle, { gap: 10 }]}
+                    >
+                      <View
+                        style={{
+                          width: 34,
+                          height: 34,
+                          borderRadius: 17,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          backgroundColor: tone.fill[n % 6],
+                        }}
+                      >
+                        <Tag size={16} color={tone.ink[n % 6]} strokeWidth={2} />
+                      </View>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink }}>
+                          {b.title}
+                        </Text>
+                        {!!b.body && (
+                          <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>
+                            {b.body}
+                          </Text>
+                        )}
+                      </View>
+                    </View>
+                    {code && (
+                      <View style={[rowStyle, { justifyContent: 'space-between' }]}>
+                        <View
+                          style={{
+                            flexShrink: 1,
+                            paddingHorizontal: 8,
+                            paddingVertical: 3,
+                            borderRadius: 999,
+                            borderWidth: 1,
+                            borderStyle: 'dashed',
+                            borderColor: c.muted + '80',
+                            backgroundColor: c.tile,
+                          }}
+                        >
+                          <Text
+                            numberOfLines={1}
+                            style={[type.mono, { fontSize: 11, lineHeight: 15, fontWeight: '700', letterSpacing: 0.4, color: c.ink }]}
+                          >
+                            {code}
+                          </Text>
+                        </View>
+                        {applied ? (
+                          <View
+                            accessible
+                            accessibilityLabel={'Coupon ' + code + ' applied'}
+                            style={[rowStyle, { gap: 4 }]}
+                          >
+                            <Check size={14} color={c.success} strokeWidth={2.5} />
+                            <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '700', color: c.success }}>Applied</Text>
+                          </View>
+                        ) : (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={'Apply coupon ' + code}
+                            hitSlop={10}
+                            onPress={() => flow.change({ coupon: code })}
+                            style={{ minHeight: 24, justifyContent: 'center', paddingHorizontal: 4 }}
+                          >
+                            <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '700', color: accentInk }}>Apply</Text>
+                          </Pressable>
+                        )}
+                      </View>
+                    )}
+                  </View>
+                );
+              })}
+            </ScrollView>
+          )}
         </View>
       )}
       <View style={{ flex: 1, flexDirection: 'row' }}>
@@ -449,13 +570,20 @@ export function CustomerMenuRouter({
                 const orderable = outlet.open && i.available;
                 const newLine = i.groups.length ? true : plainIndex(i.id) < 0;
                 const canAdd = orderable && (!newLine || state.cart.lines.length < 50);
-                const tag = !orderable ? (outlet.open ? 'SOLD OUT' : 'CLOSED') : buyAgain?.has(i.name) ? 'BUY AGAIN' : null;
+                const tag = !orderable ? (outlet.open ? 'SOLD OUT' : 'CLOSED') : buyAgain?.has(i.name) ? 'BUY AGAIN' : i.popular ? 'BESTSELLER' : null;
                 return (
                   <Entrance key={i.id}><RefreshRow revision={i}><View style={{ width: column }}>
                     {/* A product card like a quick-commerce listing: picture, name, one meta line, then price and ADD. */}
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={i.name + ', ' + rib.money(i.price) + (orderable ? '' : ', unavailable') + (buyAgain?.has(i.name) ? ', ordered before' : '')}
+                      accessibilityLabel={
+                        i.name +
+                        ', ' +
+                        rib.money(i.price) +
+                        (typeof i.rating === 'number' ? ', rated ' + i.rating.toFixed(1) + ' from ' + i.reviews + ' reviews' : '') +
+                        (orderable ? '' : ', unavailable') +
+                        (buyAgain?.has(i.name) ? ', ordered before' : i.popular && orderable ? ', bestseller' : '')
+                      }
                       disabled={!canAdd}
                       accessibilityState={{ disabled: !canAdd }}
                       onPress={() => selectItem(i)}
@@ -471,9 +599,18 @@ export function CustomerMenuRouter({
                         )}
                       </View>
                       <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink, minHeight: 34, marginTop: 2 }}>{i.name}</Text>
-                      <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>
-                        {i.groups.length ? 'Customisable' : i.tags.join(' · ') || i.category}
-                      </Text>
+                      {typeof i.rating === 'number' ? (
+                        <View style={[rowStyle, { gap: 3, height: 16 }]}>
+                          <Star size={12} color={accentInk} fill={accentInk} strokeWidth={1.75} />
+                          <Text numberOfLines={1} style={[type.mono, { fontSize: 12, lineHeight: 16, color: c.muted }]}>
+                            {i.rating.toFixed(1) + ' (' + i.reviews + ')'}
+                          </Text>
+                        </View>
+                      ) : (
+                        <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>
+                          {i.groups.length ? 'Customisable' : i.tags.join(' · ') || i.category}
+                        </Text>
+                      )}
                       <View style={[rowStyle, { gap: 4, justifyContent: 'space-between', marginTop: 4 }]}>
                         <Text style={[type.mono, { fontSize: 13, lineHeight: 17, fontWeight: '700', color: c.ink }]}>{rib.money(i.price)}</Text>
                         <AddStepper small qty={qty} label={i.name} accent={accent} disabled={!canAdd}
