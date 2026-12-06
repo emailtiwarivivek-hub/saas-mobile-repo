@@ -1,6 +1,7 @@
+import { resolveOrigin } from './origin';
 import type { SessionStore } from './session';
 
-const origin = (process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000').replace(/\/+$/, '');
+const origin = resolveOrigin(process.env.EXPO_PUBLIC_API_URL);
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }

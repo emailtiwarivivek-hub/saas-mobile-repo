@@ -1,5 +1,6 @@
 import { Linking } from 'react-native';
+import { resolveOrigin } from './origin';
 
-const origin = (process.env.EXPO_PUBLIC_WEB_URL ?? process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+const origin = resolveOrigin(process.env.EXPO_PUBLIC_WEB_URL, process.env.EXPO_PUBLIC_API_URL);
 export const webPageUrl = (route: string) => origin + '/' + route;
 export const openWebPage = (route: string) => Linking.openURL(webPageUrl(route));
