@@ -4,14 +4,191 @@ import { message, type ApiClient } from '../../lib/api';
 
 export type Outlet = Menu['outlets'][number];
 export type Item = Outlet['items'][number];
+export type Period = Outlet['periods'][number];
+export type Line = { item: Item; ids: string[]; qty: number };
+export type Favourite = { outlet_id: string; item_id: string; option_ids: string[] };
 export const quantityLimitError = 'You can have at most 100 of this item';
-type Line = { item: Item; ids: string[]; qty: number };
 export const unit = (line: Line) =>
   line.item.price +
   line.item.groups
     .flatMap((g) => g.options)
     .filter((o) => line.ids.includes(o.id))
     .reduce((s, o) => s + o.price_delta, 0);
+
+const roundMoney = (amount: number) => Math.round(amount * 100) / 100;
+
+/** Cart tax from each line's tax_pct, rounded per line like the server (prices are tax-exclusive). */
+export const cartTax = (lines: readonly Line[]) =>
+  roundMoney(
+    lines.reduce((sum, line) => {
+      const pct = Number.isFinite(line.item.tax_pct) && line.item.tax_pct > 0 ? line.item.tax_pct : 0;
+      return sum + roundMoney(unit(line) * line.qty * (pct / 100));
+    }, 0),
+  );
+
+const weekdayAbbr = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
+
+const toMinutes = (hhmm: string) => {
+  const match = /^(\d{1,2}):(\d{2})/.exec(hhmm.trim());
+  if (!match) return Number.NaN;
+  const h = Number(match[1]);
+  const m = Number(match[2]);
+  return h >= 0 && h <= 23 && m >= 0 && m <= 59 ? h * 60 + m : Number.NaN;
+};
+
+export const formatPeriodTime = (hhmm: string) => {
+  const mins = toMinutes(hhmm);
+  if (!Number.isFinite(mins)) return hhmm;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 || 12;
+  return m ? `${h12}:${String(m).padStart(2, '0')} ${suffix}` : `${h12} ${suffix}`;
+};
+
+const weekdayOf = (day: string) => new Date(day + 'T00:00:00Z').getUTCDay();
+
+const runsOnDay = (period: Period, utcDay: number) => {
+  if (!period.days.length) return true;
+  const abbr = weekdayAbbr[utcDay];
+  const iso = String(utcDay === 0 ? 7 : utcDay);
+  return period.days.some((d) => {
+    const s = d.trim().toLowerCase();
+    return s === 'all' || s === 'daily' || s.slice(0, 3) === abbr || s === iso || s === String(utcDay);
+  });
+};
+
+const isPeriodOn = (period: Period, utcDay: number, nowMins: number) => {
+  const start = toMinutes(period.starts_at);
+  const end = toMinutes(period.ends_at);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return false;
+  if (start < end) return runsOnDay(period, utcDay) && nowMins >= start && nowMins < end;
+  if (start > end) {
+    return (
+      (runsOnDay(period, utcDay) && nowMins >= start) ||
+      (runsOnDay(period, (utcDay + 6) % 7) && nowMins < end)
+    );
+  }
+  return runsOnDay(period, utcDay);
+};
+
+const findNextPeriod = (periods: readonly Period[], utcDay: number, nowMins: number): Period | null => {
+  for (let offset = 0; offset < 7; offset++) {
+    const day = (utcDay + offset) % 7;
+    const upcoming = periods
+      .filter((p) => {
+        const start = toMinutes(p.starts_at);
+        return Number.isFinite(start) && runsOnDay(p, day) && (offset > 0 || start > nowMins);
+      })
+      .sort((a, b) => toMinutes(a.starts_at) - toMinutes(b.starts_at));
+    if (upcoming.length) return upcoming[0];
+  }
+  return null;
+};
+
+export type MealPeriodStatus =
+  | { active: true; period: Period; label: string }
+  | { active: false; period: Period; label: string }
+  | null;
+
+export function resolveMealPeriod(
+  periods: readonly Period[],
+  clock: { day: string; time: string },
+): MealPeriodStatus {
+  const activePeriods = periods.filter((p) => p.is_active);
+  if (!activePeriods.length) return null;
+  const utcDay = weekdayOf(clock.day);
+  const nowMins = toMinutes(clock.time);
+  if (!Number.isFinite(utcDay) || !Number.isFinite(nowMins)) return null;
+  const current = activePeriods.find((p) => isPeriodOn(p, utcDay, nowMins));
+  if (current) {
+    return { active: true, period: current, label: `${current.name} · till ${formatPeriodTime(current.ends_at)}` };
+  }
+  const next = findNextPeriod(activePeriods, utcDay, nowMins);
+  if (next) {
+    return { active: false, period: next, label: `Next: ${next.name} at ${formatPeriodTime(next.starts_at)}` };
+  }
+  return null;
+}
+
+export function itemMealPeriodName(
+  item: Item,
+  periods: readonly Period[],
+  clock: { day: string; time: string },
+): string | null {
+  if (!item.meal_period_ids.length) return null;
+  const activePool = periods.filter((p) => p.is_active && item.meal_period_ids.includes(p.id));
+  const pool = activePool.length ? activePool : periods.filter((p) => item.meal_period_ids.includes(p.id));
+  if (!pool.length) return null;
+  const utcDay = weekdayOf(clock.day);
+  const nowMins = toMinutes(clock.time);
+  const next = Number.isFinite(utcDay) && Number.isFinite(nowMins) ? findNextPeriod(pool, utcDay, nowMins) : null;
+  return (next ?? pool[0]).name;
+}
+
+export function outletTags(items: readonly Item[], max = 8): string[] {
+  const set = new Set<string>();
+  for (const item of items) {
+    for (const raw of item.tags) {
+      const tag = raw.trim();
+      if (tag) set.add(tag);
+    }
+  }
+  return [...set].sort((a, b) => a.localeCompare(b)).slice(0, max);
+}
+
+const MAX_FAVOURITES = 25;
+const MAX_FAVOURITES_BYTES = 2000;
+
+export const favouritesKey = (personId: string) => 'blade.favs.' + personId;
+
+export function parseFavourites(raw: string | null): Favourite[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const valid: Favourite[] = [];
+    for (const entry of parsed) {
+      if (
+        entry &&
+        typeof entry === 'object' &&
+        typeof (entry as Favourite).outlet_id === 'string' &&
+        typeof (entry as Favourite).item_id === 'string' &&
+        Array.isArray((entry as Favourite).option_ids) &&
+        (entry as Favourite).option_ids.every((id) => typeof id === 'string')
+      ) {
+        valid.push({
+          outlet_id: (entry as Favourite).outlet_id,
+          item_id: (entry as Favourite).item_id,
+          option_ids: [...(entry as Favourite).option_ids],
+        });
+      }
+    }
+    return valid.slice(-MAX_FAVOURITES);
+  } catch {
+    return [];
+  }
+}
+
+export function trimFavourites(favs: readonly Favourite[]): Favourite[] {
+  const next = favs.slice(-MAX_FAVOURITES);
+  while (next.length > 1 && JSON.stringify(next).length > MAX_FAVOURITES_BYTES) {
+    next.shift();
+  }
+  return next;
+}
+
+/** Returns validated option_ids if all saved options still exist and satisfy item groups, else null. */
+export function validOptionIds(item: Item, optionIds: readonly string[]): string[] | null {
+  const unique = [...new Set(optionIds)];
+  const known = new Set(item.groups.flatMap((g) => g.options.map((o) => o.id)));
+  if (unique.some((id) => !known.has(id))) return null;
+  const ok = item.groups.every((g) => {
+    const count = g.options.filter((o) => unique.includes(o.id)).length;
+    return (!g.required || count > 0) && (g.multiple || count <= 1);
+  });
+  return ok ? unique : null;
+}
 type Cart = { lines: Line[]; note: string; coupon: string; fields: Record<string, string>; agree: boolean };
 const empty = (): Cart => ({ lines: [], note: '', coupon: '', fields: {}, agree: false });
 export class MenuInteractor extends Store<{
