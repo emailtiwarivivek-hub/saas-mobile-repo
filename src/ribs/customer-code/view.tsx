@@ -28,15 +28,18 @@ export function CustomerCodeView({ email, code, error, pending, resendAt, enter,
     }, 500);
     return () => clearInterval(timer);
   }, [resendAt]);
-  return <AuthLayout back={back}><Text accessibilityRole="header" style={[type.heading, { color: c.ink }]}>Enter your code</Text>
+  return <AuthLayout plain back={back}><Text accessibilityRole="header" style={[type.heading, { color: c.ink }]}>Enter your code</Text>
     <Animated.View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, transform: [{ scale: resent }] }}>
       {resendAt !== firstSend && <Check size={16} color={c.success} strokeWidth={3} />}
       <Text accessibilityLiveRegion="polite" style={[type.text, { color: c.muted, flexShrink: 1 }]}>{resendAt !== firstSend ? 'New code sent to ' : 'Sent to '}{email}</Text>
     </Animated.View>
     <Animated.View style={{ flexDirection: 'row', gap: 8, marginVertical: 16, transform: [{ translateX: shake }] }}>
-      {Array.from({ length: 6 }, (_, i) => <View key={i} accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
-        style={{ flex: 1, height: 56, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, borderWidth: error ? 1.5 : 1, borderColor: error ? '#d93025' : focused && i === code.length ? c.focus : code[i] ? c.ink : c.line }}>
-        <Text style={[type.heading, { color: c.ink }]}>{code[i]}</Text></View>)}
+      {Array.from({ length: 6 }, (_, i) => {
+        const active = focused && i === code.length;
+        return <View key={i} accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
+          style={{ flex: 1, height: 56, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, borderWidth: active ? 2 : 1.5, borderColor: error ? c.danger : active || code[i] ? c.ink : c.line }}>
+          <Text style={[type.heading, { color: c.ink }]}>{code[i]}</Text></View>;
+      })}
       <TextInput accessibilityLabel="Six-digit verification code" autoFocus autoComplete="one-time-code" textContentType="oneTimeCode" keyboardType="number-pad" value={code} onChangeText={enter}
         editable={!busy} selectTextOnFocus caretHidden onFocus={() => focus(true)} onBlur={() => focus(false)} style={[StyleSheet.absoluteFill, { opacity: 0.02, color: 'transparent' }]}/>
     </Animated.View><Notice text={error}/>{busy && <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><ActivityIndicator size="small" color={c.muted} /><Text style={{ color: c.muted }}>{pending === 'resend' ? 'Sending a new code' : 'Checking code'}</Text></View>}

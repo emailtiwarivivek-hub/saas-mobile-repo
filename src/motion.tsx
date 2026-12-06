@@ -169,20 +169,24 @@ export function useCloseSheet(fallback?: () => void) {
   return () => (ref?.current ?? fallback)?.();
 }
 
-export function Sheet({ children, dismiss }: { children: ReactNode; dismiss?: () => void }) {
+export function useSheetClose(close?: () => void) {
+  const handler = useContext(SheetClose);
+  useLayoutEffect(() => {
+    if (!handler) return;
+    handler.current = close ?? null;
+    return () => { handler.current = null; };
+  });
+}
+
+export function Sheet({ children, dismiss, fit = false }: { children: ReactNode; dismiss?: () => void; fit?: boolean }) {
   const c = useTheme();
   const { height } = useWindowDimensions();
   const reduced = useReducedMotion();
   const handle = usePressScale();
   const openingHeight = useRef(height).current;
   const y = useRef(new Animated.Value(reduced === false ? openingHeight : 0)).current;
-  const handler = useContext(SheetClose);
   const close = () => { if (!dismiss) return; if (reduced !== false) dismiss(); else animate(y, height, 160, dismiss); };
-  useLayoutEffect(() => {
-    if (!handler) return;
-    handler.current = dismiss ? close : null;
-    return () => { handler.current = null; };
-  });
+  useSheetClose(dismiss ? close : undefined);
   useEffect(() => {
     if (reduced === false) { y.setValue(openingHeight); animate(y, 0, 220); }
     else y.setValue(0);
@@ -194,7 +198,7 @@ export function Sheet({ children, dismiss }: { children: ReactNode; dismiss?: ()
     onPanResponderRelease: (_, g) => { if (g.dy > 64 || g.vy > 0.8) close(); else if (reduced) y.setValue(0); else animate(y, 0, 160); },
     onPanResponderTerminate: () => animate(y, 0, reduced ? 0 : 160),
   });
-  return <Animated.View style={{ flex: 1, backgroundColor: c.paper, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden', transform: [{ translateY: y }] }}>
+  return <Animated.View style={{ flex: fit ? undefined : 1, backgroundColor: c.paper, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden', transform: [{ translateY: y }] }}>
     <View {...pan.panHandlers} style={{ alignItems: 'center' }}>
       {dismiss ? <Animated.View style={{ width: '100%', transform: [{ scale: handle.scale }] }}><Pressable onPressIn={() => handle.press(true)} onPressOut={() => handle.press(false)} accessibilityRole="button" accessibilityLabel="Dismiss sheet" onPress={close}
         style={{ height: 44, width: '100%', alignItems: 'center', justifyContent: 'center' }}>

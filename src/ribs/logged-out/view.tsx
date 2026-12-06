@@ -1,23 +1,61 @@
 import { type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft } from 'lucide-react-native';
 import { IconButton } from '../../ui';
 import { size, useTheme } from '../../theme';
-import { Sheet, useCloseSheet } from '../../motion';
+import { Sheet, useCloseSheet, useSheetClose } from '../../motion';
 import { Illustration } from './illustration';
 
-export function AuthLayout({ children, back }: { children: ReactNode; back?: () => void }) {
-  const { height } = useWindowDimensions();
+export function AuthLayout({ children, back, plain = false }: { children: ReactNode; back?: () => void; plain?: boolean }) {
+  if (plain) return <PlainAuthLayout back={back}>{children}</PlainAuthLayout>;
+  return <SheetAuthLayout back={back}>{children}</SheetAuthLayout>;
+}
+
+function SheetAuthLayout({ children, back }: { children: ReactNode; back?: () => void }) {
   const c = useTheme();
+  const insets = useSafeAreaInsets();
   const close = useCloseSheet(back);
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: '#0b0b0c' }}>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>
-      {/* The illustration takes whatever height is left, so the sheet (and its button or code boxes) always fits above the fold and the keyboard. */}
-      <View style={{ alignSelf: 'center', width: '100%', maxWidth: 680, flex: 1, minHeight: back ? 120 : 180, maxHeight: height * (back ? .34 : .5), padding: back ? 16 : 24, justifyContent: 'center' }}>
+    <StatusBar style="light" />
+    <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="never" alwaysBounceVertical={false} contentContainerStyle={{ flexGrow: 1 }}>
+      {/* The illustration fills the space above the sheet so the sheet sits flush at the bottom with no empty gap. */}
+      <View style={{ alignSelf: 'center', width: '100%', maxWidth: 680, flex: 1, minHeight: insets.top + (back ? 120 : 156), paddingTop: insets.top + (back ? 12 : 16), paddingBottom: back ? 12 : 16, paddingLeft: insets.left + (back ? 16 : 24), paddingRight: insets.right + (back ? 16 : 24) }}>
         {back && <View style={{ alignSelf: 'flex-start' }}><IconButton dark label="Go back" onPress={close}><ArrowLeft color="#fff" size={20}/></IconButton></View>}
-        <View style={{ flex: 1 }}><Illustration compact={!!back}/></View>
+        <View style={{ flex: 1, justifyContent: 'center' }}>
+          <View style={{ width: '100%', flex: 1, maxHeight: back ? 200 : 280 }}><Illustration compact={!!back}/></View>
+        </View>
       </View>
-      <Sheet dismiss={back}><View style={{ width: '100%', maxWidth: size.form, alignSelf: 'center', paddingHorizontal: 24, paddingBottom: 32, gap: 8, backgroundColor: c.paper }}>{children}</View></Sheet>
+      <Sheet dismiss={back} fit>
+        <View style={{ width: '100%', maxWidth: size.form, alignSelf: 'center', paddingHorizontal: 24, paddingBottom: Math.max(24, insets.bottom + 12), gap: 8, backgroundColor: c.paper }}>{children}</View>
+      </Sheet>
+    </ScrollView>
+  </KeyboardAvoidingView>;
+}
+
+function PlainAuthLayout({ children, back }: { children: ReactNode; back?: () => void }) {
+  const c = useTheme();
+  const insets = useSafeAreaInsets();
+  useSheetClose(back);
+  const close = useCloseSheet(back);
+  const ios = Platform.OS === 'ios';
+  return <KeyboardAvoidingView behavior={ios ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.paper }}>
+    <StatusBar style={c.dark ? 'light' : 'dark'} />
+    <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" style={{ flex: 1, backgroundColor: c.paper }}
+      contentContainerStyle={{
+        flexGrow: 1,
+        paddingTop: ios ? 16 : insets.top + 16,
+        paddingBottom: ios ? 24 : insets.bottom + 24,
+        paddingLeft: ios ? 24 : insets.left + 24,
+        paddingRight: ios ? 24 : insets.right + 24,
+      }}>
+      <View style={{ width: '100%', maxWidth: size.form, alignSelf: 'center', gap: 8 }}>
+        {back && <View style={{ alignSelf: 'flex-start', marginBottom: 16 }}>
+          <IconButton label="Go back" onPress={close}><ArrowLeft color={c.ink} size={20}/></IconButton>
+        </View>}
+        {children}
+      </View>
     </ScrollView>
   </KeyboardAvoidingView>;
 }
