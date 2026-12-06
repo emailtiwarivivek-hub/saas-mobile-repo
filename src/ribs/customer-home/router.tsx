@@ -245,6 +245,7 @@ export function CustomerHomeRouter({
         body = (
           <FoodHome
             rib={rib}
+            home={data}
             orders={orders}
             outlet={selectedOutlet}
             orderFood={() => select('Order')}
