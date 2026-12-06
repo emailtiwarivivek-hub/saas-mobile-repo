@@ -1,7 +1,7 @@
-import { useContext, useId, useLayoutEffect, useState, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { createElement, isValidElement, useContext, useId, useLayoutEffect, useState, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Platform, ScrollView, RefreshControl, useWindowDimensions, Image, Pressable as NativePressable, type PressableProps, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, TextInput, AnimatedText } from './text';
-import { CalendarDays, Check, Minus, Plus, Utensils, Wallet, House, ReceiptText, Search, Trash2, UserRound, X } from 'lucide-react-native';
+import { CalendarDays, Check, Minus, Plus, Utensils, Wallet, House, ReceiptText, Search, Trash2, UserRound, X, type LucideIcon } from 'lucide-react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { BusinessStyle, OnBand, inkOn, shadow, size, space, type, useTheme } from './theme';
 import { Entrance, Refreshing, useBump, useTransition, usePressScale, useShimmer, Sheet, SheetNavigation, animate, useReducedMotion, useCloseSheet } from './motion';
@@ -115,6 +115,38 @@ export function IconButton({ label, children, onPress, dark, disabled }:  { labe
   return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} accessibilityState={{ disabled }} onPress={onPress}
     style={[circle, { borderWidth: 1, borderColor: dark ? '#444' : c.line, backgroundColor: dark ? '#262626' : c.paper }]}>
     {children}</Pressable>;
+}
+
+function isLucideIcon(icon: LucideIcon | ReactNode): icon is LucideIcon {
+  return typeof icon === 'function' || (typeof icon === 'object' && icon !== null && !isValidElement(icon) && 'render' in icon);
+}
+
+export function HeaderPill({ label, icon, onPress, accessibilityLabel }: {
+  label: string; icon?: LucideIcon | ReactNode; onPress: () => void; accessibilityLabel?: string;
+}) {
+  const c = useTheme();
+  const config = useContext(BusinessStyle);
+  const accent = config ? (c.dark ? config.tint : config.accent) : c.primary;
+  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} hitSlop={4} onPress={onPress}
+    style={[row, { justifyContent: 'center', height: 36, minWidth: 36, paddingHorizontal: space.md, gap: 6, borderRadius: 999,
+      backgroundColor: c.paper, borderWidth: 1, borderColor: c.line }]}>
+    {icon ? (isLucideIcon(icon) ? createElement(icon, { size: 15, color: accent, strokeWidth: 2 }) : icon) : null}
+    <Text numberOfLines={1} style={[type.label, type.mono, { fontWeight: '600', color: c.ink }]}>{label}</Text>
+  </Pressable>;
+}
+
+export function BadgeIconButton({ icon: Icon, badge = false, onPress, accessibilityLabel }: {
+  icon: LucideIcon; badge?: boolean; onPress: () => void; accessibilityLabel: string;
+}) {
+  const c = useTheme();
+  const config = useContext(BusinessStyle);
+  const accent = config ? (c.dark ? config.tint : config.accent) : c.primary;
+  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} hitSlop={4} onPress={onPress}
+    style={[center, { width: 38, height: 38, borderRadius: 19, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line }]}>
+    <Icon size={18} color={c.ink} strokeWidth={2} />
+    {badge ? <View pointerEvents="none" accessible={false}
+      style={{ position: 'absolute', top: 7, right: 5, width: 8, height: 8, borderRadius: 4, backgroundColor: accent }} /> : null}
+  </Pressable>;
 }
 
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress?: () => void }) {
@@ -241,6 +273,9 @@ export function SearchField({ value, change, label }: { value: string; change: (
 const icons = { Home: House, Order: Utensils, Orders: ReceiptText, Classes: CalendarDays, Timetable: CalendarDays, Fees: Wallet, Profile: UserRound };
 export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab; select: (tab: Tab) => void }) {
   const c = useTheme();
+  const config = useContext(BusinessStyle);
+  const accent = config ? (c.dark ? config.tint : config.accent) : c.primary;
+  const pill = config ? (c.dark ? config.tint + '33' : config.accent + '1a') : c.tile;
   const width = Math.min(86, (useWindowDimensions().width - 24) / tabs.length);
   const reduced = useReducedMotion();
   const index = tabs.indexOf(active);
@@ -250,16 +285,16 @@ export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab;
     return () => position.stopAnimation();
   }, [index, position, reduced]);
   return <View accessibilityRole="tablist" style={[row, shadow, { alignSelf: 'center', backgroundColor: c.paper, gap: 0, padding: 4, borderRadius: 32, marginVertical: 8, borderWidth: c.dark ? 1 : 0, borderColor: c.line }]}>
-    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 4, top: 4, bottom: 4, width, borderRadius: 24, backgroundColor: c.tile, transform: [{ translateX: Animated.multiply(position, width) }] }}/>
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 4, top: 4, bottom: 4, width, borderRadius: 24, backgroundColor: pill, transform: [{ translateX: Animated.multiply(position, width) }] }}/>
     {tabs.map((tab, i) => {
       const Icon = icons[tab];
       const selected = tab === active;
-      const color = selected ? c.ink : c.muted;
+      const color = selected ? accent : c.muted;
       const emphasis = position.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [0, 1, 0], extrapolate: 'clamp' });
       return <Pressable key={tab} accessibilityRole="tab" aria-selected={selected} accessibilityState={{ selected }} accessibilityLabel={tabLabel(tab)} onPress={() => select(tab)}
         style={[center, { minHeight: 48, width }]}>
         <Animated.View style={{ transform: [{ translateY: Animated.multiply(emphasis, -2) }] }}><Icon size={20} color={color}/></Animated.View>
-        <AnimatedText style={{ fontSize: 12, color, fontWeight: '500', opacity: emphasis.interpolate({ inputRange: [0,1], outputRange: [0.72,1] }) }}>{tabLabel(tab)}</AnimatedText>
+        <AnimatedText style={{ fontSize: 12, color, fontWeight: selected ? '600' : '500', opacity: emphasis.interpolate({ inputRange: [0,1], outputRange: [0.72,1] }) }}>{tabLabel(tab)}</AnimatedText>
       </Pressable>;
     })}
   </View>;
@@ -271,7 +306,7 @@ export function Copy({children,muted=false,heading=false}:{children:ReactNode;mu
 }
 export function ListPage({children,refresh,refreshing=false}:{children:ReactNode;refresh?:()=>void;refreshing?:boolean}) {
   const c=useTheme();
-  return <Refreshing.Provider value={refreshing}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:12,gap:10,paddingBottom:20}}
+  return <Refreshing.Provider value={refreshing}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:space.lg,paddingTop:space.md,paddingBottom:20,gap:10}}
     refreshControl={refresh?<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.ink}/>:undefined}>{children}</ScrollView></Refreshing.Provider>;
 }
 export function Skeleton() {
