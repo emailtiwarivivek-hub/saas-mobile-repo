@@ -19,12 +19,12 @@ export function WelcomeView({ start }: { start: () => void }) {
   return <AuthLayout><Brand onPaper/>
     <Text accessibilityRole="header" style={[type.title, { color: c.ink, marginTop: 4 }]}>Your orders, classes and bills in one place</Text>
     <Text style={[type.text, { color: c.muted }]}>Follow your order, see your timetable, check what&apos;s due</Text>
-    <View style={{ marginTop: 8, gap: 10 }}>
+    <View style={{ marginTop: 8, gap: 8 }}>
       {highlights.map(({ icon, tone, label }) => <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.fill[tone] }}>
           {createElement(icon, { size: 18, color: palette.ink[tone], strokeWidth: 2 })}
         </View>
-        <Text style={[type.text, { color: c.ink, fontSize: 15, lineHeight: 20, fontWeight: '500', flex: 1 }]}>{label}</Text>
+        <Text style={[type.text, { color: c.ink, fontWeight: '500', flex: 1 }]}>{label}</Text>
       </View>)}
     </View>
     <View style={{ marginTop: 8 }}><Action primary label="Get started" onPress={start}/></View>

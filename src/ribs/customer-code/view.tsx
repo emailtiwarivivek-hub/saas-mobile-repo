@@ -37,7 +37,7 @@ export function CustomerCodeView({ email, code, error, pending, resendAt, enter,
       {Array.from({ length: 6 }, (_, i) => {
         const active = focused && i === code.length;
         return <View key={i} accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
-          style={{ flex: 1, height: 56, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, borderWidth: active ? 2 : 1.5, borderColor: error ? c.danger : active || code[i] ? c.ink : c.line }}>
+          style={{ flex: 1, height: 56, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, borderWidth: active ? 2 : 1.5, borderColor: error ? c.danger : active ? c.focus : code[i] ? c.ink : c.line }}>
           <Text style={[type.heading, { color: c.ink }]}>{code[i]}</Text></View>;
       })}
       <TextInput accessibilityLabel="Six-digit verification code" autoFocus autoComplete="one-time-code" textContentType="oneTimeCode" keyboardType="number-pad" value={code} onChangeText={enter}
