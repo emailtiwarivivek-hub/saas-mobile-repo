@@ -31,8 +31,8 @@ export function setThemeMode(next: ThemeMode) {
 }
 
 // A soft cool-grey page so white cards with a soft shadow read as tiles.
-const light = { dark: false, page: '#f3f4f8', paper: '#ffffff', tile: '#eef0f5', ink: '#16181d', muted: '#6b7280', line: '#eceef3', focus: '#111214', success: '#1a7f45' };
-const dark = { dark: true, page: '#0e0f11', paper: '#1a1b1e', tile: '#25272b', ink: '#f5f6f7', muted: '#a8adb6', line: '#ffffff1f', focus: '#ffffff', success: '#4cc27f' };
+const light = { dark: false, page: '#f3f4f8', paper: '#ffffff', tile: '#eef0f5', ink: '#16181d', muted: '#6b7280', line: '#eceef3', focus: '#111214', success: '#1a7f45', danger: '#d6336c' };
+const dark = { dark: true, page: '#0e0f11', paper: '#1a1b1e', tile: '#25272b', ink: '#f5f6f7', muted: '#a8adb6', line: '#ffffff1f', focus: '#ffffff', success: '#4cc27f', danger: '#ff6b9a' };
 export const BusinessStyle = createContext<VerticalConfig | null>(null);
 /** True inside a business's dark focal band: text and lines switch to the band's ink. */
 export const OnBand = createContext(false);

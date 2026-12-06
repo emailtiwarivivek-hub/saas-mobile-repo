@@ -21,6 +21,8 @@ export type OrderSummary = {
   note?: string | null;
   outlet?: string | null;
   cancel_reason?: string | null;
+  rating?: number | null; // 1-5 once rated
+  track_token?: string; // The order's tracking and feedback link token
   number: number;
   status: 'placed' | 'preparing' | 'ready' | 'delivered' | 'cancelled';
   total: number;
@@ -31,6 +33,8 @@ export type OrderSummary = {
     line_total: number;
     free_qty: number;
     options: string | null; // Selected option names, comma-separated
+    item_id?: ID;
+    option_ids?: ID[];
   }[];
 };
 
@@ -46,6 +50,7 @@ export type GymClass = {
   capacity: number;
   trainer: string | null;
   site: string | null;
+  booked?: number; // Bookings so far, including the customer's own
 };
 
 export type Lesson = {
