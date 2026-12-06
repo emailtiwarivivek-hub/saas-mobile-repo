@@ -21,7 +21,7 @@ function spotsOf(item: GymClass, bookedByMe: boolean) {
   return {
     full,
     low: left > 0 && left <= 3,
-    text: full ? 'Full' : left === 1 ? '1 spot left' : left + ' spots left',
+    text: left === 0 ? 'Full' : left === 1 ? '1 spot left' : left + ' spots left',
   };
 }
 
@@ -195,13 +195,14 @@ export function CustomerClassesRouter({
       </>
     );
   }
-  const days = Array.from({ length: 7 }, (_, i) =>
+  const days = Array.from({ length: 8 }, (_, i) =>
     new Date(Date.parse(clock.day) + i * 86400000).toISOString().slice(0, 10),
   );
   const bookedDays = new Set(bookings.map((b) => b.on_date));
-  const defaultDay = sorted.some((x) => x.on_date === clock.day)
-    ? clock.day
-    : (days.find((d) => sorted.some((x) => x.on_date === d)) ?? clock.day);
+  const defaultDay =
+    days.find((d) => sorted.some((x) => x.on_date === d && (x.on_date > clock.day || (x.on_date === clock.day && x.starts_at.slice(0, 5) > clock.time)))) ??
+    days.find((d) => sorted.some((x) => x.on_date === d)) ??
+    clock.day;
   const selectedDay = picked && days.includes(picked) ? picked : defaultDay;
   const dayClasses = sorted.filter((x) => x.on_date === selectedDay);
   return (

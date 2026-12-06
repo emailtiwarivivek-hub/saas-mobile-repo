@@ -111,7 +111,7 @@ export function CustomerHomeRouter({
     try {
       await Promise.all([
         tab !== 'Order' && home.refetch(),
-        food && (tab === 'Order' || tab === 'Home') && menu.refetch(),
+        food && (tab === 'Order' || tab === 'Home' || tab === 'Orders') && menu.refetch(),
       ]);
     } finally {
       setRefreshing(false);
@@ -126,8 +126,17 @@ export function CustomerHomeRouter({
   const selectedOutlet = menu.data?.outlets.find((o) => o.outlet_id === outlet) ?? menu.data?.outlets[0];
   const reorderOrder = (order: OrderSummary) => {
     if (flow.snapshot().busy) return;
-    const target = (order.outlet ? menu.data?.outlets.find((o) => o.outlet === order.outlet) : undefined) ?? selectedOutlet;
-    if (!target) return;
+    if (!menu.data) {
+      showToast('Menu is still loading, try again in a moment');
+      return;
+    }
+    const target = order.outlet
+      ? menu.data.outlets.find((o) => o.outlet === order.outlet)
+      : selectedOutlet;
+    if (!target) {
+      if (order.outlet) showToast('That outlet is no longer taking orders');
+      return;
+    }
     flow.outlet(target.outlet_id);
     const byId = new Map(target.items.map((item) => [item.id, item]));
     let skipped = 0;
@@ -137,18 +146,26 @@ export function CustomerHomeRouter({
         skipped++;
         continue;
       }
+      const requested = [...new Set(line.option_ids ?? [])];
       const valid = new Set(item.groups.flatMap((g) => g.options.map((o) => o.id)));
-      const ids = [...new Set((line.option_ids ?? []).filter((id) => valid.has(id)))];
-      // Options the item now needs but the old order didn't record make the line unorderable, so it's left out.
+      const ids = requested.filter((id) => valid.has(id));
+      // Options the item now needs, or old options that can't all be mapped, make the line unorderable, so it's left out.
       const choices = (g: Item['groups'][number]) => g.options.filter((o) => ids.includes(o.id)).length;
-      if (item.groups.some((g) => (g.required && !choices(g)) || (!g.multiple && choices(g) > 1))) {
+      if (
+        (!!line.options?.trim() && !requested.length) ||
+        ids.length < requested.length ||
+        item.groups.some((g) => (g.required && !choices(g)) || (!g.multiple && choices(g) > 1))
+      ) {
         skipped++;
         continue;
       }
       const lines = flow.snapshot().cart.lines;
       const existing = lines.some((l) => l.item.id === item.id && l.ids.length === ids.length && l.ids.every((id) => ids.includes(id)));
-      if (!existing && lines.length >= 50) continue;
-      flow.add({ item, ids, qty: line.qty });
+      if (!existing && lines.length >= 50) {
+        skipped++;
+        continue;
+      }
+      if (!flow.add({ item, ids, qty: line.qty })) skipped++;
     }
     select('Order');
     if (skipped) showToast(skipped === 1 ? "1 item isn't available right now" : `${skipped} items aren't available right now`);

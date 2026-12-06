@@ -301,7 +301,7 @@ function RateSheet({ rib, order, refresh, close }: { rib: Portal; order: OrderSu
   const [error, setError] = useState('');
 
   async function submit() {
-    if (sending.current || !rating || !order.track_token) return;
+    if (sending.current || !rating || !order.track_token || order.rating != null) return;
     sending.current = true;
     setLoading(true);
     setError('');
@@ -314,6 +314,7 @@ function RateSheet({ rib, order, refresh, close }: { rib: Portal; order: OrderSu
       refresh();
     } catch (e) {
       setError(message(e));
+      if (e instanceof ApiError && e.status === 409) refresh();
     } finally {
       sending.current = false;
       setLoading(false);
@@ -374,7 +375,7 @@ function RateSheet({ rib, order, refresh, close }: { rib: Portal; order: OrderSu
               ]}
             />
             <Notice text={error} />
-            <Action primary label="Send rating" loading={loading} disabled={!rating} onPress={() => void submit()} />
+            <Action primary label="Send rating" loading={loading} disabled={!rating || order.rating != null} onPress={() => void submit()} />
           </View>
         )}
       </ListPage>
@@ -444,11 +445,12 @@ export function CustomerOrdersRouter({
   consumeInitialOrder: () => void;
 }) {
   const [selected, select] = useState(initialOrder);
-  const [ratingTarget, setRatingTarget] = useState<OrderSummary | null>(null);
+  const [ratingTarget, setRatingTarget] = useState<number | null>(null);
   useEffect(() => {
     if (initialOrder !== null) consumeInitialOrder();
   }, [initialOrder, consumeInitialOrder]);
   const order = orders.find((o) => o.number === selected);
+  const ratingOrder = orders.find((o) => o.number === ratingTarget);
   return (
     <>
       {orders.length ? (
@@ -460,7 +462,7 @@ export function CustomerOrdersRouter({
             order={o}
             onPress={() => select(o.number)}
             reorder={reorder ? () => reorder(o) : undefined}
-            rate={o.status === 'delivered' && o.rating == null && o.track_token ? () => setRatingTarget(o) : undefined}
+            rate={o.status === 'delivered' && o.rating == null && o.track_token ? () => setRatingTarget(o.number) : undefined}
           />
         ))
       ) : (
@@ -485,11 +487,11 @@ export function CustomerOrdersRouter({
           </ListPage>
         </DetailSheet>
       )}
-      {ratingTarget && (
+      {ratingOrder && (
         <RateSheet
-          key={ratingTarget.number}
+          key={ratingOrder.number}
           rib={rib}
-          order={ratingTarget}
+          order={ratingOrder}
           refresh={refresh}
           close={() => setRatingTarget(null)}
         />

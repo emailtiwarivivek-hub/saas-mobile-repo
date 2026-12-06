@@ -51,7 +51,7 @@ export function TimetableRouter({ rib, home }: { rib: Portal; home: Home }) {
   const c = useTheme();
   const clock = rib.clock();
   const today = new Date(clock.day).getUTCDay() || 7;
-  const [selected, setSelected] = useState(today);
+  const [picked, setPicked] = useState<number | null>(null);
   const week = home.timetable_week ?? [];
   if (!week.length) return <EmptyState text="No timetable available." />;
   const days = weekdays
@@ -61,7 +61,11 @@ export function TimetableRouter({ rib, home }: { rib: Portal; home: Home }) {
       lessons: week.filter((l) => l.weekday === i + 1).sort(byTime),
     }))
     .filter((d) => d.weekday <= 5 || d.lessons.length > 0);
-  const active = days.find((d) => d.weekday === selected) ?? days[0];
+  const defaultDay =
+    days.find((d) => d.weekday >= today && d.lessons.length > 0) ??
+    days.find((d) => d.lessons.length > 0) ??
+    days[0];
+  const active = (picked !== null ? days.find((d) => d.weekday === picked) : undefined) ?? defaultDay;
   const next = active.weekday === today ? active.lessons.find((l) => l.starts_at.slice(0, 5) >= clock.time) : undefined;
   const countLabel = active.lessons.length + (active.lessons.length === 1 ? ' lesson' : ' lessons');
   return (
@@ -78,7 +82,7 @@ export function TimetableRouter({ rib, home }: { rib: Portal; home: Home }) {
                   aria-selected={isSelected}
                   accessibilityState={{ selected: isSelected }}
                   accessibilityLabel={`${d.name}, ${d.lessons.length} ${d.lessons.length === 1 ? 'lesson' : 'lessons'}`}
-                  onPress={() => setSelected(d.weekday)}
+                  onPress={() => setPicked(d.weekday)}
                   style={[
                     {
                       minHeight: 48,

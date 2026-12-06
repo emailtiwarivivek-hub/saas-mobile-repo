@@ -436,7 +436,7 @@ export function CustomerMenuRouter({
               {outlet.banners.map((b, n) => {
                 const tone = pastels[c.dark ? 'dark' : 'light'];
                 const code = b.coupon_code?.trim() || null;
-                const applied = !!code && state.cart.coupon.trim() === code;
+                const applied = !!code && state.cart.coupon.trim().toLowerCase() === code.toLowerCase();
                 const offerLabel = [b.title, b.body, code ? 'Coupon ' + code : null].filter(Boolean).join('. ');
                 return (
                   <View
@@ -516,9 +516,8 @@ export function CustomerMenuRouter({
                           <Pressable
                             accessibilityRole="button"
                             accessibilityLabel={'Apply coupon ' + code}
-                            hitSlop={10}
                             onPress={() => flow.change({ coupon: code })}
-                            style={{ minHeight: 24, justifyContent: 'center', paddingHorizontal: 4 }}
+                            style={{ minWidth: 44, minHeight: 44, marginVertical: -10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}
                           >
                             <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '700', color: accentInk }}>Apply</Text>
                           </Pressable>
@@ -580,7 +579,9 @@ export function CustomerMenuRouter({
                         i.name +
                         ', ' +
                         rib.money(i.price) +
-                        (typeof i.rating === 'number' ? ', rated ' + i.rating.toFixed(1) + ' from ' + i.reviews + ' reviews' : '') +
+                        (typeof i.rating === 'number'
+                          ? ', rated ' + i.rating.toFixed(1) + ' from ' + i.reviews + (i.reviews === 1 ? ' review' : ' reviews')
+                          : '') +
                         (orderable ? '' : ', unavailable') +
                         (buyAgain?.has(i.name) ? ', ordered before' : i.popular && orderable ? ', bestseller' : '')
                       }

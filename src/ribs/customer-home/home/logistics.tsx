@@ -41,7 +41,7 @@ function Timeline({ events, rib }: { events: { status: string; at: string }[]; r
   return <>{events.map((event, index) => (
     <View key={event.at + '/' + index} style={{ flexDirection: 'row', gap: 12 }}>
       <View style={{ alignItems: 'center', paddingTop: 8 }}>
-        <Dot color={index === 0 ? active : c.line} />
+        <Dot color={index === 0 ? active : c.muted} />
         {index < events.length - 1 && <View style={{ flex: 1, width: 2, backgroundColor: c.line, marginBottom: -16 }} />}
       </View>
       <View style={{ flex: 1 }}>

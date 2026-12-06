@@ -15,6 +15,7 @@ function toMinutes(hhmm: string) {
   return h * 60 + m;
 }
 function nextLabel(mins: number) {
+  if (!Number.isFinite(mins)) return undefined;
   if (mins <= 0) return 'Next · now';
   if (mins < 60) return `Next · in ${mins} min`;
   const h = Math.floor(mins / 60);
@@ -68,7 +69,7 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
               {doses.map((d, i) => {
                 const { time, p } = d;
                 const past = time < clock.time;
-                const isNext = d === laterToday;
+                const isNext = !!laterToday && time === laterToday.time;
                 const meta = [p.dose, p.route, p.food, p.notes].filter(Boolean).join(' · ');
                 const statusLabel = past
                   ? 'Time passed'
