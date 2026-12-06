@@ -26,10 +26,11 @@ function Row({ icon, label, onPress, disabled }: { icon: LucideIcon; label: stri
   </Pressable>;
 }
 
-export function CustomerProfileRouter({ rib, busy, figures, orderHistory }: { rib: Portal; busy: boolean; figures?: ReactNode; orderHistory?: () => void }) {
+export function CustomerProfileRouter({ rib, busy, figures, orderHistory, className }: { rib: Portal; busy: boolean; figures?: ReactNode; orderHistory?: () => void; className?: string }) {
   const c = useTheme();
   const mode = useThemeMode();
   const initials = rib.profile.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('');
+  const guardian = rib.profile.relation === 'guardian';
   const ModeIcon = mode === 'dark' ? Moon : mode === 'light' ? Sun : Smartphone;
   const caption = { fontSize: 12, lineHeight: 16, color: c.muted, marginTop: 6 };
   return <>
@@ -40,6 +41,16 @@ export function CustomerProfileRouter({ rib, busy, figures, orderHistory }: { ri
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ fontSize: 18, lineHeight: 23, fontWeight: '800', color: c.ink }}>{rib.profile.name}</Text>
         <Text style={{ fontSize: 13, lineHeight: 18, color: c.muted }}>{[rib.profile.business, rib.email].filter(Boolean).join(' · ')}</Text>
+        {(className || guardian) ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 2 }}>
+            {className ? <Text style={[type.label, { color: c.muted }]}>{className}</Text> : null}
+            {guardian ? (
+              <View style={{ paddingHorizontal: 10, paddingVertical: 2, borderRadius: c.buttonRadius, backgroundColor: c.dark ? rib.config.accent : rib.config.tint }}>
+                <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', color: c.dark ? rib.config.tint : rib.config.accent }}>Parent view</Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
       </View>
     </View></Entrance>
     {figures}

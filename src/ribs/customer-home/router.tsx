@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, BackHandler, View } from 'react-native';
 import { Text } from '../../text';
 import { useQuery } from '@tanstack/react-query';
-import { Action, EmptyState, SuccessMoment, VerticalMark, Card, Copy, ListPage, Notice, PillTabBar, Skeleton } from '../../ui';
+import { Action, EmptyState, Pressable, SuccessMoment, VerticalMark, Card, Copy, ListPage, Notice, PillTabBar, Skeleton } from '../../ui';
 import { BusinessStyle, type, useTheme } from '../../theme';
 import { EntranceGroup, Entrance, TabContent } from '../../motion';
 import { message } from '../../lib/api';
@@ -190,7 +190,7 @@ export function CustomerHomeRouter({
   );
   let body: ReactNode;
   if (tab === 'Profile') {
-    body = <CustomerProfileRouter rib={rib} busy={busy} orderHistory={config.tabs.includes('Orders') ? () => select('Orders') : undefined} figures={food && <>
+    body = <CustomerProfileRouter rib={rib} busy={busy} className={data?.class_name} orderHistory={config.tabs.includes('Orders') ? () => select('Orders') : undefined} figures={food && <>
       {home.error && <View>
         <Notice text={message(home.error)} />
         <Action compact label="Retry" loading={refreshing} onPress={refresh} />
@@ -296,34 +296,79 @@ export function CustomerHomeRouter({
       <Action label="Retry" onPress={refresh} />
     </View>
   );
-  const guardian = profile.relation === 'guardian';
-  const title = tab === 'Home' ? profile.business : tabLabel(tab);
-  const subtitle = tab === 'Home' ? ['Hi ' + profile.name.split(/\s+/)[0], data?.class_name, guardian && 'Parent view'].filter(Boolean).join(' · ') : profile.business;
+  const firstName = profile.name.trim().split(/\s+/)[0] ?? '';
+  const initials = profile.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
+  const hasProfile = config.tabs.includes('Profile');
   const prompt = config.prompt;
+  const avatarStyle = {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    backgroundColor: c.dark ? config.accent : config.tint,
+  };
+  const avatarText = (
+    <Text style={[type.label, { fontWeight: '600', color: c.dark ? config.tint : config.accent }]}>
+      {initials || '·'}
+    </Text>
+  );
   return (
     <BusinessStyle.Provider value={config}>
       <View style={{ flex: 1, backgroundColor: c.dark ? config.darkPage : config.page }}>
         <View
           style={{
+            height: 56,
             flexDirection: 'row',
             alignItems: 'center',
             gap: 12,
-            paddingHorizontal: 12,
-            paddingTop: 10,
-            paddingBottom: 2,
+            paddingHorizontal: 16,
           }}
         >
           <VerticalMark config={config} />
-          {tab === 'Home' ? <View style={{ flex: 1 }}>
-            <Text style={[type.label, { color: c.ink }]}>{subtitle}</Text>
-            <Text accessibilityRole="header" numberOfLines={1} style={{ fontSize: 17, lineHeight: 23, fontWeight: '600', color: c.ink }}>{title}</Text>
-          </View> : <View style={{ flex: 1 }}>
-            <Text accessibilityRole="header" style={[type.heading, { color: c.ink }]}>{title}</Text>
-            <Copy muted>{subtitle}</Copy>
-          </View>}
+          <Text numberOfLines={1} style={{ flex: 1, fontSize: 16, lineHeight: 22, fontWeight: '600', color: c.ink }}>
+            {profile.business}
+          </Text>
+          {hasProfile ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Profile"
+              hitSlop={4}
+              onPress={() => select('Profile')}
+              style={avatarStyle}
+            >
+              {avatarText}
+            </Pressable>
+          ) : (
+            <View accessible={false} style={avatarStyle}>
+              {avatarText}
+            </View>
+          )}
         </View>
-        {tab === 'Home' && prompt && <Text accessibilityRole="header" style={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 6, fontSize: 24, lineHeight: 30,
-          fontWeight: '600', letterSpacing: -0.5, color: c.ink }}>{prompt[0] + ' '}<Text style={{ color: c.dark ? config.tint : config.accent }}>{prompt[1]}</Text></Text>}
+        {tab === 'Home' ? (
+          (firstName || prompt) ? (
+            <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 6, gap: 2 }}>
+              {firstName ? (
+                <Text style={[type.label, { color: c.muted }]}>{'Hi ' + firstName}</Text>
+              ) : null}
+              {prompt ? (
+                <Text
+                  accessibilityRole="header"
+                  style={{ fontSize: 24, lineHeight: 30, fontWeight: '600', letterSpacing: -0.5, color: c.ink }}
+                >
+                  {prompt[0] + ' '}
+                  <Text style={{ color: c.dark ? config.tint : config.accent }}>{prompt[1]}</Text>
+                </Text>
+              ) : null}
+            </View>
+          ) : null
+        ) : (
+          <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 6 }}>
+            <Text accessibilityRole="header" style={[type.heading, { color: c.ink }]}>
+              {tabLabel(tab)}
+            </Text>
+          </View>
+        )}
         <TabContent active={tab}>
           {tab === 'Order' && menu.data ? (
             <>
