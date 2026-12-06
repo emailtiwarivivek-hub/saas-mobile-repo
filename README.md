@@ -11,7 +11,7 @@ EXPO_PUBLIC_API_URL=http://192.168.1.20:3000
 EXPO_PUBLIC_WEB_URL=http://192.168.1.20:3000
 ```
 
-In development on a phone, the app uses the Metro host’s address on port 3000; set `EXPO_PUBLIC_API_URL` in `.env.local` to override. On web, the API origin defaults to localhost. Tracking links use the web origin, which defaults to the API origin.
+In development on a phone, the app uses the Metro host’s address on port 3000; set `EXPO_PUBLIC_API_URL` in `.env.local` to override. On the Android emulator with `--localhost` or offline, set `EXPO_PUBLIC_API_URL=http://10.0.2.2:3000` in `.env.local`. On web, the API origin defaults to localhost. Tracking links use the web origin, which defaults to the API origin.
 
 ## Navigation
 

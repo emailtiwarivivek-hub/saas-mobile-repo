@@ -3,17 +3,26 @@ import { Platform } from 'react-native';
 
 const DEFAULT_ORIGIN = 'http://localhost:3000';
 const LABEL = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i;
+const LOCAL_TLDS = new Set(['local', 'lan', 'internal']);
 
 function isIpv4(host: string): boolean {
   const parts = host.split('.');
-  return parts.length === 4 && host !== '0.0.0.0' && parts.every((p) => /^(0|[1-9]\d{0,2})$/.test(p) && Number(p) <= 255);
+  return (
+    parts.length === 4 &&
+    host !== '0.0.0.0' &&
+    parts[0] !== '127' &&
+    parts.every((p) => /^(0|[1-9]\d{0,2})$/.test(p) && Number(p) <= 255)
+  );
 }
 
 function isLocalHost(host: string): boolean {
-  const lower = host.toLowerCase();
+  const lower = host.toLowerCase().replace(/\.$/, '');
   if (!lower || lower === 'localhost' || /^\d+$/.test(lower)) return false;
   const labels = lower.split('.');
-  return labels.length === 1 ? LABEL.test(labels[0]) : labels[labels.length - 1] === 'local' && labels.every((l) => LABEL.test(l));
+  if (!labels.every((l) => LABEL.test(l))) return false;
+  if (labels.length === 1) return true;
+  const last = labels[labels.length - 1];
+  return LOCAL_TLDS.has(last) || (labels[labels.length - 2] === 'home' && last === 'arpa');
 }
 
 // On a phone in Expo Go, localhost is the device itself; derive the Metro host on port 3000.
@@ -26,5 +35,6 @@ export function resolveOrigin(...configured: (string | undefined)[]): string {
   const raw = Constants.expoConfig?.hostUri?.trim();
   if (!raw) return DEFAULT_ORIGIN;
   const host = raw.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').split(/[/?#]/, 1)[0].replace(/:\d+$/, '');
-  return isIpv4(host) || isLocalHost(host) ? `http://${host}:3000` : DEFAULT_ORIGIN;
+  if (isIpv4(host)) return `http://${host}:3000`;
+  return isLocalHost(host) ? `http://${host.replace(/\.$/, '')}:3000` : DEFAULT_ORIGIN;
 }
