@@ -166,58 +166,49 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
               return (
                 <Entrance key={d.number}>
                   <RefreshRow revision={d}>
-                    <View style={{ paddingTop: 8, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+                    <View style={{ paddingTop: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                       <View style={{ flex: 1, gap: 2 }}>
                         <Copy>
                           {d.title} · {rib.money(d.amount)}
                         </Copy>
                         <Copy muted>
-                          #{d.number}
-                          {overdue ? ' · Due ' + rib.date(d.due_on) : ''}
+                          #{d.number} · Due {rib.date(d.due_on)}
+                          {overdue && (
+                            <>
+                              {' · '}
+                              <Text style={{ color: c.danger, fontWeight: '600' }}>Overdue</Text>
+                            </>
+                          )}
                         </Copy>
                       </View>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <View
-                          style={{
-                            paddingHorizontal: 10,
-                            paddingVertical: 4,
-                            borderRadius: c.buttonRadius,
-                            backgroundColor: overdue ? c.danger + '1f' : c.tile,
-                          }}
-                        >
-                          <Text style={[type.label, type.mono, { fontSize: 12, lineHeight: 16, color: overdue ? c.danger : c.muted }]}>
-                            {overdue ? 'Overdue' : 'Due ' + rib.date(d.due_on)}
-                          </Text>
-                        </View>
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={'Share PDF statement for ' + d.title + ', #' + d.number}
-                          accessibilityState={{ busy, disabled: busyNumber !== null }}
-                          disabled={busyNumber !== null}
-                          hitSlop={6}
-                          onPress={() => void shareFee(d)}
-                          style={{
-                            minHeight: 32,
-                            paddingHorizontal: 10,
-                            borderRadius: c.buttonRadius,
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: 4,
-                            backgroundColor: c.tile,
-                            borderWidth: c.dark ? 1 : 0,
-                            borderColor: c.line,
-                            opacity: busy ? 0.7 : 1,
-                          }}
-                        >
-                          {busy ? (
-                            <ActivityIndicator size="small" color={c.ink} />
-                          ) : (
-                            <Download size={13} color={c.ink} strokeWidth={2.2} />
-                          )}
-                          <Text style={[type.label, { fontSize: 12, lineHeight: 16, fontWeight: '600', color: c.ink }]}>PDF</Text>
-                        </Pressable>
-                      </View>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={'Share PDF statement for ' + d.title + ', #' + d.number}
+                        accessibilityState={{ busy, disabled: busyNumber !== null }}
+                        disabled={busyNumber !== null}
+                        hitSlop={6}
+                        onPress={() => void shareFee(d)}
+                        style={{
+                          minHeight: 32,
+                          paddingHorizontal: 10,
+                          borderRadius: c.buttonRadius,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 4,
+                          backgroundColor: c.tile,
+                          borderWidth: c.dark ? 1 : 0,
+                          borderColor: c.line,
+                          opacity: busy ? 0.7 : 1,
+                        }}
+                      >
+                        {busy ? (
+                          <ActivityIndicator size="small" color={c.ink} />
+                        ) : (
+                          <Download size={13} color={c.ink} strokeWidth={2.2} />
+                        )}
+                        <Text style={[type.label, { fontSize: 12, lineHeight: 16, fontWeight: '600', color: c.ink }]}>PDF</Text>
+                      </Pressable>
                     </View>
                   </RefreshRow>
                 </Entrance>

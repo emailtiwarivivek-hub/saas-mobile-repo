@@ -73,16 +73,18 @@ function parseTimestamp(value?: string | null) {
 function checkoutSummary(rib: Portal, checkOut: string | null | undefined) {
   const outMs = parseTimestamp(checkOut);
   if (outMs === null || !checkOut) return null;
-  const now = rib.clock();
+  const nowMs = Date.now();
+  const now = rib.clock(nowMs);
   const out = rib.clock(outMs);
   const days = Math.round((Date.parse(out.day) - Date.parse(now.day)) / 86400000);
   const date = rib.date(checkOut);
+  const passed = nowMs >= outMs;
   let countdown: string;
-  if (days > 1) countdown = `Check-out in ${days} days`;
+  if (passed) countdown = `Check-out passed · ${date}`;
+  else if (days > 1) countdown = `Check-out in ${days} days`;
   else if (days === 1) countdown = `Check-out tomorrow at ${out.time}`;
-  else if (days === 0) countdown = `Check-out today at ${out.time}`;
-  else countdown = `Check-out passed · ${date}`;
-  return { date, days, countdown };
+  else countdown = `Check-out today at ${out.time}`;
+  return { date, days, passed, countdown };
 }
 
 function guideIconFor(title: string) {
@@ -133,7 +135,7 @@ function StayBandBody({
               {checkout.countdown}
             </Text>
           </View>
-          {checkout.days >= 0 ? (
+          {!checkout.passed ? (
             <Text style={[type.label, type.mono, { color: c.muted }]}>{checkout.date}</Text>
           ) : null}
         </View>
@@ -166,7 +168,6 @@ function StayBandBody({
 function StayHub({ rib, home, outlet }: { rib: Portal; home: Home; outlet?: Menu['outlets'][number] }) {
   const c = useTheme();
   const [chargesOpen, setChargesOpen] = useState(false);
-  const [selectedPageId, setSelectedPageId] = useState<string | null>(null);
   const stays = home.stays ?? [];
   const currentStay = stays.find((s) => s.status === 'current');
   const upcomingStays = stays
@@ -184,14 +185,6 @@ function StayHub({ rib, home, outlet }: { rib: Portal; home: Home; outlet?: Menu
       .map((part) => part?.trim())
       .filter((part, i, arr): part is string => !!part && arr.indexOf(part) === i)
       .join(' · ') || rib.profile.business;
-  const guidePages = (outlet?.pages ?? [])
-    .filter((p) => !p.is_terms && Boolean(p.title?.trim() || p.body?.trim()))
-    .map((page, index) => ({
-      page,
-      key: page.id || (page.title?.trim() || 'guide') + '-' + index,
-    }));
-  const activePage: VenuePage | undefined =
-    selectedPageId !== null ? guidePages.find((entry) => entry.key === selectedPageId)?.page : undefined;
   const nextUpcoming = upcomingStays[0];
   const upcomingDate = nextUpcoming && parseTimestamp(nextUpcoming.check_in) !== null ? rib.date(nextUpcoming.check_in) : null;
   const upcomingLine = nextUpcoming
@@ -204,13 +197,13 @@ function StayHub({ rib, home, outlet }: { rib: Portal; home: Home; outlet?: Menu
         .join(' · ') + (upcomingStays.length > 1 ? ` (+${upcomingStays.length - 1} more)` : '')
     : null;
 
-  if (!currentStay && !guidePages.length && !upcomingLine) return null;
+  if (!currentStay && !upcomingLine) return null;
 
   return (
     <>
       {currentStay ? (
         <Entrance>
-          <Card band style={{ gap: space.md }}>
+          <Card style={{ gap: space.md }}>
             <StayBandBody
               rib={rib}
               stay={currentStay}
@@ -219,36 +212,6 @@ function StayHub({ rib, home, outlet }: { rib: Portal; home: Home; outlet?: Menu
               chargeCount={stayCharges.length}
               onViewCharges={() => setChargesOpen(true)}
             />
-          </Card>
-        </Entrance>
-      ) : null}
-      {guidePages.length > 0 ? (
-        <Entrance>
-          <Card style={{ gap: 0, paddingVertical: space.md }}>
-            <View style={{ paddingBottom: space.xs }}>
-              <Copy heading>Venue guide</Copy>
-            </View>
-            {guidePages.map(({ page, key }, index) => {
-              const title = page.title?.trim() || 'Guide';
-              return (
-                <View key={key} style={index > 0 ? { borderTopWidth: 1, borderTopColor: c.line } : undefined}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={title}
-                    onPress={() => setSelectedPageId(key)}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44, paddingVertical: space.sm }}
-                  >
-                    <View style={{ width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
-                      {createElement(guideIconFor(title), { size: 16, color: c.dark ? rib.config.tint : rib.config.accent, strokeWidth: 2 })}
-                    </View>
-                    <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '500', color: c.ink }}>
-                      {title}
-                    </Text>
-                    <ChevronRight size={18} color={c.muted} />
-                  </Pressable>
-                </View>
-              );
-            })}
           </Card>
         </Entrance>
       ) : null}
@@ -312,6 +275,54 @@ function StayHub({ rib, home, outlet }: { rib: Portal; home: Home; outlet?: Menu
           </ListPage>
         </DetailSheet>
       ) : null}
+    </>
+  );
+}
+
+function VenueGuide({ rib, outlet }: { rib: Portal; outlet?: Menu['outlets'][number] }) {
+  const c = useTheme();
+  const [selectedPageId, setSelectedPageId] = useState<string | null>(null);
+  const guidePages = (outlet?.pages ?? [])
+    .filter((p) => !p.is_terms && Boolean(p.title?.trim() || p.body?.trim()))
+    .map((page, index) => ({
+      page,
+      key: page.id || (page.title?.trim() || 'guide') + '-' + index,
+    }));
+  const activePage: VenuePage | undefined =
+    selectedPageId !== null ? guidePages.find((entry) => entry.key === selectedPageId)?.page : undefined;
+
+  if (!guidePages.length) return null;
+
+  return (
+    <>
+      <Entrance>
+        <Card style={{ gap: 0, paddingVertical: space.md }}>
+          <View style={{ paddingBottom: space.xs }}>
+            <Copy heading>Venue guide</Copy>
+          </View>
+          {guidePages.map(({ page, key }, index) => {
+            const title = page.title?.trim() || 'Guide';
+            return (
+              <View key={key} style={index > 0 ? { borderTopWidth: 1, borderTopColor: c.line } : undefined}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={title}
+                  onPress={() => setSelectedPageId(key)}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44, paddingVertical: space.sm }}
+                >
+                  <View style={{ width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+                    {createElement(guideIconFor(title), { size: 16, color: c.dark ? rib.config.tint : rib.config.accent, strokeWidth: 2 })}
+                  </View>
+                  <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '500', color: c.ink }}>
+                    {title}
+                  </Text>
+                  <ChevronRight size={18} color={c.muted} />
+                </Pressable>
+              </View>
+            );
+          })}
+        </Card>
+      </Entrance>
       {activePage ? (
         <DetailSheet close={() => setSelectedPageId(null)}>
           <ListPage>
@@ -396,6 +407,7 @@ export function FoodHome({
         title={hotel ? 'Need anything in your room?' : live.length ? 'Fancy something to go with it?' : 'Hungry? Let\'s fix that'}
         detail={[outlet?.outlet || rib.profile.business, payment].filter(Boolean).join(' · ')}
         action={hotel ? 'Room service menu' : 'Let\'s order'} onPress={orderFood} />
+      {hotel ? <VenueGuide rib={rib} outlet={outlet} /> : null}
       {!!favorites.length && <Entrance><Text style={[sectionTitle, { color: c.ink }]}>Order again</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 8 }}>
           {favorites.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={'Order ' + item.name + ' again, ' + rib.money(item.price)} onPress={() => reorder(item)}

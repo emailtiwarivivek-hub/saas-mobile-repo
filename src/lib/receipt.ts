@@ -14,6 +14,8 @@ export type ReceiptInput = {
   number: string | number;
   date: string;
   lines: ReceiptLine[];
+  subtotal?: string;
+  discount?: string;
   tax?: string;
   total: string;
   paidVia?: string;
@@ -35,6 +37,8 @@ export function buildReceiptHtml({
   number,
   date,
   lines,
+  subtotal,
+  discount,
   tax,
   total,
   paidVia,
@@ -79,6 +83,8 @@ export function buildReceiptHtml({
     `<table><thead><tr><th>Item</th>${hasQty ? '<th class="num">Qty</th>' : ''}<th class="num">Amount</th></tr></thead>` +
     `<tbody>${rows}</tbody></table>` +
     '<table class="totals"><tbody>' +
+    (subtotal ? `<tr><td>Subtotal</td><td class="num">${escapeHtml(subtotal)}</td></tr>` : '') +
+    (discount ? `<tr><td>Discount</td><td class="num">${escapeHtml(discount)}</td></tr>` : '') +
     (tax ? `<tr><td>Tax</td><td class="num">${escapeHtml(tax)}</td></tr>` : '') +
     `<tr class="sum"><td>Total</td><td class="num">${escapeHtml(total)}</td></tr>` +
     '</tbody></table>' +
@@ -88,9 +94,70 @@ export function buildReceiptHtml({
   );
 }
 
+function printHtmlOnWeb(html: string): Promise<void> {
+  if (typeof document === 'undefined' || !document.body) {
+    return Promise.reject(new Error('Printing is not available in this browser.'));
+  }
+  return new Promise((resolve, reject) => {
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.style.opacity = '0';
+    iframe.style.pointerEvents = 'none';
+    iframe.setAttribute('aria-hidden', 'true');
+
+    let settled = false;
+    const cleanup = () => {
+      iframe.onload = null;
+      iframe.onerror = null;
+      iframe.remove();
+    };
+    const fail = (error: unknown) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(error instanceof Error ? error : new Error('Could not print receipt.'));
+    };
+
+    iframe.onload = () => {
+      if (settled) return;
+      const win = iframe.contentWindow;
+      if (!win) {
+        fail(new Error('Could not print receipt.'));
+        return;
+      }
+      try {
+        win.focus();
+        win.print();
+      } catch (error) {
+        fail(error);
+        return;
+      }
+      settled = true;
+      // Some browsers return from print() before the dialog closes: keep the frame a while.
+      setTimeout(cleanup, 60000);
+      resolve();
+    };
+    iframe.onerror = () => {
+      fail(new Error('Could not load receipt for printing.'));
+    };
+
+    iframe.srcdoc = html;
+    try {
+      document.body.appendChild(iframe);
+    } catch (error) {
+      fail(error);
+    }
+  });
+}
+
 export async function shareReceipt(html: string, fileName: string): Promise<void> {
   if (Platform.OS === 'web') {
-    await Print.printAsync({ html });
+    await printHtmlOnWeb(html);
     return;
   }
   const { uri } = await Print.printToFileAsync({ html });

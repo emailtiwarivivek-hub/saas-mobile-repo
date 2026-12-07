@@ -30,7 +30,13 @@ function orderReceiptHtml(rib: Portal, order: OrderSummary) {
       amount: rib.money(item.line_total),
     };
   });
-  if (order.discount) lines.push({ label: 'Discount', amount: '−' + rib.money(order.discount) });
+  const hasSubtotal = order.subtotal !== undefined;
+  const subtotal = hasSubtotal ? rib.money(order.subtotal!) : undefined;
+  const discount = order.discount ? '−' + rib.money(order.discount) : undefined;
+  const tax =
+    order.tax !== undefined && (order.tax !== 0 || hasSubtotal)
+      ? rib.money(order.tax)
+      : undefined;
   const paidVia = order.payment_mode ? paymentLabels[order.payment_mode] : undefined;
   const business = [rib.profile.business, order.outlet].filter(Boolean).join(' · ');
   const footer =
@@ -52,7 +58,9 @@ function orderReceiptHtml(rib: Portal, order: OrderSummary) {
     number: order.number,
     date: rib.timestamp(order.created_at),
     lines,
-    tax: order.tax ? rib.money(order.tax) : undefined,
+    subtotal,
+    discount,
+    tax,
     total: rib.money(order.total),
     paidVia,
     footer,
@@ -328,8 +336,9 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
   const accent = c.dark ? rib.config.tint : rib.config.accent;
   const cancelled = order.status === 'cancelled';
   const mutedText = [type.text, { color: c.muted }];
-  const subtotal = order.items.reduce((n, item) => n + item.line_total, 0);
-  const charges = Math.round((order.total - subtotal) * 100) / 100;
+  const itemsTotal = order.items.reduce((n, item) => n + item.line_total, 0);
+  const hasBreakdown = order.subtotal !== undefined || order.discount !== undefined || order.tax !== undefined;
+  const charges = Math.round((order.total - itemsTotal) * 100) / 100;
   const count = order.items.reduce((n, item) => n + item.qty, 0);
   // Cards on the sheet, like a delivery app's cart: status, items, note, bill.
   return <Entrance><RefreshRow revision={order}><View style={{ gap: 12 }}>
@@ -374,9 +383,21 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
     </Card>}
     <Card style={{ gap: 4 }}>
       <Text style={[c.heading, { color: c.ink, marginBottom: 4 }]}>Bill details</Text>
-      <Line name="Item total" value={rib.money(subtotal)} />
-      {charges !== 0 && <Line name={charges > 0 ? 'Taxes and charges' : 'Discount'} value={(charges < 0 ? '−' : '') + rib.money(Math.abs(charges))}
-        color={charges < 0 ? accent : undefined} />}
+      {hasBreakdown ? (
+        <>
+          <Line name="Subtotal" value={rib.money(order.subtotal ?? itemsTotal)} />
+          {!!order.discount && <Line name="Discount" value={'−' + rib.money(order.discount)} color={accent} />}
+          {order.tax !== undefined && (order.tax !== 0 || order.subtotal !== undefined) && (
+            <Line name="Tax" value={rib.money(order.tax)} />
+          )}
+        </>
+      ) : (
+        <>
+          <Line name="Item total" value={rib.money(itemsTotal)} />
+          {charges !== 0 && <Line name={charges > 0 ? 'Taxes and charges' : 'Discount'} value={(charges < 0 ? '−' : '') + rib.money(Math.abs(charges))}
+            color={charges < 0 ? accent : undefined} />}
+        </>
+      )}
       <Line strong name={cancelled ? 'Total' : 'To pay'} value={rib.money(order.total)} color={cancelled ? c.muted : c.success} />
     </Card>
     {order.status === 'delivered' && reorder && <Action primary label="Reorder" onPress={reorder} />}
@@ -561,6 +582,11 @@ export function CustomerOrdersRouter({
     (o) => o.status !== 'cancelled' && rib.clock(Date.parse(o.created_at)).day.slice(0, 7) === monthKey,
   );
   const monthTotal = monthOrders.reduce((sum, o) => sum + o.total, 0);
+  const oldestOrderMs = orders.reduce((min, o) => Math.min(min, Date.parse(o.created_at)), Infinity);
+  const statementPartial =
+    orders.length >= 10 &&
+    Number.isFinite(oldestOrderMs) &&
+    rib.clock(oldestOrderMs).day.slice(0, 7) >= monthKey;
 
   async function onShareStatement() {
     if (statementRef.current || !monthOrders.length) return;
@@ -570,7 +596,7 @@ export function CustomerOrdersRouter({
     try {
       const html = buildReceiptHtml({
         business: rib.profile.business,
-        title: 'Monthly statement',
+        title: statementPartial ? 'Recent orders this month' : 'Monthly statement',
         number: monthLabel,
         date: rib.date(clock.day),
         lines: monthOrders.map((o) => ({
@@ -597,7 +623,7 @@ export function CustomerOrdersRouter({
         <View style={{ gap: 8 }}>
           <View style={[row, { justifyContent: 'space-between', paddingHorizontal: 4 }]}>
             <Text style={[type.label, type.mono, { flex: 1, color: c.muted }]}>
-              This month:{' '}
+              {statementPartial ? 'Recent orders this month' : 'This month'}:{' '}
               <Text style={{ color: c.ink, fontWeight: '600' }}>{rib.money(monthTotal)}</Text>
             </Text>
             <Pressable

@@ -48,7 +48,7 @@ function PlainAuthLayout({ children, back }: { children: ReactNode; back?: () =>
   useSheetClose(back);
   const close = useCloseSheet(back);
   const ios = Platform.OS === 'ios';
-  return <KeyboardAvoidingView behavior={ios ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.paper }}>
+  return <KeyboardAvoidingView behavior={ios ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} style={{ flex: 1, backgroundColor: c.paper }}>
     <StatusBar style={c.dark ? 'light' : 'dark'} />
     <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" style={{ flex: 1, backgroundColor: c.paper }}
       contentContainerStyle={{

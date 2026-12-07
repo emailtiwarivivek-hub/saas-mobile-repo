@@ -59,7 +59,7 @@ const designs: Record<Layout, Design> = {
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
     bodySize: 16, focal: 'band', band: '#14532d', bandInk: '#f0fdf4', primary: '#166534',
     art: 'M6 9h32v22H6z M6 15h32 M13 24h9',
-    prompt: ['How can we make your stay', 'better?'],
+    prompt: ['How can we make your stay', 'better?'], liveClock: true,
   },
   gym: {
     name: 'Gym', accent: '#ea580c', tint: '#ffedd5',
