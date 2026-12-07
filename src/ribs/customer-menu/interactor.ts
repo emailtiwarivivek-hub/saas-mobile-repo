@@ -238,8 +238,8 @@ export function validOptionIds(item: Item, optionIds: readonly string[]): string
   });
   return ok ? unique : null;
 }
-type Cart = { lines: Line[]; note: string; coupon: string; fields: Record<string, string>; agree: boolean };
-const empty = (): Cart => ({ lines: [], note: '', coupon: '', fields: {}, agree: false });
+type Cart = { lines: Line[]; note: string; fields: Record<string, string>; agree: boolean };
+const empty = (): Cart => ({ lines: [], note: '', fields: {}, agree: false });
 export class MenuInteractor extends Store<{
   cart: Cart; outlet: string; busy: boolean; error: string;
   tokens: Record<number, string>; pending: PlaceOrderResponse | null;
@@ -335,7 +335,6 @@ export class MenuInteractor extends Store<{
           return left < right ? -1 : left > right ? 1 : 0;
         }),
       note: cart.note.trim() || undefined,
-      coupon_code: cart.coupon.trim() || undefined,
       fields: Object.fromEntries(Object.keys(cart.fields).sort().map((key) => [key, cart.fields[key]])),
       agree_terms: cart.agree || undefined,
     };

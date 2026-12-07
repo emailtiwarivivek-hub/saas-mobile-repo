@@ -258,10 +258,6 @@ function CartSheet({
   const { subtotal, tax, total, totalPaise } = cartTotals(cart.lines);
   const showWallet = outlet.payment_mode === 'account' && typeof walletBalance === 'number';
   const shortfall = showWallet ? (totalPaise - Math.round(walletBalance * 100)) / 100 : null;
-  const coupon = cart.coupon.trim();
-  const matchedBanner = coupon
-    ? outlet.banners.find((b) => !!b.coupon_code && b.coupon_code.trim().toLowerCase() === coupon.toLowerCase())
-    : undefined;
   const shake = useBump(error, true);
   return (
     <DetailSheet close={close} locked={busy}>
@@ -313,7 +309,6 @@ function CartSheet({
         )}
         <Card>
           <Field label="Note for the kitchen" kind="textarea" value={cart.note} change={(note) => flow.change({ note })} busy={busy} />
-          <Field label="Coupon" value={cart.coupon} change={(coupon) => flow.change({ coupon })} busy={busy} />
           {[...outlet.fields]
             .sort((a, b) => a.sort_order - b.sort_order)
             .map((f) => {
@@ -345,16 +340,6 @@ function CartSheet({
           <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: c.ink, marginBottom: 2 }}>Bill details</Text>
           <BillRow icon={ReceiptText} label="Items total" value={rib.money(subtotal)} />
           <BillRow icon={Percent} label="Tax" value={rib.money(tax)} />
-          {!!coupon && (
-            <View>
-              <BillRow icon={Tag} label="Coupon" value="Applied when placed" />
-              {!!matchedBanner && (
-                <Text style={{ fontSize: 12, lineHeight: 16, color: c.muted, paddingLeft: 24, marginTop: -2 }}>
-                  {matchedBanner.title}
-                </Text>
-              )}
-            </View>
-          )}
           <BillRow strong label="Estimated total" value={rib.money(total)} />
           {showWallet && shortfall !== null && cart.lines.length > 0 && (
             <View style={[rowStyle, { minHeight: 28, marginTop: 4, paddingTop: 6, borderTopWidth: 1, borderColor: c.line }]}>
