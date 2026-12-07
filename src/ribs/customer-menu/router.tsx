@@ -695,13 +695,12 @@ export function CustomerMenuRouter({
             >
               {outlet.banners.map((b, n) => {
                 const tone = pastels[c.dark ? 'dark' : 'light'];
-                const code = b.coupon_code?.trim() || null;
-                const offerLabel = [b.title, b.body, code ? 'Coupon ' + code : null].filter(Boolean).join('. ');
+                const offerLabel = [b.title, b.body].filter(Boolean).join('. ');
                 return (
                   <View
-                    key={(code ?? '') + '|' + b.title + '|' + n}
-                    accessible={!code}
-                    accessibilityLabel={!code ? offerLabel : undefined}
+                    key={b.title + '|' + n}
+                    accessible
+                    accessibilityLabel={offerLabel}
                     style={{
                       width: 248,
                       gap: 8,
@@ -713,11 +712,7 @@ export function CustomerMenuRouter({
                       ...(c.dark ? null : shadow),
                     }}
                   >
-                    <View
-                      accessible={!!code}
-                      accessibilityLabel={code ? offerLabel : undefined}
-                      style={[rowStyle, { gap: 10 }]}
-                    >
+                    <View style={[rowStyle, { gap: 10 }]}>
                       <View
                         style={{
                           width: 34,
@@ -741,29 +736,6 @@ export function CustomerMenuRouter({
                         )}
                       </View>
                     </View>
-                    {code && (
-                      <View style={rowStyle}>
-                        <View
-                          style={{
-                            flexShrink: 1,
-                            paddingHorizontal: 8,
-                            paddingVertical: 3,
-                            borderRadius: 999,
-                            borderWidth: 1,
-                            borderStyle: 'dashed',
-                            borderColor: c.muted + '80',
-                            backgroundColor: c.tile,
-                          }}
-                        >
-                          <Text
-                            numberOfLines={1}
-                            style={[type.mono, { fontSize: 11, lineHeight: 15, fontWeight: '700', letterSpacing: 0.4, color: c.ink }]}
-                          >
-                            {code}
-                          </Text>
-                        </View>
-                      </View>
-                    )}
                   </View>
                 );
               })}
