@@ -5,7 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 import { useQuery } from '@tanstack/react-query';
 import { Text, TextInput } from '../../text';
 import {
-  Beef, CakeSlice, Check, ChevronRight, Coffee, Cookie, Croissant, CupSoda, Drumstick, Egg, Fish, Heart, IceCreamCone, LayoutGrid,
+  Beef, CakeSlice, ChevronRight, Coffee, Cookie, Croissant, CupSoda, Drumstick, Egg, Fish, Heart, IceCreamCone, LayoutGrid,
   Leaf, Percent, Pizza, Salad, Sandwich, ReceiptText, ShoppingBag, Soup, Star, Tag, Utensils, Wallet, Wine, type LucideIcon,
 } from 'lucide-react-native';
 import { AddStepper, Checkbox, EmptyState, Glow, Pressable, Action, Card, Chip, Copy, DetailSheet, ListPage, Notice, SearchField } from '../../ui';
@@ -711,7 +711,6 @@ export function CustomerMenuRouter({
               {outlet.banners.map((b, n) => {
                 const tone = pastels[c.dark ? 'dark' : 'light'];
                 const code = b.coupon_code?.trim() || null;
-                const applied = !!code && state.cart.coupon.trim().toLowerCase() === code.toLowerCase();
                 const offerLabel = [b.title, b.body, code ? 'Coupon ' + code : null].filter(Boolean).join('. ');
                 return (
                   <View
@@ -758,7 +757,7 @@ export function CustomerMenuRouter({
                       </View>
                     </View>
                     {code && (
-                      <View style={[rowStyle, { justifyContent: 'space-between' }]}>
+                      <View style={rowStyle}>
                         <View
                           style={{
                             flexShrink: 1,
@@ -778,25 +777,6 @@ export function CustomerMenuRouter({
                             {code}
                           </Text>
                         </View>
-                        {applied ? (
-                          <View
-                            accessible
-                            accessibilityLabel={'Coupon ' + code + ' applied'}
-                            style={[rowStyle, { gap: 4 }]}
-                          >
-                            <Check size={14} color={c.success} strokeWidth={2.5} />
-                            <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '700', color: c.success }}>Applied</Text>
-                          </View>
-                        ) : (
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={'Apply coupon ' + code}
-                            onPress={() => flow.change({ coupon: code })}
-                            style={{ minWidth: 44, minHeight: 44, marginVertical: -10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}
-                          >
-                            <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '700', color: accentInk }}>Apply</Text>
-                          </Pressable>
-                        )}
                       </View>
                     )}
                   </View>
