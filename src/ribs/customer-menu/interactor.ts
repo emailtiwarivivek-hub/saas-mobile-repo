@@ -8,25 +8,47 @@ export type Period = Outlet['periods'][number];
 export type Line = { item: Item; ids: string[]; qty: number };
 export type Favourite = { outlet_id: string; item_id: string; option_ids: string[] };
 export const quantityLimitError = 'You can have at most 100 of this item';
-export const unit = (line: Line) =>
-  line.item.price +
+const toPaise = (amount: number) => Math.round(amount * 100);
+
+export const unitPaise = (line: Line) =>
+  toPaise(line.item.price) +
   line.item.groups
     .flatMap((g) => g.options)
     .filter((o) => line.ids.includes(o.id))
-    .reduce((s, o) => s + o.price_delta, 0);
+    .reduce((s, o) => s + toPaise(o.price_delta), 0);
 
-const roundMoney = (amount: number) => Math.round(amount * 100) / 100;
+export const linePaise = (line: Line) => unitPaise(line) * line.qty;
+
+export const unit = (line: Line) => unitPaise(line) / 100;
+
+export const lineTotal = (line: Line) => linePaise(line) / 100;
+
+/** Cart subtotal, per-line rounded tax, and total computed in integer paise (prices are tax-exclusive). */
+export const cartTotals = (lines: readonly Line[]) => {
+  let subtotalPaise = 0;
+  let taxPaise = 0;
+  for (const line of lines) {
+    const lp = linePaise(line);
+    subtotalPaise += lp;
+    const pct = Number.isFinite(line.item.tax_pct) && line.item.tax_pct > 0 ? line.item.tax_pct : 0;
+    taxPaise += Math.round((lp * pct) / 100);
+  }
+  const totalPaise = subtotalPaise + taxPaise;
+  return {
+    subtotalPaise,
+    taxPaise,
+    totalPaise,
+    subtotal: subtotalPaise / 100,
+    tax: taxPaise / 100,
+    total: totalPaise / 100,
+  };
+};
 
 /** Cart tax from each line's tax_pct, rounded per line like the server (prices are tax-exclusive). */
-export const cartTax = (lines: readonly Line[]) =>
-  roundMoney(
-    lines.reduce((sum, line) => {
-      const pct = Number.isFinite(line.item.tax_pct) && line.item.tax_pct > 0 ? line.item.tax_pct : 0;
-      return sum + roundMoney(unit(line) * line.qty * (pct / 100));
-    }, 0),
-  );
+export const cartTax = (lines: readonly Line[]) => cartTotals(lines).tax;
 
 const weekdayAbbr = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
+const weekdayName = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
 const toMinutes = (hhmm: string) => {
   const match = /^(\d{1,2}):(\d{2})/.exec(hhmm.trim());
@@ -72,8 +94,17 @@ const isPeriodOn = (period: Period, utcDay: number, nowMins: number) => {
   return runsOnDay(period, utcDay);
 };
 
-const findNextPeriod = (periods: readonly Period[], utcDay: number, nowMins: number): Period | null => {
-  for (let offset = 0; offset < 7; offset++) {
+const minutesUntilEnd = (period: Period, nowMins: number) => {
+  const start = toMinutes(period.starts_at);
+  const end = toMinutes(period.ends_at);
+  if (start === end) return 1440;
+  return end > nowMins ? end - nowMins : 1440 - nowMins + end;
+};
+
+type NextPeriod = { period: Period; offset: number; day: number };
+
+const findNextPeriod = (periods: readonly Period[], utcDay: number, nowMins: number): NextPeriod | null => {
+  for (let offset = 0; offset <= 7; offset++) {
     const day = (utcDay + offset) % 7;
     const upcoming = periods
       .filter((p) => {
@@ -81,15 +112,19 @@ const findNextPeriod = (periods: readonly Period[], utcDay: number, nowMins: num
         return Number.isFinite(start) && runsOnDay(p, day) && (offset > 0 || start > nowMins);
       })
       .sort((a, b) => toMinutes(a.starts_at) - toMinutes(b.starts_at));
-    if (upcoming.length) return upcoming[0];
+    if (upcoming.length) return { period: upcoming[0], offset, day };
   }
   return null;
 };
 
 export type MealPeriodStatus =
-  | { active: true; period: Period; label: string }
-  | { active: false; period: Period; label: string }
+  | { active: true; period: Period; activeIds: Set<string>; label: string }
+  | { active: false; period: Period; activeIds: Set<string>; label: string }
   | null;
+
+export const isItemInPeriod = (item: Item, status: MealPeriodStatus) =>
+  !item.meal_period_ids.length ||
+  (status?.active === true && item.meal_period_ids.some((id) => status.activeIds.has(id)));
 
 export function resolveMealPeriod(
   periods: readonly Period[],
@@ -100,13 +135,27 @@ export function resolveMealPeriod(
   const utcDay = weekdayOf(clock.day);
   const nowMins = toMinutes(clock.time);
   if (!Number.isFinite(utcDay) || !Number.isFinite(nowMins)) return null;
-  const current = activePeriods.find((p) => isPeriodOn(p, utcDay, nowMins));
-  if (current) {
-    return { active: true, period: current, label: `${current.name} · till ${formatPeriodTime(current.ends_at)}` };
+  const current = activePeriods
+    .filter((p) => isPeriodOn(p, utcDay, nowMins))
+    .sort((a, b) => minutesUntilEnd(a, nowMins) - minutesUntilEnd(b, nowMins));
+  if (current.length) {
+    const primary = current[0];
+    return {
+      active: true,
+      period: primary,
+      activeIds: new Set(current.map((p) => p.id)),
+      label: `${primary.name} · till ${formatPeriodTime(primary.ends_at)}`,
+    };
   }
   const next = findNextPeriod(activePeriods, utcDay, nowMins);
   if (next) {
-    return { active: false, period: next, label: `Next: ${next.name} at ${formatPeriodTime(next.starts_at)}` };
+    const dayLabel = next.offset === 0 ? '' : next.offset === 1 ? ' tomorrow' : ' ' + weekdayName[next.day];
+    return {
+      active: false,
+      period: next.period,
+      activeIds: new Set(),
+      label: `Next: ${next.period.name}${dayLabel} at ${formatPeriodTime(next.period.starts_at)}`,
+    };
   }
   return null;
 }
@@ -123,7 +172,7 @@ export function itemMealPeriodName(
   const utcDay = weekdayOf(clock.day);
   const nowMins = toMinutes(clock.time);
   const next = Number.isFinite(utcDay) && Number.isFinite(nowMins) ? findNextPeriod(pool, utcDay, nowMins) : null;
-  return (next ?? pool[0]).name;
+  return (next?.period ?? pool[0]).name;
 }
 
 export function outletTags(items: readonly Item[], max = 8): string[] {
@@ -231,14 +280,16 @@ export class MenuInteractor extends Store<{
     else this.change({ lines: this.state.cart.lines.map((l, i) => (i === index ? { ...l, qty: Math.min(100, qty) } : l)) });
   };
   remove = (index: number) => this.change({ lines: this.state.cart.lines.filter((_, i) => i !== index) });
-  place = async (outlet: Outlet): Promise<PlaceOrderResponse | undefined> => {
+  place = async (outlet: Outlet, clock?: { day: string; time: string }): Promise<PlaceOrderResponse | undefined> => {
     const { cart, busy } = this.state;
     if (busy) return;
     const items = new Map(outlet.items.map((item) => [item.id, item]));
+    const periodStatus = clock ? resolveMealPeriod(outlet.periods, clock) : null;
     const invalid = cart.lines.some((line) => {
       const item = items.get(line.item.id);
       return (
         !item?.available ||
+        (clock !== undefined && !isItemInPeriod(item, periodStatus)) ||
         line.ids.some((id) => !item.groups.some((g) => g.options.some((o) => o.id === id))) ||
         item.groups.some((g) => {
           const count = g.options.filter((o) => line.ids.includes(o.id)).length;
@@ -253,7 +304,7 @@ export class MenuInteractor extends Store<{
     const lines = cart.lines.map((line) => ({ ...line, item: items.get(line.item.id)! }));
     const repriced = lines.some(({ item, ids }, index) => {
       const previous = cart.lines[index].item;
-      if (previous.price !== item.price) return true;
+      if (previous.price !== item.price || previous.tax_pct !== item.tax_pct) return true;
       const prices = new Map(previous.groups.flatMap((g) => g.options.map((o) => [o.id, o.price_delta] as const)));
       return item.groups.some((g) => g.options.some((o) => ids.includes(o.id) && prices.get(o.id) !== o.price_delta));
     });

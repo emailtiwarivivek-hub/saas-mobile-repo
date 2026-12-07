@@ -15,10 +15,16 @@ import type { Portal } from '../customer-home/interactor';
 import { pastels } from '../../verticals';
 import { useStore } from '../core';
 import {
-  MenuInteractor, cartTax, favouritesKey, itemMealPeriodName, outletTags, parseFavourites,
+  MenuInteractor, cartTotals, favouritesKey, isItemInPeriod, itemMealPeriodName, lineTotal, outletTags, parseFavourites,
   quantityLimitError, resolveMealPeriod, trimFavourites, unit, validOptionIds,
   type Favourite, type Item, type Outlet,
 } from './interactor';
+
+const sameOptionIds = (a: readonly string[], b: readonly string[]) => {
+  const left = new Set(a);
+  const right = new Set(b);
+  return left.size === right.size && [...left].every((id) => right.has(id));
+};
 
 const wrap = { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } as const;
 const rowStyle = { flexDirection: 'row', alignItems: 'center', gap: 8 } as const;
@@ -50,6 +56,10 @@ function ItemSheet({
   add,
   close,
   isFav,
+  savedIds,
+  inPeriod,
+  periodName,
+  orderable,
   toggleFav,
 }: {
   rib: Portal;
@@ -59,14 +69,30 @@ function ItemSheet({
   add: (ids: string[], qty: number) => void;
   close: () => void;
   isFav: boolean;
+  savedIds: string[] | null;
+  inPeriod: boolean;
+  periodName: string | null;
+  orderable: boolean;
   toggleFav: (ids: string[]) => void;
 }) {
   const c = useTheme();
   const accentInk = c.dark ? rib.config.tint : rib.config.accent;
-  const [ids, setIds] = useState<string[]>([]),
+  const [ids, setIds] = useState<string[]>(() => savedIds ?? []),
     [qty, setQty] = useState(1);
   const valid = item.groups.every((g) => !g.required || g.options.some((o) => ids.includes(o.id)));
   const missing = item.groups.find((g) => g.required && !g.options.some((o) => ids.includes(o.id)));
+  const heartSelected = isFav && (savedIds ? sameOptionIds(ids, savedIds) : !valid);
+  const canToggleFav = valid || (isFav && !savedIds);
+  const canOrder = orderable && valid;
+  const addLabel = !inPeriod
+    ? periodName
+      ? 'Available at ' + periodName
+      : 'Not served now'
+    : !orderable
+      ? 'Unavailable'
+      : valid
+        ? 'Add · ' + rib.money(lineTotal({ item, ids, qty }))
+        : 'Choose ' + missing!.name;
   return (
     <DetailSheet close={close}>
       <ListPage>
@@ -78,8 +104,15 @@ function ItemSheet({
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={isFav ? 'Remove from usuals' : 'Save to usuals'}
-              accessibilityState={{ selected: isFav }}
+              accessibilityLabel={
+                heartSelected
+                  ? 'Remove from usuals'
+                  : !canToggleFav && missing
+                    ? 'Choose ' + missing.name + ' to save to usuals'
+                    : 'Save to usuals'
+              }
+              accessibilityState={{ selected: heartSelected, disabled: !canToggleFav }}
+              disabled={!canToggleFav}
               onPress={() => toggleFav(ids)}
               style={{
                 width: 44,
@@ -88,9 +121,15 @@ function ItemSheet({
                 alignItems: 'center',
                 justifyContent: 'center',
                 backgroundColor: c.tile,
+                opacity: canToggleFav ? 1 : 0.45,
               }}
             >
-              <Heart size={18} color={isFav ? accentInk : c.muted} fill={isFav ? accentInk : 'none'} strokeWidth={2} />
+              <Heart
+                size={18}
+                color={heartSelected ? accentInk : c.muted}
+                fill={heartSelected ? accentInk : 'none'}
+                strokeWidth={2}
+              />
             </Pressable>
           </View>
           <Text style={[type.heading, type.mono, { color: c.ink }]}>{rib.money(item.price)}</Text>
@@ -125,13 +164,13 @@ function ItemSheet({
         ))}
         <Notice text={error} />
         <View style={[rowStyle, { gap: 16 }]}>
-          <AddStepper wide qty={qty} label={item.name} accent={rib.config.accent} disabled={qty >= 100}
+          <AddStepper wide qty={qty} label={item.name} accent={rib.config.accent} disabled={!orderable || qty >= 100}
             add={() => setQty(Math.min(100, qty + 1))} remove={() => setQty(Math.max(1, qty - 1))} />
           <View style={{ flex: 1 }}>
             <Action
               primary
-              label={valid ? 'Add · ' + rib.money(unit({ item, ids, qty }) * qty) : 'Choose ' + missing!.name}
-              disabled={!valid}
+              label={addLabel}
+              disabled={!canOrder}
               onPress={() => add(ids, qty)}
             />
           </View>
@@ -216,10 +255,9 @@ function CartSheet({
   const c = useTheme();
   const { cart, busy, error } = useStore(flow);
   const terms = outlet.pages.filter((p) => p.is_terms);
-  const subtotal = cart.lines.reduce((s, l) => s + unit(l) * l.qty, 0);
-  const tax = cartTax(cart.lines);
-  const total = Math.round((subtotal + tax) * 100) / 100;
-  const shortfall = typeof walletBalance === 'number' ? Math.round((total - walletBalance) * 100) / 100 : null;
+  const { subtotal, tax, total, totalPaise } = cartTotals(cart.lines);
+  const showWallet = outlet.payment_mode === 'account' && typeof walletBalance === 'number';
+  const shortfall = showWallet ? (totalPaise - Math.round(walletBalance * 100)) / 100 : null;
   const coupon = cart.coupon.trim();
   const matchedBanner = coupon
     ? outlet.banners.find((b) => !!b.coupon_code && b.coupon_code.trim().toLowerCase() === coupon.toLowerCase())
@@ -256,7 +294,7 @@ function CartSheet({
                     <View style={{ flex: 1, gap: 2 }}>
                       <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink }}>{line.item.name}</Text>
                       <Text numberOfLines={2} style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>{options || rib.money(unit(line)) + ' each'}</Text>
-                      <Text style={[type.mono, { fontSize: 13, lineHeight: 17, fontWeight: '700', color: c.ink }]}>{rib.money(unit(line) * line.qty)}</Text>
+                      <Text style={[type.mono, { fontSize: 13, lineHeight: 17, fontWeight: '700', color: c.ink }]}>{rib.money(lineTotal(line))}</Text>
                     </View>
                     <AddStepper qty={line.qty} label={line.item.name} accent={rib.config.accent} disabled={busy || line.qty >= 100}
                       add={() => flow.quantity(i, line.qty + 1)} remove={() => !busy && flow.quantity(i, line.qty - 1)} />
@@ -318,7 +356,7 @@ function CartSheet({
             </View>
           )}
           <BillRow strong label="Estimated total" value={rib.money(total)} />
-          {typeof walletBalance === 'number' && shortfall !== null && cart.lines.length > 0 && (
+          {showWallet && shortfall !== null && cart.lines.length > 0 && (
             <View style={[rowStyle, { minHeight: 28, marginTop: 4, paddingTop: 6, borderTopWidth: 1, borderColor: c.line }]}>
               <Wallet size={16} color={shortfall > 0 ? c.danger : c.success} strokeWidth={1.75} />
               <Text
@@ -344,7 +382,7 @@ function CartSheet({
         <Pressable accessibilityRole="button" accessibilityLabel={(busy ? 'Placing order' : 'Place order') + ', ' + rib.money(total)}
           accessibilityState={{ disabled: busy || !cart.lines.length, busy }} disabled={busy || !cart.lines.length}
           onPress={async () => {
-            const receipt = await flow.place(outlet);
+            const receipt = await flow.place(outlet, rib.clock());
             if (receipt) placed(receipt);
           }}
           style={{ minHeight: 56, borderRadius: 999, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8,
@@ -534,9 +572,7 @@ export function CustomerMenuRouter({
   const clock = rib.clock();
   const mealPeriod = outlet ? resolveMealPeriod(outlet.periods, clock) : null;
   const itemCount = state.cart.lines.reduce((count, line) => count + line.qty, 0);
-  const subtotal = state.cart.lines.reduce((sum, line) => sum + unit(line) * line.qty, 0);
-  const tax = cartTax(state.cart.lines);
-  const total = Math.round((subtotal + tax) * 100) / 100;
+  const { tax, total } = cartTotals(state.cart.lines);
   const c = useTheme();
   const accent = rib.config.accent;
   const accentInk = c.dark ? rib.config.tint : accent;
@@ -568,12 +604,26 @@ export function CustomerMenuRouter({
     return true;
   });
   const toggleFavourite = (outletId: string, target: Item, explicitIds?: string[]) => {
-    const exists = favs.some((f) => f.outlet_id === outletId && f.item_id === target.id);
+    const existing = favs.find((f) => f.outlet_id === outletId && f.item_id === target.id);
     let next: Favourite[];
-    if (exists) {
-      next = favs.filter((f) => !(f.outlet_id === outletId && f.item_id === target.id));
+    if (existing) {
+      if (
+        explicitIds !== undefined &&
+        !sameOptionIds(existing.option_ids, explicitIds) &&
+        validOptionIds(target, explicitIds) !== null
+      ) {
+        next = favs.map((f) =>
+          f.outlet_id === outletId && f.item_id === target.id ? { ...f, option_ids: [...explicitIds] } : f,
+        );
+      } else {
+        next = favs.filter((f) => !(f.outlet_id === outletId && f.item_id === target.id));
+      }
     } else {
       const cartLine = [...state.cart.lines].reverse().find((l) => l.item.id === target.id);
+      if (explicitIds === undefined && !cartLine && target.groups.some((g) => g.required)) {
+        selectItem(target);
+        return;
+      }
       const optionIds = explicitIds ?? cartLine?.ids ?? [];
       next = trimFavourites([...favs, { outlet_id: outletId, item_id: target.id, option_ids: [...optionIds] }]);
     }
@@ -830,14 +880,13 @@ export function CustomerMenuRouter({
             <View onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 8 }}>
               {gridWidth > 0 && <EntranceGroup>{[...items].sort((a, b) => Number(!!buyAgain?.has(b.name)) - Number(!!buyAgain?.has(a.name))).map((i) => {
                 const qty = countOf(i.id);
-                const inPeriod =
-                  !i.meal_period_ids.length ||
-                  (mealPeriod?.active === true && i.meal_period_ids.includes(mealPeriod.period.id));
+                const inPeriod = isItemInPeriod(i, mealPeriod);
                 const periodName = !inPeriod ? itemMealPeriodName(i, outlet.periods, clock) : null;
                 const orderable = outlet.open && i.available && inPeriod;
                 const fav = favMap.get(i.id);
                 const isFav = !!fav;
                 const usualIds = activeFilter.kind === 'usuals' && fav ? validOptionIds(i, fav.option_ids) : null;
+                const displayPrice = usualIds ? unit({ item: i, ids: usualIds, qty: 1 }) : i.price;
                 const newLine =
                   activeFilter.kind === 'usuals' && usualIds
                     ? state.cart.lines.findIndex(
@@ -866,13 +915,6 @@ export function CustomerMenuRouter({
                         .map((o) => o.name)
                         .join(', ')
                     : '';
-                const handleCardPress = () => {
-                  if (activeFilter.kind === 'usuals' && fav && usualIds !== null) {
-                    flow.add({ item: i, ids: usualIds, qty: 1 });
-                    return;
-                  }
-                  selectItem(i);
-                };
                 const handleAddPress = () => {
                   if (activeFilter.kind === 'usuals' && fav) {
                     if (usualIds !== null) {
@@ -905,7 +947,7 @@ export function CustomerMenuRouter({
                           accessibilityLabel={
                             i.name +
                             ', ' +
-                            rib.money(i.price) +
+                            rib.money(displayPrice) +
                             (typeof i.rating === 'number'
                               ? ', rated ' + i.rating.toFixed(1) + ' from ' + i.reviews + (i.reviews === 1 ? ' review' : ' reviews')
                               : '') +
@@ -920,7 +962,7 @@ export function CustomerMenuRouter({
                           }
                           disabled={!canAdd}
                           accessibilityState={{ disabled: !canAdd }}
-                          onPress={handleCardPress}
+                          onPress={() => selectItem(i)}
                           style={{ gap: 4 }}
                         >
                           <View style={{ opacity: orderable ? 1 : 0.5, borderRadius: 12, overflow: 'hidden' }}>
@@ -978,7 +1020,17 @@ export function CustomerMenuRouter({
                         </View>
                       </View>
                       <View style={[rowStyle, { gap: 4, justifyContent: 'space-between', marginTop: 4 }]}>
-                        <Text style={[type.mono, { fontSize: 13, lineHeight: 17, fontWeight: '700', color: c.ink, opacity: inPeriod ? 1 : 0.55 }]}>{rib.money(i.price)}</Text>
+                        <Text
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.8}
+                          style={[
+                            type.mono,
+                            { flexShrink: 1, fontSize: 13, lineHeight: 17, fontWeight: '700', color: c.ink, opacity: inPeriod ? 1 : 0.55 },
+                          ]}
+                        >
+                          {rib.money(displayPrice)}
+                        </Text>
                         {inPeriod ? (
                           <AddStepper small qty={qty} label={i.name} accent={accent} disabled={!canAdd}
                             add={handleAddPress}
@@ -1068,20 +1120,32 @@ export function CustomerMenuRouter({
           </Pressable>
         </Animated.View>
       )}
-      {item && outlet && (
-        <ItemSheet
-          rib={rib}
-          item={item}
-          inCart={countOf(item.id)}
-          error={state.error === quantityLimitError ? state.error : ''}
-          isFav={favMap.has(item.id)}
-          toggleFav={(ids) => toggleFavourite(outlet.outlet_id, item, ids)}
-          close={() => selectItem(null)}
-          add={(ids, qty) => {
-            if (flow.add({ item, ids, qty })) setItem(null);
-          }}
-        />
-      )}
+      {item && outlet && (() => {
+        const itemFav = favMap.get(item.id);
+        const itemSavedIds = itemFav ? validOptionIds(item, itemFav.option_ids) : null;
+        const itemInPeriod = isItemInPeriod(item, mealPeriod);
+        const itemPeriodName = !itemInPeriod ? itemMealPeriodName(item, outlet.periods, clock) : null;
+        const itemOrderable = outlet.open && item.available && itemInPeriod;
+        return (
+          <ItemSheet
+            key={item.id}
+            rib={rib}
+            item={item}
+            inCart={countOf(item.id)}
+            error={state.error === quantityLimitError ? state.error : ''}
+            isFav={!!itemFav}
+            savedIds={itemSavedIds}
+            inPeriod={itemInPeriod}
+            periodName={itemPeriodName}
+            orderable={itemOrderable}
+            toggleFav={(ids) => toggleFavourite(outlet.outlet_id, item, ids)}
+            close={() => selectItem(null)}
+            add={(ids, qty) => {
+              if (flow.add({ item, ids, qty })) setItem(null);
+            }}
+          />
+        );
+      })()}
       {cart && outlet && (
         <CartSheet
           rib={rib}

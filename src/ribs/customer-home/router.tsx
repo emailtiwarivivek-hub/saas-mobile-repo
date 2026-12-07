@@ -64,7 +64,8 @@ export function CustomerHomeRouter({
   const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60000));
   useEffect(() => {
     if (!active || (!food && !config.liveClock)) return;
-    const delay = food ? rib.nextMidnight(day) - Date.now() : 60000 - (Date.now() % 60000);
+    // A live clock (hotel check-out countdown) ticks every minute; other food layouts only need the day change.
+    const delay = config.liveClock || !food ? 60000 - (Date.now() % 60000) : rib.nextMidnight(day) - Date.now();
     const timer = setTimeout(() => setMinute(Math.floor(Date.now() / 60000)), delay);
     return () => clearTimeout(timer);
   }, [minute, config.liveClock, active, food, rib, day]);
