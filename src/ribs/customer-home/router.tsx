@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, BackHandler, View } from 'react-native';
 import { Text } from '../../text';
 import { useQuery } from '@tanstack/react-query';
-import { Action, EmptyState, Pressable, SuccessMoment, VerticalMark, Card, Copy, ListPage, Notice, PillTabBar, Skeleton } from '../../ui';
+import { Action, EmptyState, Pressable, SuccessMoment, Card, Copy, ListPage, Notice, PillTabBar, Skeleton } from '../../ui';
 import { BusinessStyle, type, useTheme } from '../../theme';
 import { EntranceGroup, Entrance, TabContent } from '../../motion';
 import { message } from '../../lib/api';
@@ -327,7 +327,6 @@ export function CustomerHomeRouter({
             paddingHorizontal: 16,
           }}
         >
-          <VerticalMark config={config} />
           <Text numberOfLines={1} style={{ flex: 1, fontSize: 16, lineHeight: 22, fontWeight: '600', color: c.ink }}>
             {profile.business}
           </Text>
