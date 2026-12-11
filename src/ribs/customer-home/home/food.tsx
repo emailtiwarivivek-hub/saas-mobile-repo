@@ -14,6 +14,7 @@ import { iconFor } from '../../customer-menu/router';
 import { pastels } from '../../../verticals';
 import { openOrder, type Portal } from '../interactor';
 import { dayDiff, bounded, chargeRows } from './shared';
+import { SpendChart } from './chart';
 
 /** Food and hotel figures, upcoming stays and meal plan details for Profile. */
 export function FoodFigures({ rib, home, orders, outlet, hotel, orderHistory }: {
@@ -423,6 +424,7 @@ export function FoodHome({
           </Pressable>)}
         </ScrollView>
       </Entrance>}
+      {!hotel && <SpendChart rib={rib} months={home?.spend_by_month} />}
       {!!shelves.length && <Entrance><Text style={[sectionTitle, { color: c.ink, marginBottom: 8 }]}>Shop by category</Text>
         {/* Two to a row, like the rest of the cards: a white card with the shelf's icon on its own soft colour, its name and size. */}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

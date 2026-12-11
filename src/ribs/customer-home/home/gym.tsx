@@ -1,17 +1,18 @@
 /** Gym: Home. */
 import { useRef, useState } from 'react';
 import { Download } from 'lucide-react-native';
-import { Entrance, CountUp } from '../../../motion';
+import { CountUp } from '../../../motion';
 import { ActivityIndicator, View } from 'react-native';
 import { Text } from '../../../text';
 import type { Due, Home } from '../../../lib/portal';
 import { buildReceiptHtml, shareReceipt } from '../../../lib/receipt';
-import { Action, EmptyState, Pressable, Card, Copy, Dot, Notice } from '../../../ui';
+import { Action, EmptyState, Pressable, Copy, Notice } from '../../../ui';
 import { type, useTheme } from '../../../theme';
 import { Banner, Figures, Section } from '../view';
 import { CustomerClassesRouter } from '../../customer-classes/router';
 import { type Portal } from '../interactor';
 import { dayDiff, bounded, total } from './shared';
+import { VisitsChart } from './chart';
 
 function GymDueRow({ rib, due, today }: { rib: Portal; due: Due; today: string }) {
   const c = useTheme();
@@ -89,8 +90,6 @@ export function GymHome({ rib, home, classes, refresh }: { rib: Portal; home: Ho
   const days = m ? Math.max(0, (Date.parse(m.ends_on) - Date.parse(rib.clock().day)) / 86400000) : 0;
   const today = rib.clock().day;
   const visits = home.checkins?.filter(v => dayDiff(today, rib.clock(Date.parse(v.at)).day) < 30);
-  const visitDays = new Set(visits?.map(v => rib.clock(Date.parse(v.at)).day));
-  const c = useTheme();
   const duration = m ? Math.max(1, (Date.parse(m.ends_on) - Date.parse(m.starts_on)) / 86400000) : 1;
   return (
     <>
@@ -109,16 +108,7 @@ export function GymHome({ rib, home, classes, refresh }: { rib: Portal; home: Ho
         visits && { label: 'Last 30 days', value: bounded(visits.length,20), unit: 'visits', detail: visits.map(v => <Copy key={v.id}>{rib.timestamp(v.at)} {v.site}</Copy>) },
       ]} />
       <CustomerClassesRouter rib={rib} home={home} refresh={refresh} preview open={classes} />
-      {!!visits?.length && <Entrance><Card><Copy heading>Last two weeks</Copy>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          {Array.from({length: 14}, (_, index) => {
-            const date = new Date(Date.parse(today) - (13-index)*86400000).toISOString().slice(0,10);
-            const hit = visitDays.has(date);
-            return <View key={date} accessible accessibilityLabel={date + (hit ? ', checked in' : ', no recorded visit')}>
-              <Dot color={hit ? (c.dark ? rib.config.tint : rib.config.accent) : c.line} /></View>;
-          })}
-        </View><Copy muted>Filled dots show recorded visits.</Copy>
-      </Card></Entrance>}
+      <VisitsChart rib={rib} weeks={home.visits_by_week} />
       {!!home.dues?.length && (
         <Section
           title={<>Dues · <CountUp amount={total(home.dues)} format={rib.money} /></>}

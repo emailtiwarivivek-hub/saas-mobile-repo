@@ -69,6 +69,7 @@ export type Lesson = {
 export type Home = {
   // Food
   wallet_balance?: number;
+  spend_by_month?: { month: string; amount: number }[]; // Café and restaurant: last 6 months as YYYY-MM, this month last
   points_balance?: number;
   plan_starts_on?: DateOnly;
   plan_ends_on?: DateOnly;
@@ -84,6 +85,7 @@ export type Home = {
   };
   dues?: Due[]; // amount is the unpaid balance
   checkins?: { id: ID; at: Timestamp; site: string | null }[]; // Latest 20
+  visits_by_week?: { week: DateOnly; visits: number }[]; // Last 8 weeks, Monday first, this week last
   class_bookings?: (GymClass & { id: ID })[]; // id is the cancellation ID
   classes?: GymClass[]; // Bookable occurrences in the next 7 days
 
