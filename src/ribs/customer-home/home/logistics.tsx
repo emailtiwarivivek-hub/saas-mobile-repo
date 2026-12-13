@@ -1,19 +1,48 @@
 /** Courier: Home. */
-import { Entrance, RefreshRow } from '../../../motion';
-import { useState } from 'react';
-import { Platform, Share, View } from 'react-native';
-import { ChevronRight, Share2 } from 'lucide-react-native';
+import { Entrance, EntranceGroup, RefreshRow } from '../../../motion';
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { FlatList, Platform, Share, StyleSheet, View } from 'react-native';
+import { Check, Package, PackageCheck, Truck } from 'lucide-react-native';
 import { Text } from '../../../text';
 import type { Home } from '../../../lib/portal';
 import { openWebPage, webPageUrl } from '../../../lib/web';
-import { Action, Card, Copy, DetailSheet, Dot, EmptyState, ListPage, Notice, Pill, Pressable } from '../../../ui';
-import { inkOn, size, space, type, useTheme } from '../../../theme';
-import { Figures, Section } from '../view';
+import { Action, Card, Copy, DateGroupCard, DetailSheet, Dot, EmptyState, FilterChip, HeroFigure, LedgerRow, ListPage, Notice, Pill } from '../../../ui';
+import { OnBand, space, type, useTheme } from '../../../theme';
+import { Figures } from '../view';
 import { shipmentLabel, type Portal } from '../interactor';
-import { dayDiff } from './shared';
+import { SoftBarChart } from './chart';
+import { groupByDay } from './shared';
 
-type Shipment = NonNullable<Home['shipments']>[number];
+type Shipment = NonNullable<Home['shipments']>[number] & {
+  created_at?: string | null;
+  pieces?: number | null;
+  drop_pincode?: string | null;
+};
+const emptyShipments: Shipment[] = [];
+const filters = ['All', 'Active', 'Delivered'] as const;
+const periods = ['Monthly', 'By status'] as const;
+const steps = ['Booked', 'Picked up', 'In transit', 'Out for delivery', 'Delivered'];
+const statusGroups = [
+  { status: 'booked', label: 'Booked' },
+  { status: 'in_transit', label: 'In transit' },
+  { status: 'out_for_delivery', label: 'Out for del.' },
+  { status: 'delivered', label: 'Delivered' },
+];
+const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'short', timeZone: 'UTC' });
 const trackRoute = (token: string) => 't/' + encodeURIComponent(token);
+const statusOf = (shipment: Shipment) => shipment.status.trim().toLowerCase().replace(/[- ]/g, '_');
+const isActive = (shipment: Shipment) => !['delivered', 'returned', 'cancelled', 'failed'].includes(statusOf(shipment));
+const isMoving = (shipment: Shipment) => ['picked_up', 'in_transit', 'out_for_delivery'].includes(statusOf(shipment));
+const shipmentKey = (shipment: Shipment) => String(shipment.number);
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm },
+  heroHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.sm },
+  checkpoints: { flexDirection: 'row', gap: space.xs },
+  checkpoint: { flex: 1, gap: space.xs },
+  checkpointBar: { height: 4, borderRadius: 2, borderCurve: 'continuous' },
+  flex: { flex: 1 },
+  list: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xl, gap: space.sm },
+});
 
 function eventsOf(shipment: Shipment) {
   if (shipment.events?.length) {
@@ -22,15 +51,64 @@ function eventsOf(shipment: Shipment) {
   return shipment.latest_event ? [shipment.latest_event] : [];
 }
 
+function latestUpdate(shipment: Shipment) {
+  return shipment.latest_event ?? eventsOf(shipment)[0];
+}
+
+function shipmentDate(shipment: Shipment) {
+  return shipment.created_at || latestUpdate(shipment)?.at || '';
+}
+
+function lastMove(shipment: Shipment) {
+  return Date.parse(latestUpdate(shipment)?.at ?? '') || Date.parse(shipment.created_at ?? '') || 0;
+}
+
+function monthlyBars(rib: Portal, day: string, shipments: Shipment[], data: Home['shipments_by_month']) {
+  const months = new Map<string, { delivered: number; total: number }>();
+  if (data != null) {
+    for (const entry of data) months.set(entry.month.slice(0, 7), entry);
+  } else {
+    for (const shipment of shipments) {
+      const at = Date.parse(latestUpdate(shipment)?.at ?? '');
+      if (!Number.isFinite(at)) continue;
+      const month = rib.clock(at).day.slice(0, 7);
+      const count = months.get(month) ?? { delivered: 0, total: 0 };
+      count.total++;
+      if (statusOf(shipment) === 'delivered') count.delivered++;
+      months.set(month, count);
+    }
+  }
+  const [year, month] = day.split('-').map(Number);
+  return Array.from({ length: 6 }, (_, index) => {
+    // Use UTC solely to step through already-local business calendar months.
+    const date = new Date(Date.UTC(year, month - 6 + index, 1));
+    const key = date.toISOString().slice(0, 7);
+    const { delivered, total } = months.get(key) ?? { delivered: 0, total: 0 };
+    const label = monthFormat.format(date);
+    return { key, label, value: delivered, figure: delivered,
+      caption: `${label} · ${total} ${total === 1 ? 'shipment' : 'shipments'}${data != null ? '' : ' in recent history'}`,
+      accessibilityLabel: `${label}, ${delivered} delivered, ${total} shipments` };
+  });
+}
+
+const ShipmentRow = memo(function ShipmentRow({ number, status, latest, pieces, pincode, onOpen }: {
+  number: number; status: string; latest?: string; pieces?: number | null; pincode?: string | null;
+  onOpen: (number: number) => void;
+}) {
+  const open = useCallback(() => onOpen(number), [number, onOpen]);
+  const parcel = [pieces != null ? `${pieces} ${pieces === 1 ? 'piece' : 'pieces'}` : undefined, pincode].filter(Boolean).join(' · ');
+  return <LedgerRow icon={Package} title={`#${number} · ${status}`} meta={latest} chip={parcel} onPress={open}
+    accessibilityLabel={[`View shipment ${number}`, status, latest, parcel].filter(Boolean).join(', ')} />;
+});
+
 function Checkpoints({ status, rib }: { status: string; rib: Portal }) {
   const c = useTheme();
-  const steps = ['Booked', 'Picked up', 'In transit', 'Out for delivery', 'Delivered'];
   const current = steps.indexOf(shipmentLabel(status.replace(/-/g, '_')));
   if (current < 0) return <Copy muted>{shipmentLabel(status)}</Copy>;
-  return <View style={{ flexDirection: 'row', gap: 4, marginVertical: 8 }}>
-    {steps.map((step, i) => <View key={step} style={{ flex: 1, gap: 4 }}>
-      <View style={{ height: 4, borderRadius: 2, backgroundColor: i <= current ? (c.onBand ? c.ink : c.dark ? rib.config.tint : rib.config.accent) : c.line }} />
-      <Text style={{ fontSize: 12, color: i === current ? c.ink : c.muted, fontWeight: i === current ? '600' : '400' }}>{step}</Text>
+  return <View style={styles.checkpoints}>
+    {steps.map((step, i) => <View key={step} style={styles.checkpoint}>
+      <View style={[styles.checkpointBar, { backgroundColor: i <= current ? (c.onBand ? c.ink : c.dark ? rib.config.tint : rib.config.accent) : c.line }]} />
+      <Text style={[type.label, { color: i === current ? c.ink : c.muted, fontWeight: i === current ? '600' : '400' }]}>{step}</Text>
     </View>)}
   </View>;
 }
@@ -52,20 +130,21 @@ function Timeline({ events, rib }: { events: { status: string; at: string }[]; r
   ))}</>;
 }
 
-function ShipmentDetail({ shipment, rib, onTrack, onShare, error }: {
+function ShipmentDetail({ shipment, rib, onTrack, onShare, error, sharing, shared }: {
   shipment: Shipment;
   rib: Portal;
   onTrack: () => void;
   onShare: () => void;
   error: string;
+  sharing: boolean;
+  shared: boolean;
 }) {
   const c = useTheme();
   const accent = c.dark ? rib.config.tint : rib.config.accent;
-  const primaryInk = inkOn(c.primary);
   const events = eventsOf(shipment);
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+      <View style={styles.heroHeader}>
         <Copy heading>Shipment #{shipment.number}</Copy>
         <Pill text={shipmentLabel(shipment.status)} accent={accent} />
       </View>
@@ -74,28 +153,11 @@ function ShipmentDetail({ shipment, rib, onTrack, onShare, error }: {
         {events.length ? <Timeline events={events} rib={rib} /> : <Copy muted>No tracking updates yet.</Copy>}
       </Card>
       <Notice text={error} />
-      <View style={{ gap: space.sm, marginTop: space.xs }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Share tracking link"
-          onPress={onShare}
-          style={({ pressed }) => ({
-            alignItems: 'center',
-            justifyContent: 'center',
-            minHeight: size.control,
-            paddingHorizontal: space.lg,
-            borderRadius: Math.min(c.buttonRadius, 24),
-            backgroundColor: c.primary,
-            opacity: pressed ? 0.85 : 1,
-          })}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <Share2 size={16} color={primaryInk} />
-            <Text style={[type.label, { color: primaryInk }]}>Share tracking link</Text>
-          </View>
-        </Pressable>
-        <Action label="Open full tracking" onPress={onTrack} />
-      </View>
+      <Action primary label="Share tracking link" loading={sharing} onPress={onShare} />
+      {shared ? <View accessibilityLiveRegion="polite" style={styles.row}>
+        <Check size={16} color={c.success} /><Copy muted>Tracking link shared</Copy>
+      </View> : null}
+      <Action label="Open full tracking" onPress={onTrack} />
     </>
   );
 }
@@ -105,30 +167,68 @@ export function ShipmentsHome({ rib, home }: { rib: Portal; home: Home }) {
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<number | null>(null);
   const [bucket, setBucket] = useState<'moving' | 'delivered' | null>(null);
-  const shipments = home.shipments ?? [];
-  const lastMove = (s: Shipment) => Date.parse(s.latest_event?.at ?? '') || 0;
-  const moving = shipments.filter(s => ['picked_up', 'in_transit', 'out_for_delivery'].includes(s.status));
-  // The parcel that moved most recently leads, so the one arriving today is on top.
-  const featured = [...shipments].filter(s => !['delivered', 'returned', 'cancelled', 'failed'].includes(s.status))
-    .sort((a, b) => lastMove(b) - lastMove(a))[0];
-  const delivered = shipments.filter(s => s.status === 'delivered' && s.latest_event?.status === 'delivered' &&
-    dayDiff(rib.clock().day, rib.clock(Date.parse(s.latest_event.at)).day) < 30);
-  const active = selected !== null ? shipments.find(s => s.number === selected) : undefined;
-  const movingLabel = shipments.length === 20 ? 'On the way · recent 20' : 'On the way';
-  const deliveredLabel = shipments.length === 20 ? 'Delivered · 30 days (recent 20)' : 'Delivered · 30 days';
+  const [filter, setFilter] = useState<typeof filters[number]>('All');
+  const [period, setPeriod] = useState<string>(periods[0]);
+  const [sharing, setSharing] = useState(false);
+  const [shared, setShared] = useState(false);
+  const shareAttempt = useRef(0);
+  const shipments: Shipment[] = home.shipments ?? emptyShipments;
+  const today = rib.clock().day;
 
-  const openShipment = (shipment: Shipment) => {
+  const { moving, delivered, featured } = useMemo(() => {
+    const moving = shipments.filter(isMoving);
+    const featured = shipments.filter(isActive).sort((a, b) => lastMove(b) - lastMove(a))[0];
+    const delivered = shipments.filter(shipment => {
+      const event = latestUpdate(shipment);
+      if (statusOf(shipment) !== 'delivered' || !event) return false;
+      const at = Date.parse(event.at);
+      if (!Number.isFinite(at)) return false;
+      const day = rib.clock(at).day;
+      return day <= today && (Date.parse(today) - Date.parse(day)) / 86400000 < 30;
+    });
+    return { moving, featured, delivered };
+  }, [shipments, rib, today]);
+  const featuredEvent = featured ? latestUpdate(featured) : undefined;
+  const active = selected !== null ? shipments.find(s => s.number === selected) : undefined;
+  const recentOnly = shipments.length === 20 ? 'Recent 20 shipments' : undefined;
+  const groups = useMemo(() => {
+    const matching = shipments.filter(shipment => filter === 'All' ||
+      (filter === 'Active' ? isActive(shipment) : statusOf(shipment) === 'delivered'));
+    const grouped = groupByDay(matching, shipmentDate, rib).sort((a, b) => b.day.localeCompare(a.day));
+    const undated = matching.filter(shipment => !Number.isFinite(Date.parse(shipmentDate(shipment))));
+    return undated.length ? [...grouped, { day: '', items: undated }] : grouped;
+  }, [shipments, filter, rib]);
+
+  const monthBars = useMemo(() => monthlyBars(rib, today, shipments, home.shipments_by_month),
+    [rib, today, shipments, home.shipments_by_month]);
+  const statusBars = useMemo(() => {
+    return statusGroups.map(({ status, label }) => {
+      const value = shipments.filter(shipment => status === 'in_transit'
+        ? ['picked_up', 'in_transit'].includes(statusOf(shipment))
+        : statusOf(shipment) === status).length;
+      const caption = shipmentLabel(status);
+      return { label, value, figure: value, caption, accessibilityLabel: caption + ', ' + value };
+    });
+  }, [shipments]);
+
+  const resetShare = useCallback(() => {
+    shareAttempt.current++;
     setError('');
+    setSharing(false);
+    setShared(false);
+  }, []);
+  const openShipment = useCallback((number: number) => {
+    resetShare();
     setBucket(null);
-    setSelected(shipment.number);
-  };
+    setSelected(number);
+  }, [resetShare]);
   const openBucket = (next: 'moving' | 'delivered') => {
-    setError('');
+    resetShare();
     setSelected(null);
     setBucket(next);
   };
   const closeSheet = () => {
-    setError('');
+    resetShare();
     setSelected(null);
     setBucket(null);
   };
@@ -136,88 +236,107 @@ export function ShipmentsHome({ rib, home }: { rib: Portal; home: Home }) {
     setError('');
     void openWebPage(trackRoute(token)).catch(() => setError('Could not open shipment tracking.'));
   };
-  const share = (shipment: Shipment) => {
+  const share = async (shipment: Shipment) => {
+    if (sharing) return;
+    const attempt = ++shareAttempt.current;
     setError('');
-    const url = webPageUrl(trackRoute(shipment.track_token));
-    const title = 'Shipment #' + shipment.number;
-    void Share.share(Platform.OS === 'ios' ? { title, url } : { title, message: url })
-      .catch(() => setError('Could not share tracking link.'));
+    setShared(false);
+    setSharing(true);
+    try {
+      const url = webPageUrl(trackRoute(shipment.track_token));
+      const title = 'Shipment #' + shipment.number;
+      const result = await Share.share(Platform.OS === 'ios' ? { title, url } : { title, message: url });
+      if (shareAttempt.current === attempt) setShared(result.action === Share.sharedAction);
+    } catch {
+      if (shareAttempt.current === attempt) setError('Could not share tracking link.');
+    } finally {
+      if (shareAttempt.current === attempt) setSharing(false);
+    }
   };
-  const shipmentRow = (s: Shipment) => (
-    <Pressable
-      key={s.number}
-      accessibilityRole="button"
-      accessibilityLabel={'View shipment ' + s.number + ', ' + shipmentLabel(s.status)}
-      onPress={() => openShipment(s)}
-      style={{ minHeight: 44, justifyContent: 'center' }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <Copy heading>#{s.number} · {shipmentLabel(s.status)}</Copy>
-          {s.latest_event && <Copy muted>{shipmentLabel(s.latest_event.status)} · {rib.timestamp(s.latest_event.at)}</Copy>}
-        </View>
-        <ChevronRight size={18} color={c.muted} />
-      </View>
-    </Pressable>
-  );
-  const summary = (rows: Shipment[]) => rows.length ? (
-    <Card>
-      {rows.map((s, i) => (
-        <View key={s.number} style={i > 0 ? { borderTopWidth: 1, borderTopColor: c.line, paddingTop: 8 } : undefined}>
-          {shipmentRow(s)}
-        </View>
-      ))}
-    </Card>
-  ) : <Copy>No matching shipments in recent history.</Copy>;
+
+  const renderShipment = useCallback(({ item }: { item: Shipment }) => {
+    const event = latestUpdate(item);
+    const latest = event && Number.isFinite(Date.parse(event.at))
+      ? shipmentLabel(event.status) + ' · ' + rib.timestamp(event.at)
+      : undefined;
+    return <Entrance><RefreshRow revision={item}>
+      <ShipmentRow number={item.number} status={shipmentLabel(statusOf(item))} latest={latest}
+        pieces={item.pieces} pincode={item.drop_pincode} onOpen={openShipment} />
+    </RefreshRow></Entrance>;
+  }, [rib, openShipment]);
 
   return (
     <>
-      {!home.shipments?.length && <EmptyState text="No shipments yet." />}
-      {featured && (
-        <Entrance key={featured.track_token}><RefreshRow revision={featured}><Pressable
-          accessibilityRole="button"
-          accessibilityLabel={'View shipment ' + featured.number + ', ' + shipmentLabel(featured.status)}
-          onPress={() => openShipment(featured)}
-        >
+      {!shipments.length ? <Entrance><EmptyState text="No shipments yet." /></Entrance> : null}
+      {featured ? <Entrance>
+        <RefreshRow revision={featured}>
           <Card band>
-            <View
-              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}
-            >
-              <Copy heading>#{featured.number}</Copy>
-              <Pill text={shipmentLabel(featured.status)} accent={rib.config.bandInk} />
+            <Copy muted>Active parcel</Copy>
+            <View style={styles.heroHeader}>
+              <HeroFigure value={'#' + featured.number} />
+              <Pill text={shipmentLabel(statusOf(featured))} accent={rib.config.bandInk} />
             </View>
-            <Checkpoints status={featured.status} rib={rib} />
-            <Timeline events={eventsOf(featured).slice(0, 3)} rib={rib} />
-            <Copy muted>View details</Copy>
+            <Checkpoints status={statusOf(featured)} rib={rib} />
+            <Copy muted>{featuredEvent && Number.isFinite(Date.parse(featuredEvent.at))
+              ? 'Updated ' + rib.timestamp(featuredEvent.at)
+              : 'No tracking updates yet.'}</Copy>
+            <OnBand.Provider value={false}>
+              <Action primary label="Track parcel" onPress={() => openShipment(featured.number)} />
+            </OnBand.Provider>
           </Card>
-        </Pressable></RefreshRow></Entrance>
-      )}
-      {!!shipments.length && <Figures items={[
-        { label: movingLabel, value: moving.length, open: () => openBucket('moving') },
-        { label: deliveredLabel, value: delivered.length, open: () => openBucket('delivered') },
-      ]} />}
-      <Section title={featured ? 'Other shipments' : 'Recent shipments'} revisions={shipments.filter(s => s !== featured)}
-        rows={shipments.filter(s => s !== featured).map(shipmentRow)} />
-      {(active || bucket) && (
+        </RefreshRow>
+      </Entrance> : null}
+      <Figures items={[
+        { label: 'On the way', value: moving.length, caption: recentOnly, icon: Truck, open: () => openBucket('moving') },
+        { label: 'Delivered (30d)', value: delivered.length, caption: recentOnly, icon: PackageCheck, open: () => openBucket('delivered') },
+      ]} />
+      <SoftBarChart key={period} title={period === 'Monthly' ? 'Deliveries per month' : 'Recent shipments by status'}
+        bars={period === 'Monthly' ? monthBars : statusBars} selectedIndex={period === 'Monthly' ? 5 : 0}
+        period={period} periods={periods} onPeriod={setPeriod} unit={period === 'Monthly' ? 'delivered' : 'parcels'}
+        accent={c.dark ? rib.config.tint : rib.config.accent} />
+      {shipments.length ? <>
+        <Entrance>
+          <Copy heading>Shipments</Copy>
+          <View style={styles.row}>
+            {filters.map(value => <FilterChip key={value} label={value} selected={filter === value} onPress={() => setFilter(value)} />)}
+          </View>
+        </Entrance>
+        {groups.map(({ day, items }) => <Entrance key={day}>
+          <DateGroupCard date={day ? rib.date(day) : 'Date unavailable'} total={items.length} totalLabel="Parcels">
+            {items.map(item => <View key={item.number}>{renderShipment({ item })}</View>)}
+          </DateGroupCard>
+        </Entrance>)}
+        {!groups.length ? <Entrance><EmptyState text="No shipments match this filter." /></Entrance> : null}
+      </> : null}
+      {active || bucket ? (
         <DetailSheet close={closeSheet}>
-          <ListPage key={active ? 'shipment-' + active.number : 'bucket-' + bucket}>
-            {active ? (
+          {active ? (
+            <ListPage key={active.number}>
               <ShipmentDetail
                 shipment={active}
                 rib={rib}
                 onTrack={() => track(active.track_token)}
-                onShare={() => share(active)}
+                onShare={() => void share(active)}
                 error={error}
+                sharing={sharing}
+                shared={shared}
               />
-            ) : (
-              <>
-                <Copy heading>{bucket === 'moving' ? movingLabel : deliveredLabel}</Copy>
-                {summary(bucket === 'moving' ? moving : delivered)}
-              </>
-            )}
-          </ListPage>
+            </ListPage>
+          ) : (
+            <EntranceGroup>
+              <FlatList
+                style={styles.flex}
+                contentContainerStyle={styles.list}
+                data={bucket === 'moving' ? moving : delivered}
+                keyExtractor={shipmentKey}
+                renderItem={renderShipment}
+                ListHeaderComponent={<Copy heading>{bucket === 'moving' ? 'On the way' : 'Delivered · 30 days'}</Copy>}
+                ListEmptyComponent={<Copy>No matching shipments in recent history.</Copy>}
+              />
+            </EntranceGroup>
+          )}
         </DetailSheet>
-      )}
+      ) : null}
     </>
   );
 }
