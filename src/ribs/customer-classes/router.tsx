@@ -10,7 +10,7 @@ import type { Portal } from '../customer-home/interactor';
 import { Section } from '../customer-home/view';
 
 import { Entrance, useTransition } from '../../motion';
-import { inkOn, shadow, type, useTheme } from '../../theme';
+import { inkOn, type, useTheme } from '../../theme';
 
 const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' });
 
@@ -46,6 +46,7 @@ function FullPill() {
         justifyContent: 'center',
         borderRadius: 24,
         backgroundColor: c.tile,
+        ...c.edge,
       }}
     >
       <Text style={[type.label, { color: c.muted }]}>Full</Text>
@@ -60,7 +61,8 @@ function BookingButton({ booked, busy, change, loading = false }: { booked: bool
     accessibilityState={{ disabled: busy, busy: loading }} disabled={busy} onPress={change}>
     <Animated.View style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 24,
       width: progress.interpolate({ inputRange: [0, 1], outputRange: [72, 104] }),
-      backgroundColor: progress.interpolate({ inputRange: [0, 1], outputRange: [c.primary, c.tile] }) }}>
+      backgroundColor: progress.interpolate({ inputRange: [0, 1], outputRange: [c.primary, c.tile] }),
+      borderWidth: c.dark ? 0 : 1, borderColor: progress.interpolate({ inputRange: [0, 1], outputRange: [c.primary, c.line] }) }}>
       {loading ? <ActivityIndicator size="small" color={booked ? c.ink : inkOn(c.primary)} style={{ position: 'absolute' }} /> : null}
       <AnimatedText aria-hidden style={[type.label, { color: inkOn(c.primary), opacity: loading ? 0 : Animated.subtract(1, progress) }]}>Book</AnimatedText>
       <Animated.View aria-hidden style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', opacity: loading ? 0 : progress }]}>
@@ -237,7 +239,7 @@ export function CustomerClassesRouter({
                       gap: 2,
                       backgroundColor: selected ? c.primary : c.paper,
                     },
-                    !selected && (c.dark ? { borderWidth: 1, borderColor: c.line } : shadow),
+                    !selected && { borderWidth: 1, borderColor: c.line },
                   ]}
                 >
                   <Text style={[type.label, { color: sub }]}>{weekday}</Text>

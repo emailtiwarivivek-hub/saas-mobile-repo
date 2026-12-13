@@ -71,7 +71,7 @@ function GymDueRow({ rib, due, today }: { rib: Portal; due: Due; today: string }
             justifyContent: 'center',
             gap: 4,
             backgroundColor: c.tile,
-            borderWidth: c.dark ? 1 : 0,
+            borderWidth: 1,
             borderColor: c.line,
             opacity: busy ? 0.7 : 1,
           }}

@@ -71,7 +71,7 @@ export function Card({ children, style, band = false }: { children: ReactNode; s
   // White tiles on the grey page with a soft shadow; the focal card is the business's gradient.
   const card = <View style={[{
     backgroundColor: focal ? config.band : c.paper, borderRadius: c.cardRadius + (focal ? 4 : 0), overflow: focal ? 'hidden' : 'visible',
-    padding: focal ? 18 : 16, gap: space.sm }, c.dark ? { borderWidth: focal ? 0 : 1, borderColor: c.line } : !focal && shadow, style]}>
+    padding: focal ? 18 : 16, gap: space.sm }, c.dark ? { borderWidth: focal ? 0 : 1, borderColor: c.line } : !focal && { ...shadow, ...c.edge }, style]}>
     {focal && <Glow config={config} />}{children}</View>;
   return band ? <OnBand.Provider value>{card}</OnBand.Provider> : card;
 }
@@ -152,7 +152,7 @@ export function BadgeIconButton({ icon: Icon, badge = false, onPress, accessibil
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress?: () => void }) {
   const c = useTheme();
   return <Pressable accessibilityRole={onPress ? 'button' : 'text'} aria-selected={selected} accessibilityState={{ selected }} onPress={onPress}
-    style={[center, { minHeight: 40, paddingHorizontal: 16, borderRadius: 999, backgroundColor: selected ? c.primary : c.paper }]}>
+    style={[center, { minHeight: 40, paddingHorizontal: 16, borderRadius: 999, backgroundColor: selected ? c.primary : c.paper }, !selected && c.edge]}>
     <Text style={[type.label, { color: selected ? inkOn(c.primary) : c.ink }]}>{label}</Text></Pressable>;
 }
 
@@ -255,13 +255,13 @@ export function Pill({ text, accent }: { text: string; accent: string }) {
 
 export function Signature({ text }: { text: string }) {
   const c = useTheme();
-  return <View style={[center, { minWidth: 54, minHeight: 54, paddingHorizontal: 6, backgroundColor: c.tile, borderRadius: 16 }]}>
+  return <View style={[center, { minWidth: 54, minHeight: 54, paddingHorizontal: 6, backgroundColor: c.tile, borderRadius: 16 }, c.edge]}>
     <Text style={[type.label, type.mono, { color: c.ink }]}>{text}</Text></View>;
 }
 
 export function SearchField({ value, change, label }: { value: string; change: (text: string) => void; label: string }) {
   const c = useTheme();
-  return <View style={[row, { minHeight: 48, borderRadius: 999, paddingHorizontal: space.lg, backgroundColor: c.paper }, c.dark ? { borderWidth: 1, borderColor: c.line } : shadow]}>
+  return <View style={[row, { minHeight: 48, borderRadius: 999, paddingHorizontal: space.lg, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line }]}>
     <Search color={c.muted} size={20} />
     <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={c.muted} value={value} onChangeText={change}
       autoCapitalize="none" autoCorrect={false} returnKeyType="search" style={[type.text, { flex: 1, minHeight: 48, color: c.ink }]} />
@@ -276,6 +276,7 @@ export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab;
   const config = useContext(BusinessStyle);
   const accent = config ? (c.dark ? config.tint : config.accent) : c.primary;
   const pill = config ? (c.dark ? config.tint + '33' : config.accent + '1a') : c.tile;
+  const pillEdge = config ? null : c.edge;
   const width = Math.min(86, (useWindowDimensions().width - 24) / tabs.length);
   const reduced = useReducedMotion();
   const index = tabs.indexOf(active);
@@ -284,8 +285,8 @@ export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab;
     if (reduced === false) animate(position, index, 160); else position.setValue(index);
     return () => position.stopAnimation();
   }, [index, position, reduced]);
-  return <View accessibilityRole="tablist" style={[row, shadow, { alignSelf: 'center', backgroundColor: c.paper, gap: 0, padding: 4, borderRadius: 32, marginVertical: 8, borderWidth: c.dark ? 1 : 0, borderColor: c.line }]}>
-    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 4, top: 4, bottom: 4, width, borderRadius: 24, backgroundColor: pill, transform: [{ translateX: Animated.multiply(position, width) }] }}/>
+  return <View accessibilityRole="tablist" style={[row, shadow, { alignSelf: 'center', backgroundColor: c.paper, gap: 0, padding: 4, borderRadius: 32, marginVertical: 8, borderWidth: 1, borderColor: c.line }]}>
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 4, top: 4, bottom: 4, width, borderRadius: 24, backgroundColor: pill, ...pillEdge, transform: [{ translateX: Animated.multiply(position, width) }] }}/>
     {tabs.map((tab, i) => {
       const Icon = icons[tab];
       const selected = tab === active;
@@ -312,10 +313,11 @@ export function ListPage({children,refresh,refreshing=false}:{children:ReactNode
 export function Skeleton() {
   const c=useTheme();
   const opacity = useShimmer();
+  const bar = c.dark ? c.tile : c.line; // a very light neutral so the shimmer reads on white
   return <Animated.View accessible accessibilityLabel="Loading" style={{ gap: 12, opacity }}>
     {[96, 56, 56].map((height, i) => <Card key={i} style={{ minHeight: height, justifyContent: 'center' }}>
-      <View style={{ height: 12, width: i ? '56%' : '36%', borderRadius: 8, backgroundColor: c.tile }} />
-      <View style={{ height: i ? 8 : 16, width: i ? '32%' : '68%', borderRadius: 8, backgroundColor: c.tile }} />
+      <View style={{ height: 12, width: i ? '56%' : '36%', borderRadius: 8, backgroundColor: bar }} />
+      <View style={{ height: i ? 8 : 16, width: i ? '32%' : '68%', borderRadius: 8, backgroundColor: bar }} />
     </Card>)}
   </Animated.View>;
 }
@@ -391,7 +393,7 @@ export function Segmented<T extends string>({ options, value, change, label }: {
   }, [index, position, reduced]);
   const step = width / options.length;
   return <View accessibilityRole="radiogroup" accessibilityLabel={label} onLayout={e => setWidth(e.nativeEvent.layout.width - 8)}
-    style={[row, { gap: 0, padding: 4, borderRadius: 999, backgroundColor: c.tile }]}>
+    style={[row, { gap: 0, padding: 4, borderRadius: 999, backgroundColor: c.tile }, c.edge]}>
     {width > 0 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 4, top: 4, bottom: 4, width: step, borderRadius: 999,
       backgroundColor: c.primary, transform: [{ translateX: Animated.multiply(position, step) }] }]} />}
     {options.map(o => <NativePressable key={o.value} accessibilityRole="radio" accessibilityState={{ checked: o.value === value }} aria-checked={o.value === value}

@@ -42,7 +42,7 @@ export const iconFor = (text: string) => categoryIcons.find(([pattern]) => patte
 function ItemArt({ item, size, height }: { item: Item; size: number; height: number }) {
   const c = useTheme();
   return (
-    <View style={{ height, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+    <View style={{ height, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
       {createElement(iconFor(item.category + ' ' + item.name), { size, color: c.muted, strokeWidth: 1.5 })}
     </View>
   );
@@ -121,6 +121,7 @@ function ItemSheet({
                 alignItems: 'center',
                 justifyContent: 'center',
                 backgroundColor: c.tile,
+                ...c.edge,
                 opacity: canToggleFav ? 1 : 0.45,
               }}
             >
@@ -217,7 +218,7 @@ function Field({
             padding: 12,
             borderRadius: 12,
             borderWidth: 1.5,
-            borderColor: focused ? c.focus : 'transparent',
+            borderColor: focused ? c.focus : c.dark ? 'transparent' : c.line,
           },
         ]}
       />
@@ -266,7 +267,7 @@ function CartSheet({
           <Card style={{ gap: 0, paddingVertical: 8 }}>
             {/* Like a delivery app's cart: who it's from and how many items, then the lines. */}
             <View style={[rowStyle, { gap: 12, paddingVertical: 6 }]}>
-              <View style={{ width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+              <View style={{ width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
                 <ShoppingBag size={20} color={c.ink} strokeWidth={1.75} />
               </View>
               <View style={{ flex: 1 }}>
@@ -357,7 +358,7 @@ function CartSheet({
           )}
         </Card>
         {!!error && (
-          <Animated.View style={{ transform: [{ scale: shake }], padding: 12, borderRadius: 12, backgroundColor: c.tile }}>
+          <Animated.View style={{ transform: [{ scale: shake }], padding: 12, borderRadius: 12, backgroundColor: c.tile, ...c.edge }}>
             <Notice text={error} />
           </Animated.View>
         )}
@@ -706,7 +707,7 @@ export function CustomerMenuRouter({
                       gap: 8,
                       padding: 10,
                       borderRadius: 16,
-                      borderWidth: c.dark ? 1 : 0,
+                      borderWidth: 1,
                       borderColor: c.line,
                       backgroundColor: c.paper,
                       ...(c.dark ? null : shadow),
@@ -872,7 +873,7 @@ export function CustomerMenuRouter({
                         gap: 4,
                         padding: 8,
                         borderRadius: 16,
-                        borderWidth: c.dark ? 1 : 0,
+                        borderWidth: 1,
                         borderColor: c.line,
                         backgroundColor: c.paper,
                         ...(c.dark ? null : shadow),

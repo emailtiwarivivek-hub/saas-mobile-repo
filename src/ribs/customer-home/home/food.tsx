@@ -118,7 +118,7 @@ function StayBandBody({
   return (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-        <View style={{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+        <View style={{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
           <BedDouble size={20} color={c.ink} strokeWidth={1.75} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
@@ -129,7 +129,7 @@ function StayBandBody({
         </View>
       </View>
       {checkout ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: 12, backgroundColor: c.tile }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: 12, backgroundColor: c.tile, ...c.edge }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1 }}>
             <Clock size={15} color={c.ink} strokeWidth={2} />
             <Text style={[type.label, type.mono, { color: c.ink, fontWeight: '600', flexShrink: 1 }]}>
@@ -156,7 +156,7 @@ function StayBandBody({
             <CountUp amount={folio} format={rib.money} />
           </Text>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: 999, backgroundColor: c.tile }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: 999, backgroundColor: c.tile, ...c.edge }}>
           <Receipt size={15} color={c.ink} strokeWidth={2} />
           <Text style={[type.label, { color: c.ink, fontWeight: '600' }]}>View charges</Text>
           <ChevronRight size={16} color={c.ink} />
@@ -311,7 +311,7 @@ function VenueGuide({ rib, outlet }: { rib: Portal; outlet?: Menu['outlets'][num
                   onPress={() => setSelectedPageId(key)}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44, paddingVertical: space.sm }}
                 >
-                  <View style={{ width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+                  <View style={{ width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
                     {createElement(guideIconFor(title), { size: 16, color: c.dark ? rib.config.tint : rib.config.accent, strokeWidth: 2 })}
                   </View>
                   <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '500', color: c.ink }}>
@@ -412,8 +412,8 @@ export function FoodHome({
       {!!favorites.length && <Entrance><Text style={[sectionTitle, { color: c.ink }]}>Order again</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 8 }}>
           {favorites.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={'Order ' + item.name + ' again, ' + rib.money(item.price)} onPress={() => reorder(item)}
-            style={{ width: 128, gap: 4, padding: 8, borderRadius: 16, borderWidth: c.dark ? 1 : 0, borderColor: c.line, backgroundColor: c.paper, ...(c.dark ? null : shadow) }}>
-            <View style={{ height: 88, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+            style={{ width: 128, gap: 4, padding: 8, borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: c.paper, ...(c.dark ? null : shadow) }}>
+            <View style={{ height: 88, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
               {createElement(iconFor(item.category + ' ' + item.name), { size: 34, color: c.muted, strokeWidth: 1.5 })}
             </View>
             <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink, minHeight: 34 }}>{item.name}</Text>
@@ -433,7 +433,7 @@ export function FoodHome({
             return <View key={shelf.label} style={{ flexBasis: '45%', flexGrow: 1 }}><Pressable accessibilityRole="button"
               accessibilityLabel={'Shop ' + shelf.label + ', ' + shelf.count + (shelf.count === 1 ? ' item' : ' items')} onPress={shelf.press}
               style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, padding: 12, borderRadius: c.cardRadius, backgroundColor: c.paper },
-                c.dark ? { borderWidth: 1, borderColor: c.line } : shadow]}>
+                c.dark ? { borderWidth: 1, borderColor: c.line } : { ...shadow, ...c.edge }]}>
               <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: tone.fill[n % 6] }}>
                 {createElement(iconFor(shelf.icon), { size: 22, color: tone.ink[n % 6], strokeWidth: 2 })}
               </View>

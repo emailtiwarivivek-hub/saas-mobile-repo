@@ -77,7 +77,7 @@ function HospitalBillRow({ rib, bill, today }: { rib: Portal; bill: HospitalBill
             justifyContent: 'center',
             gap: 4,
             backgroundColor: c.tile,
-            borderWidth: c.dark ? 1 : 0,
+            borderWidth: 1,
             borderColor: c.line,
             opacity: busy ? 0.7 : 1,
           }}

@@ -7,7 +7,7 @@ import { Text } from '../../../text';
 import type { Due, Home, Lesson } from '../../../lib/portal';
 import { buildReceiptHtml, shareReceipt } from '../../../lib/receipt';
 import { Action, EmptyState, Pressable, Card, Copy, Notice } from '../../../ui';
-import { inkOn, shadow, type, useTheme } from '../../../theme';
+import { inkOn, type, useTheme } from '../../../theme';
 import { Banner, Figures, Section } from '../view';
 import { pastels, verticalConfig } from '../../../verticals';
 import { type Portal } from '../interactor';
@@ -95,7 +95,7 @@ export function TimetableRouter({ rib, home }: { rib: Portal; home: Home }) {
                       justifyContent: 'center',
                       backgroundColor: isSelected ? c.primary : c.paper,
                     },
-                    c.dark ? { borderWidth: isSelected ? 0 : 1, borderColor: c.line } : !isSelected && shadow,
+                    { borderWidth: isSelected ? 0 : 1, borderColor: c.line },
                   ]}
                 >
                   <Text numberOfLines={1} style={[type.label, { color: fg, fontWeight: isSelected ? '600' : '500' }]}>
@@ -197,7 +197,7 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
                           justifyContent: 'center',
                           gap: 4,
                           backgroundColor: c.tile,
-                          borderWidth: c.dark ? 1 : 0,
+                          borderWidth: 1,
                           borderColor: c.line,
                           opacity: busy ? 0.7 : 1,
                         }}

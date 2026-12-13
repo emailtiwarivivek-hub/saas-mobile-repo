@@ -107,7 +107,7 @@ export function Figures({ items }: { items: (Figure | false | undefined | null)[
           accessibilityLabel={item.label + ', ' + (item.a11yValue ?? item.value) + (item.unit ? ' ' + item.unit : '')}
           style={[{ minHeight: wide ? 72 : 112, padding: 16, gap: wide ? 12 : 10, backgroundColor: c.paper,
             borderRadius: c.cardRadius, flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch',
-            justifyContent: 'space-between' }, c.dark ? { borderWidth: 1, borderColor: c.line } : shadow]}>
+            justifyContent: 'space-between' }, c.dark ? { borderWidth: 1, borderColor: c.line } : { ...shadow, ...c.edge }]}>
           {wide ? <>{chip}<View style={{ flex: 1 }}>{name}{value}</View><ChevronRight size={18} color={c.muted} /></>
             : <><View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>{chip}<ChevronRight size={16} color={c.muted} /></View>
               <View>{value}{name}</View></>}

@@ -5,7 +5,7 @@ import { ActivityIndicator, Animated, View } from 'react-native';
 import { Text, TextInput } from '../../text';
 import { Action, EmptyState, Pressable, Card, ConfirmDialog, DetailSheet, ListPage, Notice } from '../../ui';
 import { Entrance, RefreshRow, useTransition } from '../../motion';
-import { shadow, type, useTheme } from '../../theme';
+import { type, useTheme } from '../../theme';
 import type { OrderSummary } from '../../lib/portal';
 import { ApiError, message } from '../../lib/api';
 import { buildReceiptHtml, shareReceipt, type ReceiptLine } from '../../lib/receipt';
@@ -233,7 +233,7 @@ function HistoryCard({
   }
   return <Entrance><RefreshRow revision={order}><Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
     <Pressable accessibilityRole="button" accessibilityLabel={'View order ' + order.number + ', ' + headlines[order.status] + ', ' + rib.money(order.total)} onPress={onPress}>
-      <View style={[row, { alignItems: 'flex-start', padding: 14, backgroundColor: c.tile }]}>
+      <View style={[row, { alignItems: 'flex-start', padding: 14, backgroundColor: c.tile }, !c.dark && { borderBottomWidth: 1, borderColor: c.line }]}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text numberOfLines={1} style={[type.text, { color: c.ink, fontWeight: '800' }]}>{rib.profile.business}</Text>
           <Text numberOfLines={1} style={muted}>{[order.outlet, '#' + order.number].filter(Boolean).join(' · ')}</Text>
@@ -246,7 +246,7 @@ function HistoryCard({
       </View>
       <View style={{ paddingHorizontal: 14, paddingTop: 12, gap: 8 }}>
         {shown.map((item, i) => <View key={i} style={row}>
-          <View style={{ minWidth: 34, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, alignItems: 'center', backgroundColor: c.tile }}>
+          <View style={{ minWidth: 34, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, alignItems: 'center', backgroundColor: c.tile, ...c.edge }}>
             <Text style={[type.label, type.mono, { fontSize: 12, color: c.muted, fontWeight: '700' }]}>{item.qty} ×</Text>
           </View>
           <Text numberOfLines={1} style={[type.text, { flex: 1, color: c.ink }]}>{item.name}</Text>
@@ -360,7 +360,7 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
         <Text style={[type.label, { color: c.muted }]}>{count} {count === 1 ? 'item' : 'items'}</Text>
       </View>
       {order.items.map((item, i) => <View key={i} style={[row, { gap: 12, alignItems: 'flex-start' }]}>
-        <View style={{ width: 52, height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+        <View style={{ width: 52, height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
           {createElement(iconFor(item.name), { size: 24, color: c.muted, strokeWidth: 1.5 })}
         </View>
         <View style={{ flex: 1, gap: 2 }}>
@@ -489,7 +489,7 @@ function RateSheet({ rib, order, refresh, close }: { rib: Portal; order: OrderSu
                   padding: 12,
                   borderRadius: 12,
                   borderWidth: 1.5,
-                  borderColor: focused ? c.focus : 'transparent',
+                  borderColor: focused ? c.focus : c.dark ? 'transparent' : c.line,
                 },
               ]}
             />
@@ -642,7 +642,7 @@ export function CustomerOrdersRouter({
                   backgroundColor: c.paper,
                   opacity: !monthOrders.length ? 0.5 : statementBusy ? 0.7 : 1,
                 },
-                c.dark ? { borderWidth: 1, borderColor: c.line } : shadow,
+                { borderWidth: 1, borderColor: c.line },
               ]}
             >
               {statementBusy ? (

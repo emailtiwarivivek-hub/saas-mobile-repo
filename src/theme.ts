@@ -1,6 +1,6 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import * as SecureStore from 'expo-secure-store';
-import { Platform, useColorScheme, type TextStyle } from 'react-native';
+import { Platform, useColorScheme, type TextStyle, type ViewStyle } from 'react-native';
 import type { VerticalConfig } from './verticals';
 
 /** The customer's appearance choice; 'system' follows the phone. Saved on the device. */
@@ -30,8 +30,8 @@ export function setThemeMode(next: ThemeMode) {
   void write.catch(() => undefined);
 }
 
-// A soft cool-grey page so white cards with a soft shadow read as tiles.
-const light = { dark: false, page: '#f3f4f8', paper: '#ffffff', tile: '#eef0f5', ink: '#16181d', muted: '#6b7280', line: '#eceef3', focus: '#111214', success: '#1a7f45', danger: '#d6336c' };
+// Light mode is pure white throughout: surfaces are separated by hairline `line` borders (`edge`) and the soft shadow.
+const light = { dark: false, page: '#ffffff', paper: '#ffffff', tile: '#ffffff', ink: '#16181d', muted: '#6b7280', line: '#e5e7eb', focus: '#111214', success: '#1a7f45', danger: '#d6336c' };
 const dark = { dark: true, page: '#0e0f11', paper: '#1a1b1e', tile: '#25272b', ink: '#f5f6f7', muted: '#a8adb6', line: '#ffffff1f', focus: '#ffffff', success: '#4cc27f', danger: '#ff6b9a' };
 export const BusinessStyle = createContext<VerticalConfig | null>(null);
 /** True inside a business's dark focal band: text and lines switch to the band's ink. */
@@ -55,9 +55,11 @@ export function useTheme() {
     // On dark pages a black primary would vanish, so it becomes the page ink.
     primary: design && !(base.dark && isDark(design.primary)) ? design.primary : base.dark ? '#fafafa' : '#0b0b0c',
     onBand,
+    /** Light mode only: a hairline border for white fills that used to stand out as grey. */
+    edge: (base.dark ? {} : { borderWidth: 1, borderColor: base.line }) as ViewStyle,
   };
   if (!onBand || !design) return theme;
-  return { ...theme, ink: design.bandInk, muted: design.bandInk + 'b8', line: design.bandInk + '2e', paper: design.band, tile: design.bandInk + '1f' };
+  return { ...theme, edge: {} as ViewStyle, ink: design.bandInk, muted: design.bandInk + 'b8', line: design.bandInk + '2e', paper: design.band, tile: design.bandInk + '1f' };
 }
 /** Readable text colour on a filled background. */
 export const inkOn = (fill: string) => (isDark(fill) ? '#ffffff' : '#0b0b0c');
