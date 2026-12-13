@@ -70,7 +70,24 @@ export type Home = {
   // Food
   wallet_balance?: number;
   spend_by_month?: { month: string; amount: number }[]; // Café and restaurant: last 6 months as YYYY-MM, this month last
+  spend_by_day?: { day: DateOnly; amount: number }[];
+  wallet_transactions?: {
+    id: ID;
+    kind: string;
+    amount: number;
+    balance_after?: number;
+    note?: string | null;
+    created_at: Timestamp;
+  }[];
   points_balance?: number;
+  points_transactions?: {
+    id: ID;
+    kind: string;
+    points: number;
+    balance_after?: number;
+    note?: string | null;
+    created_at: Timestamp;
+  }[];
   plan_starts_on?: DateOnly;
   plan_ends_on?: DateOnly;
   plan_meals?: { number: string; created_at: Timestamp; period: string; outlet: string }[];
@@ -122,6 +139,15 @@ export type Home = {
 
   // Hospital patient
   admission?: { id: ID; started_at: Timestamp; bed: string; ward: string | null; bill: number };
+  diet_plan?: {
+    diet_type?: string | null;
+    consistency?: string | null;
+    calories?: number | null;
+    protein_g?: number | null;
+    fluid_ml?: number | null;
+    allergies?: string | null;
+    notes?: string | null;
+  } | null;
   prescriptions?: {
     medicine: string;
     notes: string | null;
@@ -142,6 +168,17 @@ export type Home = {
     latest_event: ShipmentEvent | null;
     events?: ShipmentEvent[];
   }[]; // Latest 20
+  shipments_by_month?: { month: string; delivered: number; total: number }[];
+
+  // Shared customer details
+  personal_info?: {
+    name: string;
+    code?: string | null;
+    phone?: string | null;
+    email?: string | null;
+    site?: string | null;
+    group?: string | null;
+  };
 };
 
 export type Menu = {

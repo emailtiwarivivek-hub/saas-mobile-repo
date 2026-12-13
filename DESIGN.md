@@ -11,14 +11,23 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 - **Font:** Plus Jakarta Sans (Google Fonts, `@expo-google-fonts/plus-jakarta-sans`), loaded in `App.tsx`. Import `Text`,
   `TextInput` and `AnimatedText` from `src/text.tsx`, never from react-native: it turns `fontWeight` into the matching font file.
   Never set `fontFamily`. Soft weights: headings 600 (22 px page titles, 17–18 px card titles), labels 13 px 500, body 400;
-  ink `#16181d`, muted `#6b7280`.
-- **Page and cards:** a soft cool-grey page `#f3f4f8` (`#0e0f11` dark) with white cards (`#1a1b1e` dark): 20 px radius,
-  no outline and a soft `shadow` (dark mode uses a hairline instead). Buttons, search, chips, segmented controls and
-  steppers are pills. The focal card (`Card band`) is a gradient from the business's deep band colour into its accent,
+  ink `#16181d`, muted `#6b7280`, subtle `#9ca3af` (`#6b7280` dark) for decimals, units and axis labels.
+- **Page and cards:** a cool light-grey page `#f4f5f8` (`#0e0f11` dark) with borderless white cards `#ffffff` (`#1a1b1e` dark),
+  tile fills `#f2f3f7` (`#25272b` dark) and dividers `#eceef2` (`#ffffff1f` dark): 22 px continuous radius (`borderCurve: 'continuous'`),
+  soft neutral `shadow` in light mode and a 1 px hairline in dark mode, on a 4 px spacing grid. Primary pill CTAs (`Action primary`)
+  use charcoal `cta`/`ctaInk` (`#16181d`/`#ffffff` light, `#f5f6f7`/`#111214` dark; on-band buttons keep on-band ink). Segmented controls
+  use a tile track with a raised white thumb. The bottom tab bar is a docked white bar with icon + 11 px label and an accent pill behind
+  the active icon. The focal card (`Card band`) is a gradient from the business's deep band colour into its accent,
   with two soft light circles (`Glow`), white text and a full-width white pill button.
-- **Figures** use tabular numbers. Money tiles use short money (₹15K) so a tile never wraps.
+- **Figures and privacy:** tabular numbers (`HeroFigure` renders integers in `ink`, decimals/units in `subtle`, and masks as `••••` when hidden).
+  Money tiles use short money (₹15K) so a tile never wraps. A persisted hide-balances preference (`useBalanceHidden` / `setBalanceHidden` in
+  `src/theme.ts`) lives alongside the appearance setting.
 - **Light and dark:** Profile → Appearance offers Phone, Light and Dark. The choice is saved on the device
   (`setThemeMode` in `src/theme.ts`); Phone follows the system setting. Check both modes for every change.
+- **Shared primitives:** `src/ui.tsx` exports `HeroFigure`, `PeriodPill`, `FilterChip`, `DateGroupCard`, `LedgerRow`, `InfoRow`,
+  `SettingRow` and `ToggleSwitch`. `customer-home/view.tsx` exports compact 2-up `Figures` cards (label top-left, tinted round icon top-right,
+  22 px bold tabular figure bottom-left, optional caption). `customer-home/home/chart.tsx` exports `SoftBarChart`, `TrendAreaChart` and
+  `DonutRing` (plus `SpendChart`/`VisitsChart`), and `shared.tsx` exports `groupByDay` using the business clock.
 - **Colour:** neutrals carry the chrome. Each business has one accent for its focal band, ADD buttons,
   steppers, the cart bar and selection. Green (`c.success`) only confirms something succeeded;
   red (`c.danger`) only marks a problem (cancelled, overdue, absent).

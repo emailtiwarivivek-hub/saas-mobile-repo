@@ -43,8 +43,8 @@ type Design = {
 const designs: Record<Layout, Design> = {
   food: {
     name: 'Food', accent: '#c2410c', tint: '#ffedd5',
-    page: '#ffffff', darkPage: '#0f1012', surface: '#ffffff', darkSurface: '#1b1c1f',
-    radius: 20, buttonRadius: 999, elevation: 'soft',
+    page: '#f4f5f8', darkPage: '#0f1012', surface: '#ffffff', darkSurface: '#1b1c1f',
+    radius: 22, buttonRadius: 999, elevation: 'soft',
     display: { fontWeight: '600', letterSpacing: -0.6 },
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
     bodySize: 16, focal: 'band', band: '#7c2d12', bandInk: '#fff7ed', primary: '#c2410c',
@@ -53,8 +53,8 @@ const designs: Record<Layout, Design> = {
   },
   hotel: {
     name: 'Hotel', accent: '#166534', tint: '#dcfce7',
-    page: '#ffffff', darkPage: '#0e110f', surface: '#ffffff', darkSurface: '#1a1e1b',
-    radius: 20, buttonRadius: 999, elevation: 'soft',
+    page: '#f4f5f8', darkPage: '#0e110f', surface: '#ffffff', darkSurface: '#1a1e1b',
+    radius: 22, buttonRadius: 999, elevation: 'soft',
     display: { fontWeight: '600', letterSpacing: -0.6 },
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
     bodySize: 16, focal: 'band', band: '#14532d', bandInk: '#f0fdf4', primary: '#166534',
@@ -63,8 +63,8 @@ const designs: Record<Layout, Design> = {
   },
   gym: {
     name: 'Gym', accent: '#ea580c', tint: '#ffedd5',
-    page: '#ffffff', darkPage: '#0b0b0c', surface: '#ffffff', darkSurface: '#18181a',
-    radius: 20, buttonRadius: 999, elevation: 'soft',
+    page: '#f4f5f8', darkPage: '#0b0b0c', surface: '#ffffff', darkSurface: '#18181a',
+    radius: 22, buttonRadius: 999, elevation: 'soft',
     display: { fontWeight: '600', letterSpacing: -0.6 },
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
     bodySize: 16, focal: 'band', band: '#9a3412', bandInk: '#fff7ed', primary: '#ea580c',
@@ -73,8 +73,8 @@ const designs: Record<Layout, Design> = {
   },
   school: {
     name: 'School', accent: '#1d4ed8', tint: '#dbeafe',
-    page: '#ffffff', darkPage: '#0e1014', surface: '#ffffff', darkSurface: '#191c22',
-    radius: 20, buttonRadius: 999, elevation: 'soft',
+    page: '#f4f5f8', darkPage: '#0e1014', surface: '#ffffff', darkSurface: '#191c22',
+    radius: 22, buttonRadius: 999, elevation: 'soft',
     display: { fontWeight: '600', letterSpacing: -0.6 },
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
     bodySize: 16, focal: 'band', band: '#1e3a8a', bandInk: '#ffffff', primary: '#1d4ed8',
@@ -87,8 +87,8 @@ const designs: Record<Layout, Design> = {
   },
   hospital: {
     name: 'Hospital', accent: '#0f766e', tint: '#ccfbf1',
-    page: '#ffffff', darkPage: '#0d1111', surface: '#ffffff', darkSurface: '#191e1e',
-    radius: 20, buttonRadius: 999, elevation: 'soft',
+    page: '#f4f5f8', darkPage: '#0d1111', surface: '#ffffff', darkSurface: '#191e1e',
+    radius: 22, buttonRadius: 999, elevation: 'soft',
     display: { fontWeight: '600', letterSpacing: -0.6 },
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
     bodySize: 16, focal: 'band', band: '#134e4a', bandInk: '#f0fdfa', primary: '#0f766e',
@@ -97,8 +97,8 @@ const designs: Record<Layout, Design> = {
   },
   logistics: {
     name: 'Courier', accent: '#4f46e5', tint: '#e0e7ff',
-    page: '#ffffff', darkPage: '#0e0f12', surface: '#ffffff', darkSurface: '#1a1b20',
-    radius: 20, buttonRadius: 999, elevation: 'soft',
+    page: '#f4f5f8', darkPage: '#0e0f12', surface: '#ffffff', darkSurface: '#1a1b20',
+    radius: 22, buttonRadius: 999, elevation: 'soft',
     display: { fontWeight: '600', letterSpacing: -0.6 },
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
     bodySize: 16, focal: 'band', band: '#3730a3', bandInk: '#eef2ff', primary: '#4f46e5',
@@ -107,8 +107,8 @@ const designs: Record<Layout, Design> = {
   },
   empty: {
     name: 'Profile', accent: '#111214', tint: '#e5e7eb',
-    page: '#ffffff', darkPage: '#0e0f11', surface: '#ffffff', darkSurface: '#1a1b1e',
-    radius: 20, buttonRadius: 999, elevation: 'soft',
+    page: '#f4f5f8', darkPage: '#0e0f11', surface: '#ffffff', darkSurface: '#1a1b1e',
+    radius: 22, buttonRadius: 999, elevation: 'soft',
     display: { fontWeight: '600', letterSpacing: -0.6 },
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
     bodySize: 16, focal: 'band', band: '#111214', bandInk: '#ffffff', primary: '#111214',

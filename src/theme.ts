@@ -11,7 +11,35 @@ const listeners = new Set<() => void>();
 const publish = (next: ThemeMode) => { mode = next; listeners.forEach(l => l()); };
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 export const useThemeMode = () => useSyncExternalStore(subscribe, () => mode, () => mode);
+const balanceKey = 'blade.hideBalances';
+let balanceHidden = false;
+let balanceTouched = false;
+const balanceListeners = new Set<() => void>();
+const publishBalance = (next: boolean) => { balanceHidden = next; balanceListeners.forEach(l => l()); };
+const subscribeBalance = (l: () => void) => { balanceListeners.add(l); return () => { balanceListeners.delete(l); }; };
+export const useBalanceHidden = () => useSyncExternalStore(subscribeBalance, () => balanceHidden, () => balanceHidden);
+export async function restoreBalanceHidden() {
+  try {
+    const saved = Platform.OS === 'web' ? localStorage.getItem(balanceKey) : await SecureStore.getItemAsync(balanceKey);
+    if (!balanceTouched && saved === '1') publishBalance(true);
+  } catch { /* Keep balances visible. */ }
+}
+export function setBalanceHidden(next: boolean) {
+  balanceTouched = true;
+  publishBalance(next);
+  if (Platform.OS === 'web') {
+    try {
+      if (!next) localStorage.removeItem(balanceKey);
+      else localStorage.setItem(balanceKey, '1');
+    } catch { /* Keep the choice for this session. */ }
+    return;
+  }
+  const write = !next ? SecureStore.deleteItemAsync(balanceKey) : SecureStore.setItemAsync(balanceKey, '1');
+  void write.catch(() => undefined);
+}
+
 export async function restoreThemeMode() {
+  void restoreBalanceHidden();
   try {
     const saved = Platform.OS === 'web' ? localStorage.getItem(modeKey) : await SecureStore.getItemAsync(modeKey);
     if (mode === 'system' && (saved === 'light' || saved === 'dark')) publish(saved);
@@ -30,9 +58,9 @@ export function setThemeMode(next: ThemeMode) {
   void write.catch(() => undefined);
 }
 
-// Light mode is pure white throughout: surfaces are separated by hairline `line` borders (`edge`) and the soft shadow.
-const light = { dark: false, page: '#ffffff', paper: '#ffffff', tile: '#ffffff', ink: '#16181d', muted: '#6b7280', line: '#e5e7eb', focus: '#111214', success: '#1a7f45', danger: '#d6336c' };
-const dark = { dark: true, page: '#0e0f11', paper: '#1a1b1e', tile: '#25272b', ink: '#f5f6f7', muted: '#a8adb6', line: '#ffffff1f', focus: '#ffffff', success: '#4cc27f', danger: '#ff6b9a' };
+// Cool light-grey page with borderless white rounded cards and neutral tiles; dark mode uses a 1px hairline.
+const light = { dark: false, page: '#f4f5f8', paper: '#ffffff', tile: '#f2f3f7', ink: '#16181d', muted: '#6b7280', subtle: '#9ca3af', line: '#eceef2', focus: '#111214', cta: '#16181d', ctaInk: '#ffffff', success: '#1a7f45', danger: '#d6336c' };
+const dark = { dark: true, page: '#0e0f11', paper: '#1a1b1e', tile: '#25272b', ink: '#f5f6f7', muted: '#a8adb6', subtle: '#6b7280', line: '#ffffff1f', focus: '#ffffff', cta: '#f5f6f7', ctaInk: '#111214', success: '#4cc27f', danger: '#ff6b9a' };
 export const BusinessStyle = createContext<VerticalConfig | null>(null);
 /** True inside a business's dark focal band: text and lines switch to the band's ink. */
 export const OnBand = createContext(false);
@@ -55,11 +83,11 @@ export function useTheme() {
     // On dark pages a black primary would vanish, so it becomes the page ink.
     primary: design && !(base.dark && isDark(design.primary)) ? design.primary : base.dark ? '#fafafa' : '#0b0b0c',
     onBand,
-    /** Light mode only: a hairline border for white fills that used to stand out as grey. */
-    edge: (base.dark ? {} : { borderWidth: 1, borderColor: base.line }) as ViewStyle,
+    /** Light mode cards are borderless on the cool-grey page; kept as empty style for compatibility. */
+    edge: {} as ViewStyle,
   };
   if (!onBand || !design) return theme;
-  return { ...theme, edge: {} as ViewStyle, ink: design.bandInk, muted: design.bandInk + 'b8', line: design.bandInk + '2e', paper: design.band, tile: design.bandInk + '1f' };
+  return { ...theme, edge: {} as ViewStyle, ink: design.bandInk, muted: design.bandInk + 'b8', subtle: design.bandInk + '8f', line: design.bandInk + '2e', paper: design.band, tile: design.bandInk + '1f' };
 }
 /** Readable text colour on a filled background. */
 export const inkOn = (fill: string) => (isDark(fill) ? '#ffffff' : '#0b0b0c');
@@ -69,8 +97,8 @@ function isDark(hex: string) {
 }
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, section: 48 };
 export const size = { control: 48, mark: 36, form: 440, page: 680 };
-export const radius = 20;
-export const shadow = { boxShadow: '0px 1px 2px rgba(17,24,39,0.03), 0px 8px 24px rgba(17,24,39,0.06)' } as const;
+export const radius = 22;
+export const shadow = { boxShadow: '0px 1px 2px rgba(17,24,39,0.025), 0px 6px 20px rgba(17,24,39,0.045)' } as const;
 export const type = {
   title: { fontSize: 34, lineHeight: 40, fontWeight: '600', letterSpacing: -0.8 },
   brand: { fontSize: 28, lineHeight: 36, fontWeight: '600', letterSpacing: -0.6 },

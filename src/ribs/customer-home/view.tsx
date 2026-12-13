@@ -2,9 +2,9 @@ import { createElement, isValidElement, useState, type ReactNode } from 'react';
 import { Animated, View } from 'react-native';
 import { Text } from '../../text';
 import Svg, { Path, Circle } from 'react-native-svg';
-import { Activity, BedDouble, CalendarClock, ChevronRight, ConciergeBell, Pill, Receipt, ReceiptText, Star, Wallet } from 'lucide-react-native';
+import { Activity, BedDouble, CalendarClock, ConciergeBell, Pill, Receipt, ReceiptText, Star, Wallet, type LucideIcon } from 'lucide-react-native';
 import { Card, Copy, DetailSheet, ListPage, Pressable } from '../../ui';
-import { shadow, type, useTheme } from '../../theme';
+import { shadow, space, type, useTheme } from '../../theme';
 import type { Portal } from './interactor';
 import { pastels } from '../../verticals';
 import { Entrance, RefreshRow, useTransition } from '../../motion';
@@ -78,45 +78,81 @@ export function Section({ title, rows, revisions }: { title: ReactNode; revision
   );
 }
 
-type Figure = { label: string; value: ReactNode; a11yValue?: string; unit?: string; detail?: ReactNode; open?: () => void };
-const icons: Record<string, typeof Wallet> = {
+export type Figure = {
+  label: string;
+  value: ReactNode;
+  a11yValue?: string;
+  unit?: string;
+  caption?: string;
+  icon?: LucideIcon | ReactNode;
+  detail?: ReactNode;
+  open?: () => void;
+};
+const icons: Record<string, LucideIcon> = {
   Wallet, Points: Star, 'Orders this month': ReceiptText, Stay: BedDouble, 'Bill so far': Receipt, 'Room orders': ConciergeBell,
   Membership: CalendarClock, Dues: Wallet, 'Last 30 days': Activity, 'Fees due': Wallet, 'Doses today': Pill, 'Bill due': Receipt,
   'Days admitted': BedDouble,
 };
+function isLucideIcon(icon: LucideIcon | ReactNode): icon is LucideIcon {
+  return typeof icon === 'function' || (typeof icon === 'object' && icon !== null && !isValidElement(icon) && 'render' in icon);
+}
 export function Figures({ items }: { items: (Figure | false | undefined | null)[] }) {
   const c = useTheme();
   const [selected, select] = useState('');
   const figures = items.filter((item): item is Figure => !!item);
   const current = figures.find(item => item.label === selected);
   if (!figures.length) return null;
-  return <Entrance><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+  const tone = pastels[c.dark ? 'dark' : 'light'];
+  return <Entrance><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
     {figures.map((item, i) => {
-      const icon = icons[item.label] ?? ReceiptText;
+      const resolvedIcon = item.icon ?? icons[item.label] ?? ReceiptText;
       const wide = i === figures.length - 1 && figures.length % 2 === 1;
-      const value = <Text numberOfLines={1} adjustsFontSizeToFit style={[type.mono, { fontSize: 24, lineHeight: 30, fontWeight: '700', letterSpacing: -0.4, color: c.ink }]}>
-        {item.value}{item.unit && ' '}{item.unit && <Text style={{ fontSize: 13, fontWeight: '500', letterSpacing: 0, color: c.muted }}>{item.unit}</Text>}
-      </Text>;
-      const name = <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, fontWeight: '500', color: c.muted }}>{item.label}</Text>;
-      // Each tile gets its own soft colour from the shared palette.
-      const tone = pastels[c.dark ? 'dark' : 'light'];
-      const chip = <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: tone.fill[i % 6] }}>
-        {createElement(icon, { size: 18, color: tone.ink[i % 6], strokeWidth: 2 })}</View>;
+      const iconBg = tone.fill[i % 6];
+      const iconFg = tone.ink[i % 6];
+      const chip = <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: iconBg }}>
+        {isLucideIcon(resolvedIcon) ? createElement(resolvedIcon, { size: 15, color: iconFg, strokeWidth: 2 }) : resolvedIcon}
+      </View>;
+      const cardStyle = [
+        {
+          minHeight: 96,
+          padding: space.lg,
+          gap: 10,
+          backgroundColor: c.paper,
+          borderRadius: c.cardRadius,
+          borderCurve: 'continuous' as const,
+          justifyContent: 'space-between' as const,
+        },
+        c.dark ? { borderWidth: 1, borderColor: c.line } : shadow,
+      ];
+      const content = <>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
+          <Text numberOfLines={1} style={{ flex: 1, fontSize: 13, lineHeight: 18, fontWeight: '500', color: c.muted }}>{item.label}</Text>
+          {chip}
+        </View>
+        <View style={{ gap: 2 }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={[type.mono, { fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.4, color: c.ink }]}>
+            {item.value}{item.unit ? <Text style={{ fontSize: 13, fontWeight: '500', letterSpacing: 0, color: c.subtle }}>{' ' + item.unit}</Text> : null}
+          </Text>
+          {item.caption ? <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: c.subtle }}>{item.caption}</Text> : null}
+        </View>
+      </>;
+      const onPress = item.open ?? (item.detail ? () => select(item.label) : undefined);
+      const a11y = [item.label, String(item.a11yValue ?? (typeof item.value === 'string' || typeof item.value === 'number' ? item.value : '')), item.unit, item.caption].filter(Boolean).join(', ');
       return <View key={item.label} style={{ flexBasis: wide ? '100%' : '45%', flexGrow: 1 }}>
-        <Pressable accessibilityRole="button" onPress={item.open ?? (() => select(item.label))}
-          accessibilityLabel={item.label + ', ' + (item.a11yValue ?? item.value) + (item.unit ? ' ' + item.unit : '')}
-          style={[{ minHeight: wide ? 72 : 112, padding: 16, gap: wide ? 12 : 10, backgroundColor: c.paper,
-            borderRadius: c.cardRadius, flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch',
-            justifyContent: 'space-between' }, c.dark ? { borderWidth: 1, borderColor: c.line } : { ...shadow, ...c.edge }]}>
-          {wide ? <>{chip}<View style={{ flex: 1 }}>{name}{value}</View><ChevronRight size={18} color={c.muted} /></>
-            : <><View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>{chip}<ChevronRight size={16} color={c.muted} /></View>
-              <View>{value}{name}</View></>}
-        </Pressable>
+        {onPress ? (
+          <Pressable accessibilityRole="button" onPress={onPress} accessibilityLabel={a11y} style={cardStyle}>
+            {content}
+          </Pressable>
+        ) : (
+          <View accessible accessibilityLabel={a11y} style={cardStyle}>
+            {content}
+          </View>
+        )}
       </View>;
     })}
-  </View>{current && <DetailSheet close={() => select('')}><ListPage>
+  </View>{current ? <DetailSheet close={() => select('')}><ListPage>
     <Copy heading>{current.label}</Copy>{current.detail}
-  </ListPage></DetailSheet>}</Entrance>;
+  </ListPage></DetailSheet> : null}</Entrance>;
 }
 
 /** A friendly invitation card in the business's gradient: its icon, a short question and one full-width white pill. */

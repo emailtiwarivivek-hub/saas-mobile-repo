@@ -23,3 +23,37 @@ export const chargeRows = (rib: Portal, charges: Home['stay_charges']) =>
       #{c.number} · {rib.money(c.amount)} · {rib.timestamp(c.created_at)}
     </Copy>
   ));
+
+export type DayGroup<T> = { day: string; items: T[] };
+export type ClockDay = ((at: number) => string | { day: string }) | Pick<Portal, 'clock'>;
+
+/** Group items by the business's calendar day (YYYY-MM-DD) using rib.clock, never the phone's local day. */
+export function groupByDay<T>(
+  items: readonly T[],
+  getTime: (item: T) => string | number,
+  clockDay: ClockDay,
+): DayGroup<T>[] {
+  const dayOf = (ms: number): string => {
+    if (typeof clockDay === 'function') {
+      const res = clockDay(ms);
+      return typeof res === 'string' ? res : res.day;
+    }
+    return clockDay.clock(ms).day;
+  };
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const raw = getTime(item);
+    let day: string;
+    if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+      day = raw;
+    } else {
+      const ms = typeof raw === 'number' ? raw : Date.parse(raw);
+      if (!Number.isFinite(ms)) continue;
+      day = dayOf(ms);
+    }
+    const list = groups.get(day);
+    if (list) list.push(item);
+    else groups.set(day, [item]);
+  }
+  return [...groups.entries()].map(([day, list]) => ({ day, items: list }));
+}

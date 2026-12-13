@@ -1,7 +1,7 @@
-import { createElement, isValidElement, useContext, useId, useLayoutEffect, useState, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Platform, ScrollView, RefreshControl, useWindowDimensions, Image, Pressable as NativePressable, type PressableProps, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Children, createElement, isValidElement, memo, useContext, useId, useLayoutEffect, useState, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Platform, ScrollView, RefreshControl, StyleSheet, Image, Pressable as NativePressable, type PressableProps, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Text, TextInput, AnimatedText } from './text';
-import { CalendarDays, Check, Minus, Plus, Utensils, Wallet, House, ReceiptText, Search, Trash2, UserRound, X, type LucideIcon } from 'lucide-react-native';
+import { CalendarDays, Check, ChevronDown, ChevronRight, Minus, Plus, Utensils, Wallet, House, ReceiptText, Search, Trash2, UserRound, X, type LucideIcon } from 'lucide-react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { BusinessStyle, OnBand, inkOn, shadow, size, space, type, useTheme } from './theme';
 import { Entrance, Refreshing, useBump, useTransition, usePressScale, useShimmer, Sheet, SheetNavigation, animate, useReducedMotion, useCloseSheet } from './motion';
@@ -68,10 +68,11 @@ export function Card({ children, style, band = false }: { children: ReactNode; s
   const c = useTheme();
   const config = useContext(BusinessStyle);
   const focal = band && config;
-  // White tiles on the grey page with a soft shadow; the focal card is the business's gradient.
+  // Borderless white cards on the cool-grey page with a soft neutral shadow; dark mode keeps a 1px line.
   const card = <View style={[{
-    backgroundColor: focal ? config.band : c.paper, borderRadius: c.cardRadius + (focal ? 4 : 0), overflow: focal ? 'hidden' : 'visible',
-    padding: focal ? 18 : 16, gap: space.sm }, c.dark ? { borderWidth: focal ? 0 : 1, borderColor: c.line } : !focal && { ...shadow, ...c.edge }, style]}>
+    backgroundColor: focal ? config.band : c.paper, borderRadius: c.cardRadius + (focal ? 4 : 0), borderCurve: 'continuous',
+    overflow: focal ? 'hidden' : 'visible', padding: focal ? 18 : 16, gap: space.sm },
+    c.dark ? { borderWidth: focal ? 0 : 1, borderColor: c.line } : !focal && shadow, style]}>
     {focal && <Glow config={config} />}{children}</View>;
   return band ? <OnBand.Provider value>{card}</OnBand.Provider> : card;
 }
@@ -90,14 +91,14 @@ export function Action({ label, onPress, disabled = false, primary = false, comp
   label: string; onPress: () => void; disabled?: boolean; primary?: boolean; compact?: boolean; loading?: boolean; muted?: boolean; destructive?: boolean;
 }) {
   const c = useTheme();
-  const fill = destructive ? (c.dark ? '#ef4444' : '#dc2626') : primary ? (c.onBand ? c.ink : c.primary) : undefined;
-  const ink = destructive ? '#fff' : fill ? inkOn(fill) : muted ? c.muted : c.ink;
+  const fill = destructive ? (c.dark ? '#ef4444' : '#dc2626') : primary ? (c.onBand ? c.ink : c.cta) : undefined;
+  const ink = destructive ? '#fff' : primary ? (c.onBand ? inkOn(c.ink) : c.ctaInk) : muted ? c.muted : c.ink;
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled, busy: loading }} disabled={disabled || loading} onPress={onPress}
-    style={({ pressed }) => ({ ...center, minHeight: compact ? 44 : size.control, paddingHorizontal: compact ? space.md : space.lg,
-      borderRadius: Math.min(c.buttonRadius, 24),
+    style={({ pressed }) => ({ ...center, minHeight: compact ? 44 : Math.max(48, size.control), paddingHorizontal: compact ? space.md : space.lg,
+      borderRadius: c.buttonRadius, borderCurve: 'continuous',
       backgroundColor: fill ?? 'transparent', borderWidth: fill ? 0 : 1, borderColor: c.line, opacity: disabled && !loading ? 0.5 : pressed ? 0.85 : 1 })}>
-    <View style={row}>{loading && <ActivityIndicator size="small" color={ink} />}
-      <Text style={[type.label, { color: ink }]}>{label}</Text></View>
+    <View style={row}>{loading ? <ActivityIndicator size="small" color={ink} /> : null}
+      <Text style={[type.label, { fontSize: compact ? 13 : 15, lineHeight: compact ? 18 : 20, fontWeight: '600', color: ink }]}>{label}</Text></View>
   </Pressable>;
 }
 
@@ -152,7 +153,8 @@ export function BadgeIconButton({ icon: Icon, badge = false, onPress, accessibil
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress?: () => void }) {
   const c = useTheme();
   return <Pressable accessibilityRole={onPress ? 'button' : 'text'} aria-selected={selected} accessibilityState={{ selected }} onPress={onPress}
-    style={[center, { minHeight: 40, paddingHorizontal: 16, borderRadius: 999, backgroundColor: selected ? c.primary : c.paper }, !selected && c.edge]}>
+    style={[center, { minHeight: 40, paddingHorizontal: 16, borderRadius: 999, borderCurve: 'continuous', backgroundColor: selected ? c.primary : c.paper },
+      !selected && { borderWidth: 1, borderColor: c.line }]}>
     <Text style={[type.label, { color: selected ? inkOn(c.primary) : c.ink }]}>{label}</Text></Pressable>;
 }
 
@@ -276,28 +278,35 @@ export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab;
   const config = useContext(BusinessStyle);
   const accent = config ? (c.dark ? config.tint : config.accent) : c.primary;
   const pill = config ? (c.dark ? config.tint + '33' : config.accent + '1a') : c.tile;
-  const pillEdge = config ? null : c.edge;
-  const width = Math.min(86, (useWindowDimensions().width - 24) / tabs.length);
   const reduced = useReducedMotion();
-  const index = tabs.indexOf(active);
+  const [barWidth, setBarWidth] = useState(0);
+  const index = Math.max(0, tabs.indexOf(active));
   const position = useRef(new Animated.Value(index)).current;
   useEffect(() => {
     if (reduced === false) animate(position, index, 160); else position.setValue(index);
     return () => position.stopAnimation();
   }, [index, position, reduced]);
-  return <View accessibilityRole="tablist" style={[row, shadow, { alignSelf: 'center', backgroundColor: c.paper, gap: 0, padding: 4, borderRadius: 32, marginVertical: 8, borderWidth: 1, borderColor: c.line }]}>
-    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 4, top: 4, bottom: 4, width, borderRadius: 24, backgroundColor: pill, ...pillEdge, transform: [{ translateX: Animated.multiply(position, width) }] }}/>
-    {tabs.map((tab, i) => {
-      const Icon = icons[tab];
-      const selected = tab === active;
-      const color = selected ? accent : c.muted;
-      const emphasis = position.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [0, 1, 0], extrapolate: 'clamp' });
-      return <Pressable key={tab} accessibilityRole="tab" aria-selected={selected} accessibilityState={{ selected }} accessibilityLabel={tabLabel(tab)} onPress={() => select(tab)}
-        style={[center, { minHeight: 48, width }]}>
-        <Animated.View style={{ transform: [{ translateY: Animated.multiply(emphasis, -2) }] }}><Icon size={20} color={color}/></Animated.View>
-        <AnimatedText style={{ fontSize: 12, color, fontWeight: selected ? '600' : '500', opacity: emphasis.interpolate({ inputRange: [0,1], outputRange: [0.72,1] }) }}>{tabLabel(tab)}</AnimatedText>
-      </Pressable>;
-    })}
+  const step = barWidth / Math.max(1, tabs.length);
+  const pillWidth = Math.min(52, Math.max(40, step - 12));
+  return <View accessibilityRole="tablist" style={{ backgroundColor: c.paper, borderTopWidth: 1, borderTopColor: c.line, paddingHorizontal: space.sm, paddingTop: 6, paddingBottom: 6 }}>
+    <View onLayout={e => setBarWidth(e.nativeEvent.layout.width)} style={[row, { gap: 0 }]}>
+      {barWidth > 0 ? <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 2, left: (step - pillWidth) / 2, width: pillWidth, height: 30,
+        borderRadius: 15, borderCurve: 'continuous', backgroundColor: pill, transform: [{ translateX: Animated.multiply(position, step) }] }} /> : null}
+      {tabs.map((tab, i) => {
+        const Icon = icons[tab];
+        const selected = tab === active;
+        const color = selected ? accent : c.muted;
+        const emphasis = position.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [0, 1, 0], extrapolate: 'clamp' });
+        return <Pressable key={tab} accessibilityRole="tab" aria-selected={selected} accessibilityState={{ selected }} accessibilityLabel={tabLabel(tab)} onPress={() => select(tab)}
+          style={[center, { flex: 1, minHeight: 48, gap: 2 }]}>
+          <View style={[center, { width: 52, height: 30, borderRadius: 15, backgroundColor: barWidth === 0 && selected ? pill : 'transparent' }]}>
+            <Icon size={20} color={color} strokeWidth={selected ? 2.1 : 1.8} />
+          </View>
+          <AnimatedText numberOfLines={1} style={{ fontSize: 11, lineHeight: 14, color, fontWeight: selected ? '600' : '500',
+            opacity: emphasis.interpolate({ inputRange: [0, 1], outputRange: [0.82, 1] }) }}>{tabLabel(tab)}</AnimatedText>
+        </Pressable>;
+      })}
+    </View>
   </View>;
 }
 
@@ -380,7 +389,9 @@ export function ConfirmDialog({ visible, title, detail, confirmLabel, dismissLab
   </Modal>;
 }
 
-/** A row of choices with a sliding selected pill. */
+const raisedThumbShadow = { boxShadow: '0px 1px 3px rgba(17,24,39,0.08), 0px 1px 2px rgba(17,24,39,0.04)' } as const;
+
+/** A row of choices on a tile-coloured track with a white raised sliding thumb. */
 export function Segmented<T extends string>({ options, value, change, label }: { options: { value: T; label: string }[]; value: T; change: (value: T) => void; label: string }) {
   const c = useTheme();
   const reduced = useReducedMotion();
@@ -391,14 +402,564 @@ export function Segmented<T extends string>({ options, value, change, label }: {
     if (reduced === false) animate(position, index, 200); else position.setValue(index);
     return () => position.stopAnimation();
   }, [index, position, reduced]);
-  const step = width / options.length;
+  const step = width / Math.max(1, options.length);
+  const thumbBg = c.dark ? '#34373e' : c.paper;
   return <View accessibilityRole="radiogroup" accessibilityLabel={label} onLayout={e => setWidth(e.nativeEvent.layout.width - 8)}
-    style={[row, { gap: 0, padding: 4, borderRadius: 999, backgroundColor: c.tile }, c.edge]}>
-    {width > 0 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 4, top: 4, bottom: 4, width: step, borderRadius: 999,
-      backgroundColor: c.primary, transform: [{ translateX: Animated.multiply(position, step) }] }]} />}
-    {options.map(o => <NativePressable key={o.value} accessibilityRole="radio" accessibilityState={{ checked: o.value === value }} aria-checked={o.value === value}
-      onPress={() => change(o.value)} style={[center, { flex: 1, minHeight: 40 }]}>
-      <Text style={[type.label, { color: o.value === value ? inkOn(c.primary) : c.muted }]}>{o.label}</Text>
-    </NativePressable>)}
+    style={[row, { gap: 0, padding: 4, borderRadius: 999, borderCurve: 'continuous', backgroundColor: c.tile }]}>
+    {width > 0 ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 4, top: 4, bottom: 4, width: step, borderRadius: 999, borderCurve: 'continuous',
+      backgroundColor: thumbBg, transform: [{ translateX: Animated.multiply(position, step) }] }, !c.dark && raisedThumbShadow]} /> : null}
+    {options.map(o => {
+      const active = o.value === value;
+      return <NativePressable key={o.value} accessibilityRole="radio" accessibilityState={{ checked: active }} aria-checked={active}
+        onPress={() => change(o.value)} style={[center, { flex: 1, minHeight: 40 }]}>
+        <Text style={[type.label, { color: active ? c.ink : c.muted, fontWeight: active ? '600' : '500' }]}>{o.label}</Text>
+      </NativePressable>;
+    })}
   </View>;
+}
+
+const uiStyles = StyleSheet.create({
+  periodPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 32,
+    paddingHorizontal: space.md,
+    gap: space.xs,
+    borderRadius: 999,
+    borderCurve: 'continuous',
+  },
+  filterChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 36,
+    paddingHorizontal: 14,
+    gap: 6,
+    borderRadius: 999,
+    borderCurve: 'continuous',
+  },
+  dateHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: space.md,
+    paddingBottom: space.md,
+  },
+  dateCol: {
+    flex: 1,
+    gap: 2,
+  },
+  totalCol: {
+    alignItems: 'flex-end',
+    gap: 2,
+  },
+  divider: {
+    height: 1,
+  },
+  ledgerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: 56,
+    paddingVertical: 10,
+  },
+  ledgerIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    borderCurve: 'continuous',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ledgerBody: {
+    flex: 1,
+    gap: 2,
+  },
+  ledgerRight: {
+    alignItems: 'flex-end',
+    gap: space.xs,
+  },
+  ledgerChip: {
+    paddingHorizontal: space.sm,
+    paddingVertical: 2,
+    borderRadius: 999,
+    borderCurve: 'continuous',
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: space.md,
+    paddingVertical: space.sm,
+  },
+  infoIcon: {
+    width: 24,
+    alignItems: 'center',
+    paddingTop: 2,
+  },
+  infoBody: {
+    flex: 1,
+    gap: 2,
+  },
+  settingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: 52,
+    paddingVertical: space.sm,
+  },
+  settingIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    borderCurve: 'continuous',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  settingBody: {
+    flex: 1,
+    gap: 2,
+  },
+  switchTrack: {
+    width: 48,
+    height: 28,
+    borderRadius: 14,
+    padding: 2,
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  switchThumb: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+  },
+});
+
+const hit6 = { top: 6, bottom: 6, left: 6, right: 6 } as const;
+const hit4 = { top: 4, bottom: 4, left: 4, right: 4 } as const;
+const hitSwitch = { top: 8, bottom: 8, left: 4, right: 4 } as const;
+
+export type HeroFigureProps = {
+  value: ReactNode;
+  decimals?: string;
+  unit?: string;
+  hidden?: boolean;
+  size?: number;
+  accessibilityLabel?: string;
+  style?: StyleProp<TextStyle>;
+};
+
+/** Big tabular figure: integer in ink, decimals or unit in subtle; optional hidden masks as '••••'. */
+export function HeroFigure({ value, decimals, unit, hidden = false, size: fontSize = 34, accessibilityLabel, style }: HeroFigureProps) {
+  const c = useTheme();
+  const baseStyle: TextStyle = {
+    fontSize,
+    lineHeight: Math.round(fontSize * 1.18),
+    fontWeight: '700',
+    letterSpacing: -0.8,
+    color: c.ink,
+  };
+  if (hidden) {
+    return (
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        accessibilityLabel={accessibilityLabel ?? 'Hidden amount'}
+        style={[type.mono, baseStyle, style]}
+      >
+        ••••
+      </Text>
+    );
+  }
+  let head: ReactNode = value;
+  let frac = decimals;
+  let tail = '';
+  if (!frac && typeof value === 'string') {
+    const match = /^(.*?)(\.\d{1,2})([^0-9.]*)$/.exec(value);
+    if (match) {
+      head = match[1];
+      frac = match[2];
+      tail = match[3] ?? '';
+    }
+  }
+  const unitSize = Math.max(14, Math.round(fontSize * 0.5));
+  return (
+    <Text
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      accessibilityLabel={accessibilityLabel}
+      style={[type.mono, baseStyle, style]}
+    >
+      {head}
+      {frac ? <Text style={[type.mono, { fontSize, fontWeight: '600', letterSpacing: -0.6, color: c.subtle }]}>{frac}</Text> : null}
+      {tail ? tail : null}
+      {unit ? <Text style={{ fontSize: unitSize, fontWeight: '500', letterSpacing: 0, color: c.subtle }}>{' ' + unit}</Text> : null}
+    </Text>
+  );
+}
+
+export type PeriodPillProps = {
+  label: string;
+  onPress: () => void;
+  accessibilityLabel?: string;
+  disabled?: boolean;
+};
+
+/** Small tile-coloured dropdown pill with a 44px touch target. */
+export function PeriodPill({ label, onPress, accessibilityLabel, disabled = false }: PeriodPillProps) {
+  const c = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      hitSlop={hit6}
+      onPress={onPress}
+      style={({ pressed }) => [
+        uiStyles.periodPill,
+        { backgroundColor: c.tile, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 },
+      ]}
+    >
+      <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 16, fontWeight: '500', color: c.ink }}>{label}</Text>
+      <ChevronDown size={14} color={c.muted} strokeWidth={2} />
+    </Pressable>
+  );
+}
+
+export type FilterChipProps = {
+  label: string;
+  selected?: boolean;
+  onPress?: () => void;
+  onClear?: () => void;
+  dismissible?: boolean;
+  dropdown?: boolean;
+  accessibilityLabel?: string;
+};
+
+/** Filter pill: selected becomes charcoal (cta/ctaInk) with an optional trailing ×. */
+export function FilterChip({ label, selected = false, onPress, onClear, dismissible = false, dropdown = false, accessibilityLabel }: FilterChipProps) {
+  const c = useTheme();
+  const showClear = selected && (dismissible || !!onClear);
+  const handlePress = onPress ?? onClear;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      aria-selected={selected}
+      accessibilityState={{ selected }}
+      hitSlop={hit4}
+      onPress={handlePress}
+      style={({ pressed }) => [
+        uiStyles.filterChip,
+        selected
+          ? { backgroundColor: c.cta }
+          : { backgroundColor: c.paper, borderWidth: 1, borderColor: c.line },
+        { opacity: pressed ? 0.85 : 1 },
+      ]}
+    >
+      <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 16, fontWeight: selected ? '600' : '500', color: selected ? c.ctaInk : c.ink }}>
+        {label}
+      </Text>
+      {showClear ? <X size={14} color={c.ctaInk} strokeWidth={2.2} /> : dropdown && !selected ? <ChevronDown size={14} color={c.muted} strokeWidth={2} /> : null}
+    </Pressable>
+  );
+}
+
+export type DateGroupCardProps = {
+  date: string;
+  total?: ReactNode;
+  dateLabel?: string;
+  totalLabel?: string;
+  inset?: number;
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+};
+
+/** White rounded card grouping ledger rows under a Date / Total header with inset dividers. */
+export function DateGroupCard({ date, total, dateLabel = 'Date', totalLabel = 'Total', inset = 52, children, style }: DateGroupCardProps) {
+  const c = useTheme();
+  const items = Children.toArray(children);
+  const hasTotal = total !== undefined && total !== null && total !== '';
+  return (
+    <Card style={[{ gap: 0, paddingBottom: items.length ? space.sm : space.lg }, style]}>
+      <View style={[uiStyles.dateHeader, items.length > 0 && { borderBottomWidth: 1, borderBottomColor: c.line }]}>
+        <View style={uiStyles.dateCol}>
+          <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '500', color: c.muted }}>{dateLabel}</Text>
+          <Text numberOfLines={1} style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: c.ink }}>{date}</Text>
+        </View>
+        {hasTotal ? (
+          <View style={uiStyles.totalCol}>
+            <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '500', color: c.muted }}>{totalLabel}</Text>
+            <Text numberOfLines={1} style={[type.mono, { fontSize: 15, lineHeight: 20, fontWeight: '700', color: c.ink }]}>{total}</Text>
+          </View>
+        ) : null}
+      </View>
+      {items.map((child, i) => (
+        <View key={isValidElement(child) && child.key != null ? child.key : i}>
+          {i > 0 ? <View style={[uiStyles.divider, { backgroundColor: c.line, marginLeft: inset }]} /> : null}
+          {child}
+        </View>
+      ))}
+    </Card>
+  );
+}
+
+export type LedgerRowProps = {
+  icon?: LucideIcon | ReactNode;
+  iconBg?: string;
+  iconColor?: string;
+  title: string;
+  meta?: string;
+  amount?: ReactNode;
+  amountTone?: 'default' | 'positive' | 'negative';
+  amountColor?: string;
+  chip?: ReactNode;
+  chipBg?: string;
+  chipColor?: string;
+  onPress?: () => void;
+  accessibilityLabel?: string;
+};
+
+/** Transaction or activity row: 40x40 tile icon, title + muted meta, right tabular amount + optional chip. */
+export const LedgerRow = memo(function LedgerRow({
+  icon,
+  iconBg,
+  iconColor,
+  title,
+  meta,
+  amount,
+  amountTone = 'default',
+  amountColor,
+  chip,
+  chipBg,
+  chipColor,
+  onPress,
+  accessibilityLabel,
+}: LedgerRowProps) {
+  const c = useTheme();
+  const resolvedAmountColor = amountColor ?? (amountTone === 'positive' ? c.success : amountTone === 'negative' ? c.danger : c.ink);
+  const iconNode = icon ? (isLucideIcon(icon) ? createElement(icon, { size: 18, color: iconColor ?? c.ink, strokeWidth: 1.9 }) : icon) : null;
+  const content = (
+    <>
+      {iconNode ? (
+        <View style={[uiStyles.ledgerIcon, { backgroundColor: iconBg ?? c.tile }]}>
+          {iconNode}
+        </View>
+      ) : null}
+      <View style={uiStyles.ledgerBody}>
+        <Text numberOfLines={1} style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: c.ink }}>{title}</Text>
+        {meta ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: c.muted }}>{meta}</Text> : null}
+      </View>
+      {amount !== undefined || chip !== undefined ? (
+        <View style={uiStyles.ledgerRight}>
+          {amount !== undefined && amount !== null ? (
+            <Text numberOfLines={1} style={[type.mono, { fontSize: 15, lineHeight: 20, fontWeight: '600', color: resolvedAmountColor }]}>
+              {amount}
+            </Text>
+          ) : null}
+          {chip !== undefined && chip !== null && chip !== '' ? (
+            typeof chip === 'string' || typeof chip === 'number' ? (
+              <View style={[uiStyles.ledgerChip, { backgroundColor: chipBg ?? c.tile }]}>
+                <Text numberOfLines={1} style={[type.mono, { fontSize: 11, lineHeight: 14, fontWeight: '600', color: chipColor ?? c.muted }]}>
+                  {chip}
+                </Text>
+              </View>
+            ) : chip
+          ) : null}
+        </View>
+      ) : null}
+    </>
+  );
+  if (!onPress) return <View style={uiStyles.ledgerRow}>{content}</View>;
+  const a11y = accessibilityLabel ?? [
+    title,
+    meta,
+    typeof amount === 'string' || typeof amount === 'number' ? String(amount) : undefined,
+    typeof chip === 'string' || typeof chip === 'number' ? String(chip) : undefined,
+  ].filter(Boolean).join(', ');
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={uiStyles.ledgerRow}>
+      {content}
+    </Pressable>
+  );
+});
+
+export type InfoRowProps = {
+  icon?: LucideIcon | ReactNode;
+  label: string;
+  value: ReactNode;
+  onPress?: () => void;
+  trailing?: ReactNode;
+  accessibilityLabel?: string;
+};
+
+/** Personal or account detail row: muted icon on the left, small label over value. */
+export function InfoRow({ icon, label, value, onPress, trailing, accessibilityLabel }: InfoRowProps) {
+  const c = useTheme();
+  const iconNode = icon ? (isLucideIcon(icon) ? createElement(icon, { size: 18, color: c.muted, strokeWidth: 1.8 }) : icon) : null;
+  const body = (
+    <>
+      {iconNode ? <View style={uiStyles.infoIcon}>{iconNode}</View> : null}
+      <View style={uiStyles.infoBody}>
+        <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '500', color: c.muted }}>{label}</Text>
+        {typeof value === 'string' || typeof value === 'number' ? (
+          <Text style={[type.mono, { fontSize: 15, lineHeight: 20, fontWeight: '500', color: c.ink }]}>{value}</Text>
+        ) : value}
+      </View>
+      {trailing ?? null}
+    </>
+  );
+  if (!onPress) return <View style={uiStyles.infoRow}>{body}</View>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? (typeof value === 'string' || typeof value === 'number' ? `${label}, ${value}` : label)}
+      onPress={onPress}
+      style={[uiStyles.infoRow, { minHeight: 44 }]}
+    >
+      {body}
+    </Pressable>
+  );
+}
+
+export type ToggleSwitchProps = {
+  value: boolean;
+  onValueChange: (next: boolean) => void;
+  label?: string;
+  disabled?: boolean;
+  accent?: string;
+};
+
+function ToggleTrack({ value, accent, disabled }: { value: boolean; accent?: string; disabled?: boolean }) {
+  const c = useTheme();
+  const config = useContext(BusinessStyle);
+  const progress = useTransition(value ? 1 : 0, true);
+  const trackOn = accent ?? (config ? (c.dark && config.accent === '#111214' ? c.primary : config.accent) : c.primary);
+  const thumbColor = c.dark && trackOn === '#fafafa' ? '#111214' : '#ffffff';
+  const trackOff = c.subtle + '59';
+  return (
+    <View style={[uiStyles.switchTrack, { backgroundColor: trackOff, opacity: disabled ? 0.5 : 1 }]}>
+      <Animated.View pointerEvents="none" style={[StyleSheetFill, { backgroundColor: trackOn, opacity: progress }]} />
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          uiStyles.switchThumb,
+          { backgroundColor: thumbColor, transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, 20] }) }] },
+          !c.dark && raisedThumbShadow,
+        ]}
+      />
+    </View>
+  );
+}
+
+/** Accessible switch with animated thumb and business accent when on. */
+export function ToggleSwitch({ value, onValueChange, label, disabled = false, accent }: ToggleSwitchProps) {
+  return (
+    <NativePressable
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value, disabled }}
+      aria-checked={value}
+      disabled={disabled}
+      hitSlop={hitSwitch}
+      onPress={() => onValueChange(!value)}
+    >
+      <ToggleTrack value={value} accent={accent} disabled={disabled} />
+    </NativePressable>
+  );
+}
+
+export type SettingRowProps = {
+  icon?: LucideIcon | ReactNode;
+  iconBg?: string;
+  iconColor?: string;
+  title: string;
+  subtitle?: string;
+  detail?: string;
+  onPress?: () => void;
+  value?: boolean;
+  onValueChange?: (next: boolean) => void;
+  accent?: string;
+  chevron?: boolean;
+  trailing?: ReactNode;
+  destructive?: boolean;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+};
+
+/** Settings list row: 36x36 tile icon, title/subtitle, and a chevron or ToggleSwitch on the right. */
+export function SettingRow({
+  icon,
+  iconBg,
+  iconColor,
+  title,
+  subtitle,
+  detail,
+  onPress,
+  value,
+  onValueChange,
+  accent,
+  chevron,
+  trailing,
+  destructive = false,
+  disabled = false,
+  accessibilityLabel,
+}: SettingRowProps) {
+  const c = useTheme();
+  const isSwitch = value !== undefined && onValueChange !== undefined;
+  const showChevron = !isSwitch && trailing === undefined && (chevron ?? !!onPress);
+  const fg = destructive ? c.danger : c.ink;
+  const iconNode = icon ? (isLucideIcon(icon) ? createElement(icon, { size: 18, color: iconColor ?? fg, strokeWidth: 1.8 }) : icon) : null;
+  const content = (
+    <>
+      {iconNode ? (
+        <View style={[uiStyles.settingIcon, { backgroundColor: iconBg ?? c.tile }]}>
+          {iconNode}
+        </View>
+      ) : null}
+      <View style={uiStyles.settingBody}>
+        <Text numberOfLines={1} style={{ fontSize: 15, lineHeight: 20, fontWeight: '500', color: fg }}>{title}</Text>
+        {subtitle ? <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 18, color: c.muted }}>{subtitle}</Text> : null}
+      </View>
+      {isSwitch ? (
+        <View pointerEvents="none">
+          <ToggleTrack value={value} accent={accent} disabled={disabled} />
+        </View>
+      ) : trailing !== undefined ? trailing : (
+        <>
+          {detail ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: c.muted }}>{detail}</Text> : null}
+          {showChevron ? <ChevronRight size={18} color={c.muted} /> : null}
+        </>
+      )}
+    </>
+  );
+  if (isSwitch) {
+    return (
+      <Pressable
+        accessibilityRole="switch"
+        accessibilityLabel={accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title)}
+        accessibilityState={{ checked: value, disabled }}
+        aria-checked={value}
+        disabled={disabled}
+        onPress={() => onValueChange(!value)}
+        style={[uiStyles.settingRow, disabled && { opacity: 0.5 }]}
+      >
+        {content}
+      </Pressable>
+    );
+  }
+  if (!onPress) return <View style={uiStyles.settingRow}>{content}</View>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? [title, subtitle, detail].filter(Boolean).join(', ')}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[uiStyles.settingRow, disabled && { opacity: 0.5 }]}
+    >
+      {content}
+    </Pressable>
+  );
 }
