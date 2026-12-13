@@ -1,20 +1,23 @@
 /** Café, restaurant and hotel: Home and the Profile figures. */
-import { Entrance, CountUp } from '../../../motion';
-import { createElement, useState } from 'react';
-import { BedDouble, BookOpen, CalendarClock, ChevronRight, Clock, Coffee, Receipt, Wifi } from 'lucide-react-native';
-import { ScrollView, View } from 'react-native';
-import { Text } from '../../../text';
+import { CountUp, Entrance, EntranceGroup, RefreshRow } from '../../../motion';
+import { createElement, useCallback, useMemo, useState } from 'react';
+import { BedDouble, BookOpen, Check, ChevronRight, Clock, Coffee, Eye, EyeOff, Receipt, Star, Wifi } from 'lucide-react-native';
+import { FlatList, StyleSheet, View, type ListRenderItem } from 'react-native';
+import { message } from '../../../lib/api';
 import type { Home, Menu, OrderSummary, StayCharge } from '../../../lib/portal';
-import { Pressable, Card, Copy, DetailSheet, ListPage } from '../../../ui';
-import { shadow, space, type, useTheme } from '../../../theme';
+import { Text, TextInput } from '../../../text';
+import { Action, Card, Copy, DateGroupCard, DetailSheet, EmptyState, HeroFigure, IconButton, LedgerRow, ListPage, Notice, PeriodPill, Pressable, Skeleton } from '../../../ui';
+import { setBalanceHidden, shadow, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import { Ticket } from '../../customer-orders/router';
 import { Figures, Hero, Section } from '../view';
 import type { Item } from '../../customer-menu/interactor';
 import { iconFor } from '../../customer-menu/router';
 import { pastels } from '../../../verticals';
-import { openOrder, type Portal } from '../interactor';
-import { dayDiff, bounded, chargeRows } from './shared';
-import { SpendChart } from './chart';
+import { openOrder, shipmentLabel, type Portal } from '../interactor';
+import { dayDiff, bounded, groupByDay } from './shared';
+import { SoftBarChart } from './chart';
+import { popularDishes, spending, SpendingInsightsSheet, type SpendPeriod } from './insights';
+import { hiddenFigure, WalletActivitySheet, type ActivityTab } from './wallet';
 
 /** Food and hotel figures, upcoming stays and meal plan details for Profile. */
 export function FoodFigures({ rib, home, orders, outlet, hotel, orderHistory }: {
@@ -22,23 +25,29 @@ export function FoodFigures({ rib, home, orders, outlet, hotel, orderHistory }: 
 }) {
   const stay = home.stays?.find((s) => s.status === 'current');
   const balance = home.wallet_balance;
+  const hidden = useBalanceHidden();
+  const money = (amount: number) => hidden ? hiddenFigure : rib.money(amount);
+  const rows = (charges?: StayCharge[]) => charges?.map(charge => (
+    <Copy key={charge.number}>#{charge.number} · {money(charge.amount)} · {rib.timestamp(charge.created_at)}</Copy>
+  ));
   const payment = outlet ? outlet.payment_mode === 'account' ? 'Charge to account' : 'Pay at the counter' : undefined;
   const today = rib.clock().day;
-  const month = orders.filter(o => rib.clock(Date.parse(o.created_at)).day.slice(0, 7) === today.slice(0, 7)).length;
-  const nights = stay?.check_out && dayDiff(rib.clock(Date.parse(stay.check_out)).day, today);
+  const month = orders.filter(o => calendarDay(rib, o.created_at)?.slice(0, 7) === today.slice(0, 7)).length;
+  const checkOut = calendarDay(rib, stay?.check_out);
+  const nights = checkOut ? dayDiff(checkOut, today) : undefined;
   return (
     <>
       <Figures items={hotel ? [
-        typeof nights === 'number' && { label: 'Stay', value: nights, unit: nights === 1 ? 'night left' : 'nights left', detail: <Copy>Room {stay!.room} · Check-out {rib.timestamp(stay!.check_out!)}</Copy> },
-        stay && { label: 'Bill so far', value: <CountUp amount={stay.bill} format={rib.shortMoney}/>, a11yValue: rib.money(stay.bill), detail: <><Copy>Room {stay.room} · {rib.money(stay.bill)}</Copy><Section title="Stay charges" rows={chargeRows(rib, home.stay_charges?.filter(charge => charge.stay_id === stay.id))} /></> },
+        typeof nights === 'number' && { label: 'Stay', value: nights, unit: nights === 1 ? 'night left' : 'nights left', detail: <Copy>Room {stay!.room} · Check-out {rib.date(stay!.check_out!)}</Copy> },
+        stay && { label: 'Bill so far', value: hidden ? hiddenFigure : <CountUp amount={stay.bill} format={rib.shortMoney}/>, a11yValue: money(stay.bill), detail: <><Copy>Room {stay.room} · {money(stay.bill)}</Copy><Section title="Stay charges" rows={rows(home.stay_charges?.filter(charge => charge.stay_id === stay.id))} /></> },
         home.room_orders && { label: 'Room orders', value: bounded(home.room_orders.length,10), open: orderHistory },
       ] : [
-        balance !== undefined && { label: 'Wallet', value: <CountUp amount={balance} format={rib.shortMoney}/>, a11yValue: rib.money(balance),
-          detail: <Copy>{rib.money(balance)}{payment ? ' · ' + payment + ' at ' + (outlet?.outlet ?? rib.profile.business) : ''}</Copy> },
-        home.points_balance !== undefined && { label: 'Points', value: home.points_balance, detail: <Copy>{home.points_balance} points at {rib.profile.business}</Copy> },
+        balance != null && { label: 'Wallet', value: hidden ? hiddenFigure : <CountUp amount={balance} format={rib.shortMoney}/>, a11yValue: money(balance),
+          detail: <Copy>{money(balance)}{payment ? ' · ' + payment + ' at ' + (outlet?.outlet ?? rib.profile.business) : ''}</Copy> },
+        home.points_balance != null && { label: 'Points', value: hidden ? hiddenFigure : home.points_balance, detail: <Copy>{hidden ? hiddenFigure : home.points_balance} points at {rib.profile.business}</Copy> },
         orders.length > 0 && { label: 'Orders this month', value: bounded(month,10), open: orderHistory },
       ]} />
-      {hotel && <Section title="Stay charges" rows={chargeRows(rib, home.stay_charges?.filter(charge => !stay || charge.stay_id !== stay.id))} />}
+      {hotel && <Section title="Stay charges" rows={rows(home.stay_charges?.filter(charge => !stay || charge.stay_id !== stay.id))} />}
       {hotel && <Section title="Upcoming stays" rows={home.stays?.filter(s => s.status === 'upcoming').map(s => (
         <Copy key={s.id}>
           Room {s.room} · {rib.timestamp(s.check_in)}{s.check_out ? ' — ' + rib.timestamp(s.check_out) : ''}
@@ -76,16 +85,18 @@ function checkoutSummary(rib: Portal, checkOut: string | null | undefined) {
   if (outMs === null || !checkOut) return null;
   const nowMs = Date.now();
   const now = rib.clock(nowMs);
-  const out = rib.clock(outMs);
+  const dateOnly = checkOut.length === 10;
+  const out = dateOnly ? { day: checkOut, time: '' } : rib.clock(outMs);
   const days = Math.round((Date.parse(out.day) - Date.parse(now.day)) / 86400000);
   const date = rib.date(checkOut);
-  const passed = nowMs >= outMs;
+  const passed = dateOnly ? days < 0 : nowMs >= outMs;
+  const time = out.time ? ' at ' + out.time : '';
   let countdown: string;
   if (passed) countdown = `Check-out passed · ${date}`;
   else if (days > 1) countdown = `Check-out in ${days} days`;
-  else if (days === 1) countdown = `Check-out tomorrow at ${out.time}`;
-  else countdown = `Check-out today at ${out.time}`;
-  return { date, days, passed, countdown };
+  else if (days === 1) countdown = `Check-out tomorrow${time}`;
+  else countdown = `Check-out today${time}`;
+  return { countdown };
 }
 
 function guideIconFor(title: string) {
@@ -95,189 +106,191 @@ function guideIconFor(title: string) {
   return BookOpen;
 }
 
-function StayBandBody({
-  rib,
-  stay,
-  place,
-  folio,
-  chargeCount,
-  onViewCharges,
-}: {
-  rib: Portal;
-  stay: Stay;
-  place: string;
-  folio: number;
-  chargeCount: number;
-  onViewCharges: () => void;
+function BalanceEye({ hidden }: { hidden: boolean }) {
+  const c = useTheme();
+  const Icon = hidden ? EyeOff : Eye;
+  return (
+    <IconButton label={hidden ? 'Show balances' : 'Hide balances'} onPress={() => setBalanceHidden(!hidden)}>
+      <Icon size={20} color={c.ink} />
+    </IconButton>
+  );
+}
+
+function StayBandBody({ place, rib, stay, orderFood, viewCharges, housekeeping }: {
+  place: string; rib: Portal; stay: Stay; orderFood: () => void; viewCharges: () => void; housekeeping: () => void;
 }) {
   const c = useTheme();
-  const roomTitle = stay.room?.trim() ? 'Room ' + stay.room.trim() : 'Current stay';
+  const hidden = useBalanceHidden();
   const checkout = checkoutSummary(rib, stay.check_out);
-  const checkInDate = parseTimestamp(stay.check_in) !== null ? rib.date(stay.check_in) : null;
-  const folioLabel = chargeCount > 0 ? `Live folio · ${chargeCount} ${chargeCount === 1 ? 'charge' : 'charges'}` : 'Live folio';
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-        <View style={{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
-          <BedDouble size={20} color={c.ink} strokeWidth={1.75} />
+      <View style={styles.row}>
+        <View style={styles.fill}>
+          <Copy muted>{place}</Copy>
+          <Copy heading>{stay.room?.trim() ? 'Room ' + stay.room?.trim() : 'Current stay'}</Copy>
         </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text numberOfLines={1} style={[type.label, { color: c.muted }]}>{place}</Text>
-          <Text accessibilityRole="header" numberOfLines={1} style={{ fontSize: 22, lineHeight: 28, fontWeight: '600', letterSpacing: -0.4, color: c.ink }}>
-            {roomTitle}
-          </Text>
-        </View>
+        <BalanceEye hidden={hidden} />
       </View>
       {checkout ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: 12, backgroundColor: c.tile, ...c.edge }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1 }}>
-            <Clock size={15} color={c.ink} strokeWidth={2} />
-            <Text style={[type.label, type.mono, { color: c.ink, fontWeight: '600', flexShrink: 1 }]}>
-              {checkout.countdown}
-            </Text>
-          </View>
-          {!checkout.passed ? (
-            <Text style={[type.label, type.mono, { color: c.muted }]}>{checkout.date}</Text>
-          ) : null}
+        <View style={[styles.badge, { backgroundColor: c.tile, borderRadius: c.buttonRadius }]}>
+          <Clock size={16} color={c.ink} />
+          <Text style={[type.label, styles.flexText, { color: c.ink }]}>{checkout.countdown}</Text>
         </View>
-      ) : checkInDate ? (
-        <Text style={[type.label, { color: c.muted }]}>Checked in {checkInDate}</Text>
       ) : null}
-      <View style={{ height: 1, backgroundColor: c.line, marginVertical: space.xs }} />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${folioLabel}, ${rib.money(folio)}. View charges`}
-        onPress={onViewCharges}
-        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, minHeight: 44 }}
-      >
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text numberOfLines={1} style={[type.label, { color: c.muted }]}>{folioLabel}</Text>
-          <Text numberOfLines={1} adjustsFontSizeToFit style={[type.mono, { fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3, color: c.ink }]}>
-            <CountUp amount={folio} format={rib.money} />
-          </Text>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: 999, backgroundColor: c.tile, ...c.edge }}>
-          <Receipt size={15} color={c.ink} strokeWidth={2} />
-          <Text style={[type.label, { color: c.ink, fontWeight: '600' }]}>View charges</Text>
-          <ChevronRight size={16} color={c.ink} />
-        </View>
-      </Pressable>
+      <Copy muted>Live folio</Copy>
+      <HeroFigure hidden={hidden} value={hidden ? null : <CountUp amount={stay.bill} format={rib.money} />} />
+      <Copy muted>Settle at front desk at check-out.</Copy>
+      <Action label="Room service menu" onPress={orderFood} primary />
+      <View style={styles.actions}>
+        <Action label="View charges" onPress={viewCharges} compact />
+        <Action label="Housekeeping" onPress={housekeeping} compact />
+      </View>
     </>
   );
 }
 
-function StayHub({ rib, home, outlet }: { rib: Portal; home: Home; outlet?: Menu['outlets'][number] }) {
+const chargeKey = (charge: StayCharge) => String(charge.number);
+
+function StayChargesSheet({ rib, stay, charges, close }: {
+  rib: Portal; stay: Stay; charges: StayCharge[]; close: () => void;
+}) {
   const c = useTheme();
-  const [chargesOpen, setChargesOpen] = useState(false);
-  const stays = home.stays ?? [];
-  const currentStay = stays.find((s) => s.status === 'current');
-  const upcomingStays = stays
-    .filter((s) => s.status === 'upcoming')
-    .sort((a, b) => (parseTimestamp(a.check_in) ?? Infinity) - (parseTimestamp(b.check_in) ?? Infinity));
-  const stayCharges: StayCharge[] = currentStay
-    ? (home.stay_charges ?? [])
-        .filter((ch) => ch.stay_id === currentStay.id)
-        .sort((a, b) => (parseTimestamp(b.created_at) ?? 0) - (parseTimestamp(a.created_at) ?? 0))
-    : [];
-  // The server's running bill for the stay (account orders since check-in, or the settled amount).
-  const folio = currentStay?.bill ?? 0;
-  const place =
-    [outlet?.site, outlet?.outlet]
-      .map((part) => part?.trim())
-      .filter((part, i, arr): part is string => !!part && arr.indexOf(part) === i)
-      .join(' · ') || rib.profile.business;
-  const nextUpcoming = upcomingStays[0];
-  const upcomingDate = nextUpcoming && parseTimestamp(nextUpcoming.check_in) !== null ? rib.date(nextUpcoming.check_in) : null;
-  const upcomingLine = nextUpcoming
-    ? [
-        'Upcoming stay',
-        nextUpcoming.room?.trim() ? 'Room ' + nextUpcoming.room.trim() : null,
-        upcomingDate,
-      ]
-        .filter(Boolean)
-        .join(' · ') + (upcomingStays.length > 1 ? ` (+${upcomingStays.length - 1} more)` : '')
-    : null;
-
-  if (!currentStay && !upcomingLine) return null;
-
+  const hidden = useBalanceHidden();
+  const renderCharge = useCallback<ListRenderItem<StayCharge>>(({ item }) => (
+    <Entrance>
+      <LedgerRow
+        icon={Receipt}
+        title={'Charge #' + item.number}
+        meta={parseTimestamp(item.created_at) === null ? undefined : rib.timestamp(item.created_at)}
+        amount={hidden ? hiddenFigure : rib.money(item.amount)}
+      />
+    </Entrance>
+  ), [hidden, rib]);
   return (
-    <>
-      {currentStay ? (
-        <Entrance>
-          <Card style={{ gap: space.md }}>
-            <StayBandBody
-              rib={rib}
-              stay={currentStay}
-              place={place}
-              folio={folio}
-              chargeCount={stayCharges.length}
-              onViewCharges={() => setChargesOpen(true)}
-            />
-          </Card>
-        </Entrance>
-      ) : null}
-      {!currentStay && upcomingLine ? (
-        <Entrance>
-          <Card style={{ paddingVertical: space.md }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-              <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: c.dark ? rib.config.accent : rib.config.tint }}>
-                <CalendarClock size={16} color={c.dark ? rib.config.tint : rib.config.accent} strokeWidth={2} />
-              </View>
-              <Text numberOfLines={1} style={[type.label, type.mono, { flex: 1, fontSize: 14, color: c.ink }]}>
-                {upcomingLine}
-              </Text>
-            </View>
-          </Card>
-        </Entrance>
-      ) : null}
-      {chargesOpen && currentStay ? (
-        <DetailSheet close={() => setChargesOpen(false)}>
-          <ListPage>
-            <Copy heading>Stay charges</Copy>
-            <Copy muted>
-              {[
-                currentStay.room?.trim() ? 'Room ' + currentStay.room.trim() : 'Current stay',
-                rib.money(folio),
-              ].join(' · ')}
-            </Copy>
-            <Card style={{ gap: 0, paddingVertical: space.sm }}>
-              {stayCharges.length > 0 ? (
-                stayCharges.map((charge, i) => {
-                  const amount = typeof charge.amount === 'number' && Number.isFinite(charge.amount) ? charge.amount : 0;
-                  const dateLabel = parseTimestamp(charge.created_at) !== null ? rib.timestamp(charge.created_at) : null;
-                  return (
-                    <View
-                      key={`${charge.stay_id}-${charge.number}-${i}`}
-                      style={[
-                        { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, paddingVertical: space.sm, minHeight: 44 },
-                        i > 0 ? { borderTopWidth: 1, borderTopColor: c.line } : undefined,
-                      ]}
-                    >
-                      <View style={{ flex: 1, gap: 2 }}>
-                        <Text style={[type.mono, { fontSize: 15, lineHeight: 20, fontWeight: '600', color: c.ink }]}>
-                          #{charge.number}
-                        </Text>
-                        {dateLabel ? (
-                          <Text style={[type.label, type.mono, { color: c.muted }]}>{dateLabel}</Text>
-                        ) : null}
-                      </View>
-                      <Text style={[type.mono, { fontSize: 15, lineHeight: 20, fontWeight: '600', color: c.ink }]}>
-                        {rib.money(amount)}
-                      </Text>
-                    </View>
-                  );
-                })
-              ) : (
-                <View style={{ paddingVertical: space.sm }}>
-                  <Copy muted>No charges posted yet.</Copy>
+    <DetailSheet close={close}>
+      <EntranceGroup>
+        <FlatList
+          data={charges}
+          keyExtractor={chargeKey}
+          renderItem={renderCharge}
+          style={{ backgroundColor: c.page }}
+          contentContainerStyle={styles.list}
+          ListHeaderComponent={
+            <Entrance><Card>
+              <Copy heading>Stay charges</Copy>
+              {stay.room ? <Copy muted>Room {stay.room}</Copy> : null}
+              <HeroFigure hidden={hidden} value={hidden ? null : <CountUp amount={stay.bill} format={rib.money} />} />
+            </Card></Entrance>
+          }
+          ListEmptyComponent={<EmptyState text="No charges posted yet." />}
+        />
+      </EntranceGroup>
+    </DetailSheet>
+  );
+}
+
+function HousekeepingSheet({ rib, close }: { rib: Portal; close: () => void }) {
+  const c = useTheme();
+  const [body, setBody] = useState('');
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [error, setError] = useState('');
+  const sending = status === 'sending';
+  const submit = async () => {
+    if (sending || !body.trim()) return;
+    setStatus('sending');
+    setError('');
+    try {
+      await rib.deps.api.request(rib.base + '/requests', 'POST', {
+        category: 'housekeeping', subject: 'Housekeeping', body: body.trim(),
+      });
+      setStatus('sent');
+    } catch (err) {
+      setError(message(err));
+      setStatus('idle');
+    }
+  };
+  return (
+    <DetailSheet close={close} locked={sending}>
+      <ListPage>
+        <EntranceGroup>
+          <Entrance>
+            <Card>
+              <Copy heading>Housekeeping</Copy>
+              {status === 'sent' ? (
+                <View style={styles.row}>
+                  <Check size={20} color={c.success} />
+                  <Text accessibilityLiveRegion="polite" style={[type.text, styles.flexText, { color: c.ink }]}>Request sent to the front desk.</Text>
                 </View>
+              ) : (
+                <>
+                  <Copy muted>What do you need in your room?</Copy>
+                  <TextInput
+                    accessibilityLabel="Housekeeping request"
+                    placeholder="For example, extra towels"
+                    placeholderTextColor={c.muted}
+                    value={body}
+                    onChangeText={setBody}
+                    editable={!sending}
+                    multiline
+                    maxLength={2000}
+                    style={[type.text, styles.requestInput, { backgroundColor: c.tile, color: c.ink, borderRadius: c.cardRadius }]}
+                  />
+                  {error ? <Notice text={error} /> : null}
+                  <Action label="Send request" primary disabled={!body.trim()} loading={sending} onPress={() => void submit()} />
+                </>
               )}
             </Card>
-          </ListPage>
-        </DetailSheet>
-      ) : null}
+          </Entrance>
+        </EntranceGroup>
+      </ListPage>
+    </DetailSheet>
+  );
+}
+
+function StayHub({ rib, home, outlet, orders, orderFood, reorder }: {
+  rib: Portal; home: Home; outlet?: Menu['outlets'][number]; orders: OrderSummary[]; orderFood: () => void; reorder: (item: Item) => void;
+}) {
+  const [sheet, setSheet] = useState<'charges' | 'housekeeping' | null>(null);
+  const stays = home.stays ?? [];
+  const stay = stays.find(s => s.status === 'current');
+  if (!stay) {
+    const upcoming = stays.filter(s => s.status === 'upcoming')
+      .sort((a, b) => (parseTimestamp(a.check_in) ?? Infinity) - (parseTimestamp(b.check_in) ?? Infinity));
+    const next = upcoming[0];
+    const line = next ? [
+      'Upcoming stay', next.room?.trim() ? 'Room ' + next.room?.trim() : null,
+      parseTimestamp(next.check_in) === null ? null : rib.date(next.check_in),
+      upcoming.length > 1 ? '+' + (upcoming.length - 1) + ' more' : null,
+    ].filter(Boolean).join(' · ') : null;
+    return <Hero rib={rib} title="Room service" detail={line ?? outlet?.outlet} action="Room service menu" onPress={orderFood} />;
+  }
+
+  const charges = (home.stay_charges ?? []).filter(charge => charge.stay_id === stay.id)
+    .sort((a, b) => (parseTimestamp(b.created_at) ?? 0) - (parseTimestamp(a.created_at) ?? 0));
+  const checkOut = calendarDay(rib, stay.check_out);
+  return (
+    <>
+      <Entrance>
+        <Card band style={styles.section}>
+          <StayBandBody place={outlet?.site || outlet?.outlet || rib.profile.business} rib={rib} stay={stay} orderFood={orderFood} viewCharges={() => setSheet('charges')} housekeeping={() => setSheet('housekeeping')} />
+        </Card>
+      </Entrance>
+      <Figures items={[
+        { label: 'Nights left', value: checkOut ? dayDiff(checkOut, rib.clock().day) : '—', icon: BedDouble },
+        { label: 'Stay charges', value: charges.length, icon: Receipt, open: () => setSheet('charges') },
+      ]} />
+      <HomeSpending rib={rib} home={home} orders={orders} outlet={outlet} reorder={reorder}
+        folio={{ charges, startsOn: calendarDay(rib, stay.check_in) ?? '' }} />
+      {sheet === 'charges' ? <StayChargesSheet rib={rib} stay={stay} charges={charges} close={() => setSheet(null)} /> : null}
+      {sheet === 'housekeeping' ? <HousekeepingSheet rib={rib} close={() => setSheet(null)} /> : null}
     </>
   );
+}
+
+function calendarDay(rib: Portal, value?: string | null) {
+  if (value?.length === 10) return value;
+  const at = parseTimestamp(value);
+  return at === null ? undefined : rib.clock(at).day;
 }
 
 function VenueGuide({ rib, outlet }: { rib: Portal; outlet?: Menu['outlets'][number] }) {
@@ -311,7 +324,7 @@ function VenueGuide({ rib, outlet }: { rib: Portal; outlet?: Menu['outlets'][num
                   onPress={() => setSelectedPageId(key)}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44, paddingVertical: space.sm }}
                 >
-                  <View style={{ width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
+                  <View style={{ width: 32, height: 32, borderRadius: 10, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
                     {createElement(guideIconFor(title), { size: 16, color: c.dark ? rib.config.tint : rib.config.accent, strokeWidth: 2 })}
                   </View>
                   <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '500', color: c.ink }}>
@@ -338,6 +351,135 @@ function VenueGuide({ rib, outlet }: { rib: Portal; outlet?: Menu['outlets'][num
           </ListPage>
         </DetailSheet>
       ) : null}
+    </>
+  );
+}
+
+function WalletHero({ rib, home, outlet, orderFood, openActivity }: {
+  rib: Portal; home: Home; outlet?: Menu['outlets'][number]; orderFood: () => void; openActivity: (tab: ActivityTab) => void;
+}) {
+  const c = useTheme();
+  const hidden = useBalanceHidden();
+  const month = rib.clock().day.slice(0, 7);
+  const balance = home.wallet_balance;
+  const figure = balance ?? home.spend_by_month?.find(entry => entry.month === month)?.amount;
+  const points = home.points_balance;
+  return (
+    <>
+      <View style={styles.row}>
+        <View style={styles.fill}><Copy muted>{balance == null ? 'Spending this month' : 'Wallet balance'}</Copy></View>
+        {points != null ? (
+          <View style={[styles.badge, { backgroundColor: c.tile, borderRadius: c.buttonRadius }]}>
+            <Star size={16} color={c.ink} />
+            <Text style={[type.label, type.mono, { color: c.ink }]}>{hidden ? hiddenFigure : points + ' pts'}</Text>
+          </View>
+        ) : null}
+        <BalanceEye hidden={hidden} />
+      </View>
+      <HeroFigure hidden={hidden && figure != null} value={figure == null ? '—' : hidden ? null : <CountUp amount={figure} format={rib.money} />} />
+      {outlet ? <Copy muted>{outlet.payment_mode === 'account' ? 'Charged to account' : 'Pay at counter'}</Copy> : null}
+      <Action label="Order food" onPress={orderFood} primary />
+      <Action label="Wallet activity" onPress={() => openActivity('wallet')} />
+    </>
+  );
+}
+
+function HomeSpending({ rib, home, orders, outlet, reorder, folio }: {
+  rib: Portal; home: Home; orders: OrderSummary[]; outlet?: Menu['outlets'][number]; reorder: (item: Item) => void;
+  folio?: { charges: StayCharge[]; startsOn: string };
+}) {
+  const hidden = useBalanceHidden();
+  const [period, setPeriod] = useState<SpendPeriod>('weekly');
+  const [insights, setInsights] = useState(false);
+  const title = folio ? 'Daily folio spend' : 'Your spending';
+  const label = period === 'weekly' ? 'Weekly' : 'Monthly';
+  const togglePeriod = () => setPeriod(period === 'weekly' ? 'monthly' : 'weekly');
+  const { bars } = spending(rib, home, orders, period, folio);
+  return (
+    <>
+      {hidden || bars.length === 0 ? (
+        <Entrance>
+          <Card>
+            <View style={styles.row}>
+              <View style={styles.fill}><Copy heading>{title}</Copy></View>
+              {!folio ? <PeriodPill label={label} onPress={togglePeriod} /> : null}
+            </View>
+            <Copy muted>{hidden ? 'Spending amounts are hidden.' : 'No spending for this period yet.'}</Copy>
+          </Card>
+        </Entrance>
+      ) : (
+        <SoftBarChart key={period} title={title} bars={bars} period={label} onPeriod={folio ? undefined : togglePeriod} />
+      )}
+      <Entrance><Action label="Insights ›" onPress={() => setInsights(true)} compact /></Entrance>
+      {insights ? <SpendingInsightsSheet rib={rib} home={home} orders={orders} outlet={outlet} folio={folio}
+        initialPeriod={period} reorder={reorder} close={() => setInsights(false)} /> : null}
+    </>
+  );
+}
+
+const menuItemKey = (item: Item) => item.id;
+
+function OrderAgain({ rib, items, reorder }: { rib: Portal; items: Item[]; reorder: (item: Item) => void }) {
+  const c = useTheme();
+  const accent = c.dark ? rib.config.tint : rib.config.accent;
+  const renderItem = useCallback<ListRenderItem<Item>>(({ item }) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={'Order ' + item.name + ' again, ' + rib.money(item.price)}
+      onPress={() => reorder(item)}
+      style={[styles.product, { borderRadius: c.cardRadius, backgroundColor: c.paper }, c.dark ? { borderWidth: 1, borderColor: c.line } : shadow]}
+    >
+      <View style={[styles.productIcon, { backgroundColor: c.tile }]}>
+        {createElement(iconFor(item.category + ' ' + item.name), { size: 32, color: c.muted, strokeWidth: 1.5 })}
+      </View>
+      <Text numberOfLines={2} style={[type.label, styles.productName, { color: c.ink }]}>{item.name}</Text>
+      <View style={styles.row}>
+        <Text numberOfLines={1} style={[type.label, type.mono, styles.flexText, { color: c.ink }]}>{rib.money(item.price)}</Text>
+        <Text style={[type.label, { fontWeight: '700', color: accent }]}>{item.groups.length ? 'Choose' : 'ADD'}</Text>
+      </View>
+    </Pressable>
+  ), [accent, c.cardRadius, c.dark, c.ink, c.line, c.muted, c.paper, c.tile, reorder, rib]);
+
+  if (!items.length) return null;
+  return (
+    <Entrance>
+      <Copy heading>Order again</Copy>
+      <FlatList horizontal data={items} keyExtractor={menuItemKey} renderItem={renderItem} showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.products} />
+    </Entrance>
+  );
+}
+
+function RecentOrders({ rib, orders, orderHistory, orderFood, openDetail }: {
+  rib: Portal; orders: OrderSummary[]; orderHistory: () => void; orderFood: () => void; openDetail: (number: number) => void;
+}) {
+  const hidden = useBalanceHidden();
+  const groups = groupByDay(orders.filter(order => !openOrder(order)).slice(0, 3), order => order.created_at, rib);
+  if (!groups.length && orders.length) return null;
+  return (
+    <>
+      <Entrance>
+        <View style={styles.row}>
+          <View style={styles.fill}><Copy heading>Recent orders</Copy></View>
+          {groups.length ? <Action label="See all" onPress={orderHistory} compact /> : null}
+        </View>
+      </Entrance>
+      {groups.length ? groups.map(group => (
+        <Entrance key={group.day}>
+          <DateGroupCard date={rib.date(group.day)} total={hidden ? hiddenFigure : rib.money(group.items.reduce(
+            (total, order) => total + (order.status === 'cancelled' ? 0 : order.total), 0,
+          ))}>
+            {group.items.map(order => (
+              <RefreshRow key={order.number} revision={order}>
+                <LedgerRow icon={Receipt} title={'Order #' + order.number}
+                  meta={[order.outlet, rib.clock(Date.parse(order.created_at)).time].filter(Boolean).join(' · ')}
+                  amount={hidden ? hiddenFigure : rib.money(order.total)} chip={shipmentLabel(order.status)}
+                  onPress={() => openDetail(order.number)} />
+              </RefreshRow>
+            ))}
+          </DateGroupCard>
+        </Entrance>
+      )) : <Entrance><EmptyState text="No orders yet." action={<Action label="Order food" onPress={orderFood} compact />} /></Entrance>}
     </>
   );
 }
@@ -371,27 +513,33 @@ export function FoodHome({
   reorder: (item: Item) => void;
 }) {
   const c = useTheme();
+  const hidden = useBalanceHidden();
+  const [activity, setActivity] = useState<ActivityTab | null>(null);
   const live = orders.filter(openOrder);
   const newest = live[0];
   const moreCount = live.length - 1;
-  const account = outlet?.payment_mode === 'account';
-  const payment = outlet ? account ? 'Charge to account' : 'Pay at the counter' : undefined;
-  const frequencies = new Map<string, number>();
-  for (const order of orders) {
-    if (order.status === 'cancelled') continue;
-    for (const item of order.items ?? []) frequencies.set(item.name, (frequencies.get(item.name) ?? 0) + item.qty);
-  }
-  const favorites = outlet?.open ? outlet.items.filter(i => i.available && frequencies.has(i.name) &&
-    outlet.items.filter(other => other.name === i.name).length === 1)
-    .sort((a,b) => frequencies.get(b.name)! - frequencies.get(a.name)!) : [];
+  const favorites = useMemo(() => popularDishes(orders, outlet).map(([item]) => item), [orders, outlet]);
+  const today = rib.clock().day;
+  const month = today.slice(0, 7);
+  const ordersThisMonth = orders.filter(order => calendarDay(rib, order.created_at)?.slice(0, 7) === month).length;
+  const mealPlan = !!(home?.plan_starts_on || home?.plan_ends_on)
+    && (!home?.plan_starts_on || today >= home.plan_starts_on)
+    && (!home?.plan_ends_on || today <= home.plan_ends_on);
   // Several outlets are the shelves; with one outlet its categories are.
   const shelves = outlets.length > 1
-    ? outlets.map(o => ({ label: o.outlet, icon: o.outlet + ' ' + (o.items[0]?.category ?? ''), count: o.items.length, press: () => shopOutlet(o.outlet_id) }))
-    : [...new Set(outlet?.items.map(i => i.category))].map(x => ({ label: x, icon: x, count: outlet?.items.filter(i => i.category === x).length ?? 0, press: () => shopCategory(x) }));
+    ? outlets.map(o => ({ key: o.outlet_id, label: o.outlet, icon: o.outlet + ' ' + (o.items[0]?.category ?? ''), count: o.items.length, press: () => shopOutlet(o.outlet_id) }))
+    : [...new Set(outlet?.items.map(i => i.category))].map(x => ({ key: x, label: x, icon: x, count: outlet?.items.filter(i => i.category === x).length ?? 0, press: () => shopCategory(x) }));
   return (
     <>
-      {hotel && home ? <StayHub rib={rib} home={home} outlet={outlet} /> : null}
-      {newest && <Ticket key={newest.number} rib={rib} order={newest} summary onPress={() => openDetail(newest.number)} />}
+      {newest ? (
+        <View style={styles.section}>
+          <View style={styles.row}>
+            <View style={styles.fill}><Copy heading>{newest.outlet || (hotel ? 'Room service' : 'Live order')}</Copy></View>
+            <Action label="Track order" compact onPress={() => openDetail(newest.number)} />
+          </View>
+          <Ticket key={newest.number} rib={rib} order={newest} summary onPress={() => openDetail(newest.number)} />
+        </View>
+      ) : null}
       {moreCount > 0 && (
         <Entrance>
           <Pressable accessibilityRole="button" onPress={orderHistory}>
@@ -404,37 +552,44 @@ export function FoodHome({
           </Pressable>
         </Entrance>
       )}
-      <Hero rib={rib}
-        title={hotel ? 'Need anything in your room?' : live.length ? 'Fancy something to go with it?' : 'Hungry? Let\'s fix that'}
-        detail={[outlet?.outlet || rib.profile.business, payment].filter(Boolean).join(' · ')}
-        action={hotel ? 'Room service menu' : 'Let\'s order'} onPress={orderFood} />
-      {hotel ? <VenueGuide rib={rib} outlet={outlet} /> : null}
-      {!!favorites.length && <Entrance><Text style={[sectionTitle, { color: c.ink }]}>Order again</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 8 }}>
-          {favorites.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={'Order ' + item.name + ' again, ' + rib.money(item.price)} onPress={() => reorder(item)}
-            style={{ width: 128, gap: 4, padding: 8, borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: c.paper, ...(c.dark ? null : shadow) }}>
-            <View style={{ height: 88, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
-              {createElement(iconFor(item.category + ' ' + item.name), { size: 34, color: c.muted, strokeWidth: 1.5 })}
-            </View>
-            <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink, minHeight: 34 }}>{item.name}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={{ fontSize: 13, lineHeight: 17, fontWeight: '700', color: c.ink, fontVariant: ['tabular-nums'] }}>{rib.money(item.price)}</Text>
-              <Text style={{ fontSize: 12, fontWeight: '700', color: c.dark ? rib.config.tint : rib.config.accent }}>{item.groups.length ? 'Choose' : 'ADD'}</Text>
-            </View>
-          </Pressable>)}
-        </ScrollView>
-      </Entrance>}
-      {!hotel && <SpendChart rib={rib} months={home?.spend_by_month} />}
-      {!!shelves.length && <Entrance><Text style={[sectionTitle, { color: c.ink, marginBottom: 8 }]}>Shop by category</Text>
+      {home ? (
+        hotel ? (
+          <StayHub rib={rib} home={home} outlet={outlet} orders={orders} orderFood={orderFood} reorder={reorder} />
+        ) : (
+          <>
+            <Entrance>
+              <Card band style={styles.section}>
+                <WalletHero rib={rib} home={home} outlet={outlet} orderFood={orderFood} openActivity={setActivity} />
+              </Card>
+            </Entrance>
+            <Figures items={[
+              mealPlan ? { label: 'Meals today', value: home.plan_meals?.length ?? 0, icon: Coffee }
+                : { label: 'Orders this month', value: bounded(ordersThisMonth, 10), open: orderHistory },
+              { label: 'Loyalty points', value: home.points_balance == null ? '—' : hidden ? hiddenFigure : home.points_balance, icon: Star,
+                open: () => setActivity('points') },
+            ]} />
+            <HomeSpending rib={rib} home={home} orders={orders} outlet={outlet} reorder={reorder} />
+            {activity ? <WalletActivitySheet rib={rib} home={home} orders={orders} initialTab={activity} close={() => setActivity(null)} /> : null}
+          </>
+        )
+      ) : (
+        <>
+          <Hero rib={rib} title={hotel ? 'Room service' : 'Order food'} detail={outlet?.outlet}
+            action={hotel ? 'Room service menu' : 'Order food'} onPress={orderFood} />
+          <Skeleton />
+        </>
+      )}
+      <OrderAgain rib={rib} items={favorites} reorder={reorder} />
+      {shelves.length ? <Entrance><View style={styles.section}><Copy heading>{hotel ? 'Room service categories' : 'Shop by category'}</Copy>
         {/* Two to a row, like the rest of the cards: a white card with the shelf's icon on its own soft colour, its name and size. */}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {shelves.map((shelf, n) => {
             const tone = pastels[c.dark ? 'dark' : 'light'];
-            return <View key={shelf.label} style={{ flexBasis: '45%', flexGrow: 1 }}><Pressable accessibilityRole="button"
+            return <View key={shelf.key} style={styles.shelf}><Pressable accessibilityRole="button"
               accessibilityLabel={'Shop ' + shelf.label + ', ' + shelf.count + (shelf.count === 1 ? ' item' : ' items')} onPress={shelf.press}
-              style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, padding: 12, borderRadius: c.cardRadius, backgroundColor: c.paper },
+              style={[styles.shelfCard, { borderRadius: c.cardRadius, backgroundColor: c.paper },
                 c.dark ? { borderWidth: 1, borderColor: c.line } : { ...shadow, ...c.edge }]}>
-              <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: tone.fill[n % 6] }}>
+              <View style={[styles.shelfIcon, { backgroundColor: tone.fill[n % 6] }]}>
                 {createElement(iconFor(shelf.icon), { size: 22, color: tone.ink[n % 6], strokeWidth: 2 })}
               </View>
               <View style={{ flex: 1, gap: 2 }}>
@@ -444,8 +599,28 @@ export function FoodHome({
             </Pressable></View>;
           })}
         </View>
-      </Entrance>}
+      </View></Entrance> : null}
+      {hotel ? <VenueGuide rib={rib} outlet={outlet} /> : home ? (
+        <RecentOrders rib={rib} orders={orders} orderHistory={orderHistory} orderFood={orderFood} openDetail={openDetail} />
+      ) : null}
     </>
   );
 }
-const sectionTitle = { fontSize: 18, lineHeight: 23, fontWeight: '600', letterSpacing: -0.2 } as const;
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  fill: { flex: 1, gap: space.xs },
+  flexText: { flexShrink: 1 },
+  section: { gap: space.md },
+  badge: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.xs, padding: space.sm },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  list: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xl, gap: space.md },
+  requestInput: { minHeight: 96, padding: space.md, textAlignVertical: 'top', borderCurve: 'continuous' },
+  products: { gap: space.sm, paddingVertical: space.sm },
+  product: { width: 136, gap: space.xs, padding: space.sm, borderCurve: 'continuous' },
+  productIcon: { height: 88, borderRadius: space.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  productName: { minHeight: type.label.lineHeight * 2, fontWeight: '600' },
+  shelf: { flexBasis: '45%', flexGrow: 1 },
+  shelfCard: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 72, padding: space.md, borderCurve: 'continuous' },
+  shelfIcon: { width: 44, height: 44, borderRadius: space.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+});

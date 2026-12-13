@@ -1,6 +1,6 @@
 import { Entrance, EntranceGroup, RefreshRow, useBump, useTransition } from '../../motion';
-import { createElement, useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Platform, ScrollView, View } from 'react-native';
+import { createElement, memo, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Animated, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { useQuery } from '@tanstack/react-query';
 import { Text, TextInput } from '../../text';
@@ -8,8 +8,8 @@ import {
   Beef, CakeSlice, ChevronRight, Coffee, Cookie, Croissant, CupSoda, Drumstick, Egg, Fish, Heart, IceCreamCone, LayoutGrid,
   Leaf, Percent, Pizza, Salad, Sandwich, ReceiptText, ShoppingBag, Soup, Star, Tag, Utensils, Wallet, Wine, type LucideIcon,
 } from 'lucide-react-native';
-import { AddStepper, Checkbox, EmptyState, Glow, Pressable, Action, Card, Chip, Copy, DetailSheet, ListPage, Notice, SearchField } from '../../ui';
-import { inkOn, shadow, type, useTheme } from '../../theme';
+import { AddStepper, Checkbox, EmptyState, Glow, Pressable, Action, Card, Chip, Copy, DetailSheet, FilterChip, HeroFigure, ListPage, Notice, SearchField } from '../../ui';
+import { inkOn, shadow, space, type, useTheme } from '../../theme';
 import type { Home, Menu, PlaceOrderResponse } from '../../lib/portal';
 import type { Portal } from '../customer-home/interactor';
 import { pastels } from '../../verticals';
@@ -29,6 +29,21 @@ const sameOptionIds = (a: readonly string[], b: readonly string[]) => {
 const wrap = { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } as const;
 const rowStyle = { flexDirection: 'row', alignItems: 'center', gap: 8 } as const;
 
+const menuStyles = StyleSheet.create({
+  product: { padding: space.sm, gap: space.sm },
+  productBody: { gap: space.xs },
+  productArt: { borderRadius: space.md, borderCurve: 'continuous', overflow: 'hidden' },
+  productFooter: { justifyContent: 'space-between', gap: space.xs },
+  favouritePosition: { position: 'absolute', top: space.xs, right: space.xs },
+  sheetContent: { gap: space.md },
+  cartLines: { gap: 0 },
+  cartFooter: {
+    flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm,
+    borderTopWidth: StyleSheet.hairlineWidth, padding: space.lg,
+  },
+  cartTotal: { flex: 1, minWidth: 112 },
+});
+
 const categoryIcons: [RegExp, LucideIcon][] = [
   [/coffee|tea|chai|brew|espresso|latte/i, Coffee], [/pizza/i, Pizza], [/salad|bowl|healthy/i, Salad],
   [/cake|dessert|sweet|bakery|pastr/i, CakeSlice], [/soup/i, Soup], [/sandwich|burger|snack|wrap|roll/i, Sandwich],
@@ -42,11 +57,151 @@ export const iconFor = (text: string) => categoryIcons.find(([pattern]) => patte
 function ItemArt({ item, size, height }: { item: Item; size: number; height: number }) {
   const c = useTheme();
   return (
-    <View style={{ height, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
+    <View style={{ height, borderRadius: space.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
       {createElement(iconFor(item.category + ' ' + item.name), { size, color: c.muted, strokeWidth: 1.5 })}
     </View>
   );
 }
+
+const ProductCard = memo(function ProductCard({
+  i, column, price, qty, inPeriod, periodName, orderable, canAdd, isFav, orderedBefore,
+  tag, savedOptionNames, usual, usualIds, accent, tint, outletId, open, add, remove, favourite,
+}: {
+  i: Item;
+  column: number;
+  price: string;
+  qty: number;
+  inPeriod: boolean;
+  periodName: string | null;
+  orderable: boolean;
+  canAdd: boolean;
+  isFav: boolean;
+  orderedBefore: boolean;
+  tag: string | null;
+  savedOptionNames: string;
+  usual: boolean;
+  usualIds: string[] | null;
+  accent: string;
+  tint: string;
+  open: (item: Item) => void;
+  add: (item: Item, ids: string[] | null, usual: boolean) => void;
+  remove: (id: string) => void;
+  outletId: string;
+  favourite: (outletId: string, item: Item) => void;
+}) {
+  const c = useTheme();
+  const accentInk = c.dark ? tint : accent;
+  return (
+    <Entrance>
+      <RefreshRow revision={i}>
+        <View style={{ width: column }}>
+          <Card style={menuStyles.product}>
+            <View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  i.name +
+                  ', ' +
+                  price +
+                  (typeof i.rating === 'number'
+                    ? ', rated ' + i.rating.toFixed(1) + ' from ' + i.reviews + (i.reviews === 1 ? ' review' : ' reviews')
+                    : '') +
+                  (!inPeriod
+                    ? periodName
+                      ? ', available at ' + periodName
+                      : ', not served right now'
+                    : !orderable
+                      ? ', unavailable'
+                      : '') +
+                  (orderedBefore ? ', ordered before' : i.popular && orderable ? ', bestseller' : '')
+                }
+                disabled={!canAdd}
+                accessibilityState={{ disabled: !canAdd }}
+                onPress={() => open(i)}
+                style={menuStyles.productBody}
+              >
+                <View style={[menuStyles.productArt, { opacity: orderable ? 1 : 0.5 }]}>
+                  <ItemArt item={i} size={Math.round(column * 0.34)} height={Math.round(column * 0.78)} />
+                  {tag ? (
+                    <View style={{ position: 'absolute', left: 0, top: 0, paddingHorizontal: 6, paddingVertical: 3, borderBottomRightRadius: space.sm, borderCurve: 'continuous',
+                      backgroundColor: orderable ? (c.dark ? tint : accent) : c.ink }}>
+                      <Text style={{ fontSize: 9, fontWeight: '800', letterSpacing: 0.3, color: orderable ? inkOn(c.dark ? tint : accent) : c.paper }}>{tag}</Text>
+                    </View>
+                  ) : null}
+                </View>
+                <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink, opacity: inPeriod ? 1 : 0.55, minHeight: 34 }}>{i.name}</Text>
+                {savedOptionNames ? (
+                  <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: c.muted, opacity: inPeriod ? 1 : 0.65 }}>
+                    {savedOptionNames}
+                  </Text>
+                ) : typeof i.rating === 'number' ? (
+                  <View style={[rowStyle, { gap: 3, height: 16, opacity: inPeriod ? 1 : 0.65 }]}>
+                    <Star size={12} color={accentInk} fill={accentInk} strokeWidth={1.75} />
+                    <Text numberOfLines={1} style={[type.mono, { fontSize: 12, lineHeight: 16, color: c.muted }]}>
+                      {i.rating.toFixed(1) + ' (' + i.reviews + ')'}
+                    </Text>
+                  </View>
+                ) : (
+                  <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: c.muted, opacity: inPeriod ? 1 : 0.65 }}>
+                    {i.groups.length ? 'Customisable' : i.tags.join(' · ') || i.category}
+                  </Text>
+                )}
+              </Pressable>
+              <View style={menuStyles.favouritePosition}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={isFav ? 'Remove from usuals' : 'Save to usuals'}
+                  accessibilityState={{ selected: isFav }}
+                  hitSlop={8}
+                  onPress={() => favourite(outletId, i)}
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: c.buttonRadius, borderCurve: 'continuous',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: c.paper,
+                    borderWidth: 1,
+                    borderColor: c.line,
+                  }}
+                >
+                  <Heart
+                    size={15}
+                    color={isFav ? accentInk : c.muted}
+                    fill={isFav ? accentInk : 'none'}
+                    strokeWidth={2}
+                  />
+                </Pressable>
+              </View>
+            </View>
+            <View style={[rowStyle, menuStyles.productFooter]}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                style={[
+                  type.mono,
+                  { flexShrink: 1, fontSize: 13, lineHeight: 17, fontWeight: '700', color: c.ink, opacity: inPeriod ? 1 : 0.55 },
+                ]}
+              >
+                {price}
+              </Text>
+              {inPeriod ? (
+                <AddStepper small qty={qty} label={i.name} accent={accent} disabled={!canAdd}
+                  add={() => add(i, usualIds, usual)}
+                  remove={() => remove(i.id)} />
+              ) : (
+                <Text numberOfLines={2} style={{ flex: 1, textAlign: 'right', fontSize: 11, lineHeight: 14, fontWeight: '600', color: c.muted }}>
+                  {periodName ? 'Available at ' + periodName : 'Not served now'}
+                </Text>
+              )}
+            </View>
+          </Card>
+        </View>
+      </RefreshRow>
+    </Entrance>
+  );
+});
 
 function ItemSheet({
   rib,
@@ -97,7 +252,7 @@ function ItemSheet({
     <DetailSheet close={close}>
       <ListPage>
         <ItemArt item={item} size={64} height={160} />
-        <View style={{ gap: 4 }}>
+        <Card>
           <View style={[rowStyle, { justifyContent: 'space-between' }]}>
             <View style={{ flex: 1 }}>
               <Copy heading>{item.name}</Copy>
@@ -117,7 +272,7 @@ function ItemSheet({
               style={{
                 width: 44,
                 height: 44,
-                borderRadius: 22,
+                borderRadius: c.cardRadius, borderCurve: 'continuous',
                 alignItems: 'center',
                 justifyContent: 'center',
                 backgroundColor: c.tile,
@@ -133,20 +288,20 @@ function ItemSheet({
               />
             </Pressable>
           </View>
-          <Text style={[type.heading, type.mono, { color: c.ink }]}>{rib.money(item.price)}</Text>
+          <HeroFigure value={rib.money(item.price)} />
           {!!item.tags.length && <Copy muted>{item.tags.join(' · ')}</Copy>}
           {inCart > 0 && <Copy muted>{inCart} already in your cart</Copy>}
-        </View>
+        </Card>
         {item.groups.map((g) => (
           <Card key={g.id}>
             <View style={rowStyle}>
               <View style={{ flex: 1 }}><Copy heading>{g.name}</Copy></View>
-              <Text style={[type.label, { color: g.required ? rib.config.accent : c.muted }]}>{g.required ? 'Required' : 'Optional'}</Text>
+              <Text style={[type.label, { color: g.required ? accentInk : c.muted }]}>{g.required ? 'Required' : 'Optional'}</Text>
             </View>
             <Copy muted>{g.multiple ? 'Choose any' : 'Choose one'}</Copy>
             <View style={wrap}>
               {g.options.map((o) => (
-                <Chip
+                <FilterChip
                   key={o.id}
                   selected={ids.includes(o.id)}
                   label={o.name + (o.price_delta ? ' · +' + rib.money(o.price_delta) : '')}
@@ -216,7 +371,7 @@ function Field({
             backgroundColor: c.tile,
             minHeight: 48,
             padding: 12,
-            borderRadius: 12,
+            borderRadius: space.md, borderCurve: 'continuous',
             borderWidth: 1.5,
             borderColor: focused ? c.focus : c.dark ? 'transparent' : c.line,
           },
@@ -260,132 +415,125 @@ function CartSheet({
   const showWallet = outlet.payment_mode === 'account' && typeof walletBalance === 'number';
   const shortfall = showWallet ? (totalPaise - Math.round(walletBalance * 100)) / 100 : null;
   const shake = useBump(error, true);
+  const count = cart.lines.reduce((sum, line) => sum + line.qty, 0);
   return (
     <DetailSheet close={close} locked={busy}>
       <ListPage>
-        {cart.lines.length ? (
-          <Card style={{ gap: 0, paddingVertical: 8 }}>
-            {/* Like a delivery app's cart: who it's from and how many items, then the lines. */}
-            <View style={[rowStyle, { gap: 12, paddingVertical: 6 }]}>
-              <View style={{ width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
-                <ShoppingBag size={20} color={c.ink} strokeWidth={1.75} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text numberOfLines={1} style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: c.ink }}>Your order from {outlet.outlet}</Text>
-                <Text style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>
-                  {cart.lines.reduce((n, l) => n + l.qty, 0)} {cart.lines.reduce((n, l) => n + l.qty, 0) === 1 ? 'item' : 'items'} · {outlet.payment_mode === 'cash' ? 'Pay at the counter' : 'Charge to account'}
-                </Text>
-              </View>
-            </View>
-            {cart.lines.map((line, i) => {
-              const options = line.item.groups
-                .flatMap((g) => g.options)
-                .filter((o) => line.ids.includes(o.id))
-                .map((o) => o.name)
-                .join(', ');
-              return (
-                <Entrance key={line.item.id + '/' + line.ids.join(',')}>
-                  {/* Like a delivery app's cart line: picture, name and options, then the stepper with the line price under it. */}
-                  <View style={[rowStyle, { gap: 12, paddingVertical: 10, borderTopWidth: 1, borderColor: c.line }]}>
-                    <View style={{ width: 64, padding: 3, borderRadius: 10, borderWidth: 1, borderColor: c.line }}><ItemArt item={line.item} size={24} height={56} /></View>
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink }}>{line.item.name}</Text>
-                      <Text numberOfLines={2} style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>{options || rib.money(unit(line)) + ' each'}</Text>
-                      <Text style={[type.mono, { fontSize: 13, lineHeight: 17, fontWeight: '700', color: c.ink }]}>{rib.money(lineTotal(line))}</Text>
-                    </View>
-                    <AddStepper qty={line.qty} label={line.item.name} accent={rib.config.accent} disabled={busy || line.qty >= 100}
-                      add={() => flow.quantity(i, line.qty + 1)} remove={() => !busy && flow.quantity(i, line.qty - 1)} />
+        <EntranceGroup>
+          <View style={menuStyles.sheetContent}>
+            {cart.lines.length ? (
+              <Card style={menuStyles.cartLines}>
+                {/* Like a delivery app's cart: who it's from and how many items, then the lines. */}
+                <View style={[rowStyle, { gap: 12, paddingVertical: 6 }]}>
+                  <View style={{ width: 40, height: 40, borderRadius: space.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
+                    <ShoppingBag size={20} color={c.ink} strokeWidth={1.75} />
                   </View>
-                </Entrance>
-              );
-            })}
-            <View style={{ borderTopWidth: 1, borderColor: c.line, paddingTop: 10, paddingBottom: 4, alignItems: 'center' }}>
-              <Text style={[type.text, { color: c.muted, fontSize: 14 }]}>Forgot something?{' '}
-                <Text accessibilityRole="button" onPress={busy ? undefined : close} style={{ color: c.dark ? rib.config.tint : rib.config.accent, fontWeight: '600' }}>Add more items</Text>
-              </Text>
-            </View>
-          </Card>
-        ) : (
-          <EmptyState text="Your cart is empty." action={<Action label="Back to menu" onPress={close} />} />
-        )}
-        <Card>
-          <Field label="Note for the kitchen" kind="textarea" value={cart.note} change={(note) => flow.change({ note })} busy={busy} />
-          {[...outlet.fields]
-            .sort((a, b) => a.sort_order - b.sort_order)
-            .map((f) => {
-              const label = f.label + (f.is_required ? ' (required)' : ''),
-                value = cart.fields[f.key] ?? '';
-              const change = (s: string) => flow.change({ fields: { ...cart.fields, [f.key]: s } });
-              return f.type === 'select' ? (
-                <View key={f.key} style={{ gap: 8 }}>
-                  <Text style={[type.label, { color: c.muted }]}>{label}</Text>
-                  <View style={wrap}>
-                    {f.options.map((o) => (
-                      <Chip key={o} label={o} selected={value === o} onPress={busy ? undefined : () => change(o)} />
-                    ))}
+                  <View style={{ flex: 1 }}>
+                    <Text numberOfLines={1} style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: c.ink }}>Your order from {outlet.outlet}</Text>
+                    <Text style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>
+                      {count} {count === 1 ? 'item' : 'items'} · {outlet.payment_mode === 'cash' ? 'Pay at the counter' : 'Charge to account'}
+                    </Text>
                   </View>
                 </View>
-              ) : (
-                <Field key={f.key} label={label} value={value} change={change} kind={f.type} busy={busy} />
-              );
-            })}
-        </Card>
-        {terms.map((p) => (
-          <Card key={p.id}>
-            <Copy heading>{p.title}</Copy>
-            <Copy muted>{p.body}</Copy>
-          </Card>
-        ))}
-        {terms.length > 0 && <Checkbox label="I agree to the terms above" checked={cart.agree} disabled={busy} change={(agree) => flow.change({ agree })} />}
-        <Card style={{ gap: 4 }}>
-          <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: c.ink, marginBottom: 2 }}>Bill details</Text>
-          <BillRow icon={ReceiptText} label="Items total" value={rib.money(subtotal)} />
-          <BillRow icon={Percent} label="Tax" value={rib.money(tax)} />
-          <BillRow strong label="Estimated total" value={rib.money(total)} />
-          {showWallet && shortfall !== null && cart.lines.length > 0 && (
-            <View style={[rowStyle, { minHeight: 28, marginTop: 4, paddingTop: 6, borderTopWidth: 1, borderColor: c.line }]}>
-              <Wallet size={16} color={shortfall > 0 ? c.danger : c.success} strokeWidth={1.75} />
-              <Text
-                style={[
-                  type.mono,
-                  { flex: 1, fontSize: 13, lineHeight: 18, fontWeight: '600', color: shortfall > 0 ? c.danger : c.success },
-                ]}
-              >
-                {shortfall > 0 ? 'Wallet short by ' + rib.money(shortfall) : 'Wallet covers it'}
-              </Text>
-              <Text style={[type.mono, { fontSize: 12, lineHeight: 16, color: c.muted }]}>{rib.money(walletBalance)}</Text>
-            </View>
-          )}
-        </Card>
-        {!!error && (
-          <Animated.View style={{ transform: [{ scale: shake }], padding: 12, borderRadius: 12, backgroundColor: c.tile, ...c.edge }}>
-            <Notice text={error} />
-          </Animated.View>
-        )}
+                {cart.lines.map((line, i) => {
+                  const options = line.item.groups
+                    .flatMap((g) => g.options)
+                    .filter((o) => line.ids.includes(o.id))
+                    .map((o) => o.name)
+                    .join(', ');
+                  return (
+                    <Entrance key={line.item.id + '/' + line.ids.join(',')}>
+                      {/* Like a delivery app's cart line: picture, name and options, then the stepper with the line price under it. */}
+                      <View style={[rowStyle, { gap: 12, paddingVertical: 10, borderTopWidth: 1, borderColor: c.line }]}>
+                        <View style={{ width: 64, padding: space.xs, borderRadius: space.md, borderCurve: 'continuous', borderWidth: 1, borderColor: c.line }}><ItemArt item={line.item} size={24} height={56} /></View>
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink }}>{line.item.name}</Text>
+                          <Text numberOfLines={2} style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>{options || rib.money(unit(line)) + ' each'}</Text>
+                          <Text style={[type.mono, { fontSize: 13, lineHeight: 17, fontWeight: '700', color: c.ink }]}>{rib.money(lineTotal(line))}</Text>
+                        </View>
+                        <AddStepper qty={line.qty} label={line.item.name} accent={rib.config.accent} disabled={busy || line.qty >= 100}
+                          add={() => flow.quantity(i, line.qty + 1)} remove={() => !busy && flow.quantity(i, line.qty - 1)} />
+                      </View>
+                    </Entrance>
+                  );
+                })}
+                <View style={{ borderTopWidth: 1, borderColor: c.line, paddingTop: 10, paddingBottom: 4, alignItems: 'center' }}>
+                  <Text style={[type.text, { color: c.muted, fontSize: 14 }]}>Forgot something?{' '}
+                    <Text accessibilityRole="button" onPress={busy ? undefined : close} style={{ color: c.dark ? rib.config.tint : rib.config.accent, fontWeight: '600' }}>Add more items</Text>
+                  </Text>
+                </View>
+              </Card>
+            ) : (
+              <EmptyState text="Your cart is empty." action={<Action label="Back to menu" onPress={close} />} />
+            )}
+            <Card>
+              <Field label="Note for the kitchen" kind="textarea" value={cart.note} change={(note) => flow.change({ note })} busy={busy} />
+              {[...outlet.fields]
+                .sort((a, b) => a.sort_order - b.sort_order)
+                .map((f) => {
+                  const label = f.label + (f.is_required ? ' (required)' : ''),
+                    value = cart.fields[f.key] ?? '';
+                  const change = (s: string) => flow.change({ fields: { ...cart.fields, [f.key]: s } });
+                  return f.type === 'select' ? (
+                    <View key={f.key} style={{ gap: 8 }}>
+                      <Text style={[type.label, { color: c.muted }]}>{label}</Text>
+                      <View style={wrap}>
+                        {f.options.map((o) => (
+                          <Chip key={o} label={o} selected={value === o} onPress={busy ? undefined : () => change(o)} />
+                        ))}
+                      </View>
+                    </View>
+                  ) : (
+                    <Field key={f.key} label={label} value={value} change={change} kind={f.type} busy={busy} />
+                  );
+                })}
+            </Card>
+            {terms.map((p) => (
+              <Card key={p.id}>
+                <Copy heading>{p.title}</Copy>
+                <Copy muted>{p.body}</Copy>
+              </Card>
+            ))}
+            {terms.length > 0 && <Checkbox label="I agree to the terms above" checked={cart.agree} disabled={busy} change={(agree) => flow.change({ agree })} />}
+            <Card style={{ gap: 4 }}>
+              <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: c.ink, marginBottom: 2 }}>Bill details</Text>
+              <BillRow icon={ReceiptText} label="Items total" value={rib.money(subtotal)} />
+              <BillRow icon={Percent} label="Tax" value={rib.money(tax)} />
+              <BillRow strong label="Estimated total" value={rib.money(total)} />
+              {showWallet && shortfall !== null && cart.lines.length > 0 && (
+                <View style={[rowStyle, { minHeight: 28, marginTop: 4, paddingTop: 6, borderTopWidth: 1, borderColor: c.line }]}>
+                  <Wallet size={16} color={shortfall > 0 ? c.danger : c.success} strokeWidth={1.75} />
+                  <Text
+                    style={[
+                      type.mono,
+                      { flex: 1, fontSize: 13, lineHeight: 18, fontWeight: '600', color: shortfall > 0 ? c.danger : c.success },
+                    ]}
+                  >
+                    {shortfall > 0 ? 'Wallet short by ' + rib.money(shortfall) : 'Wallet covers it'}
+                  </Text>
+                  <Text style={[type.mono, { fontSize: 12, lineHeight: 16, color: c.muted }]}>{rib.money(walletBalance)}</Text>
+                </View>
+              )}
+            </Card>
+            {!!error && (
+              <Animated.View style={{ transform: [{ scale: shake }], padding: space.md, borderRadius: space.md, borderCurve: 'continuous', backgroundColor: c.tile, ...c.edge }}>
+                <Notice text={error} />
+              </Animated.View>
+            )}
+          </View>
+        </EntranceGroup>
       </ListPage>
-      {/* The pay bar stays at the bottom: total on the left, the action on the right. */}
-      <View style={{ padding: 12, paddingTop: 8, borderTopWidth: 1, borderColor: c.line, backgroundColor: c.paper }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={(busy ? 'Placing order' : 'Place order') + ', ' + rib.money(total)}
-          accessibilityState={{ disabled: busy || !cart.lines.length, busy }} disabled={busy || !cart.lines.length}
+      <View style={[menuStyles.cartFooter, { borderColor: c.line, backgroundColor: c.paper }]}>
+        <View style={menuStyles.cartTotal}>
+          <Text style={[type.label, { color: c.muted }]}>Estimated total</Text>
+          <HeroFigure value={rib.money(total)} size={type.heading.fontSize} />
+        </View>
+        <Action primary label={busy ? 'Placing order' : 'Place order'} loading={busy} disabled={cart.lines.length === 0}
           onPress={async () => {
             const receipt = await flow.place(outlet, rib.clock());
             if (receipt) placed(receipt);
           }}
-          style={{ minHeight: 56, borderRadius: 999, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8,
-            backgroundColor: c.dark ? rib.config.tint : rib.config.accent, opacity: cart.lines.length ? 1 : 0.5 }}>
-          {(() => {
-            const fg = inkOn(c.dark ? rib.config.tint : rib.config.accent);
-            return <>
-              <View style={{ flex: 1 }}>
-                <Text style={[type.mono, { fontSize: 15, lineHeight: 20, fontWeight: '800', color: fg }]}>{rib.money(total)}</Text>
-                <Text style={{ fontSize: 10, lineHeight: 13, fontWeight: '700', letterSpacing: 0.4, color: fg, opacity: 0.85 }}>TOTAL</Text>
-              </View>
-              {busy && <ActivityIndicator size="small" color={fg} />}
-              <Text style={{ fontSize: 16, fontWeight: '700', color: fg }}>{busy ? 'Placing order' : 'Place order'}</Text>
-              <ChevronRight size={20} color={fg} />
-            </>;
-          })()}
-        </Pressable>
+        />
       </View>
     </DetailSheet>
   );
@@ -396,13 +544,13 @@ type SideEntry = { label: string; icon: LucideIcon; on: boolean; press: () => vo
 function Sidebar({ entries, accent, tint }: { entries: SideEntry[]; accent: string; tint: string }) {
   const c = useTheme();
   return (
-    <ScrollView style={{ width: 80, flexGrow: 0, borderRightWidth: 1, borderColor: c.line }} contentContainerStyle={{ paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
+    <ScrollView style={{ width: 80, flexGrow: 0, backgroundColor: c.paper, borderRightWidth: StyleSheet.hairlineWidth, borderColor: c.line }} contentContainerStyle={{ paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
       {entries.map(({ label, icon, on, press }, n) => {
         const tone = pastels[c.dark ? 'dark' : 'light'];
         return (
           <Pressable key={label} accessibilityRole="tab" aria-selected={on} accessibilityState={{ selected: on }} accessibilityLabel={label}
             onPress={press} style={{ alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 4 }}>
-            <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (c.dark ? accent + '40' : tint) : tone.fill[n % 6], borderWidth: 2, borderColor: on ? (c.dark ? tint : accent) : 'transparent' }}>
+            <View style={{ width: 52, height: 52, borderRadius: 26, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (c.dark ? accent + '40' : tint) : tone.fill[n % 6], borderWidth: 2, borderColor: on ? (c.dark ? tint : accent) : 'transparent' }}>
               {createElement(icon, { size: 24, color: on ? (c.dark ? tint : accent) : tone.ink[n % 6], strokeWidth: 1.75 })}
             </View>
             <Text numberOfLines={2} style={{ fontSize: 11, lineHeight: 14, textAlign: 'center', color: on ? c.ink : c.muted, fontWeight: on ? '700' : '500' }}>{label}</Text>
@@ -421,46 +569,6 @@ function RailMark({ on, accent }: { on: boolean; accent: string }) {
 
 type FilterMode = { kind: 'all' } | { kind: 'usuals' } | { kind: 'tag'; tag: string };
 
-function FilterChip({
-  label,
-  selected,
-  icon,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  icon?: ReactNode;
-  onPress: () => void;
-}) {
-  const c = useTheme();
-  const fg = selected ? inkOn(c.primary) : c.ink;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      aria-selected={selected}
-      accessibilityState={{ selected }}
-      accessibilityLabel={label}
-      hitSlop={4}
-      onPress={onPress}
-      style={{
-        minHeight: 36,
-        paddingHorizontal: 12,
-        borderRadius: 999,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 5,
-        backgroundColor: selected ? c.primary : c.paper,
-        borderWidth: 1,
-        borderColor: selected ? c.primary : c.line,
-      }}
-    >
-      {icon}
-      <Text style={[type.label, { fontSize: 12, lineHeight: 16, fontWeight: selected ? '700' : '500', color: fg }]}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
 
 async function loadFavourites(personId: string): Promise<Favourite[]> {
   const key = favouritesKey(personId);
@@ -561,7 +669,6 @@ export function CustomerMenuRouter({
   const { tax, total } = cartTotals(state.cart.lines);
   const c = useTheme();
   const accent = rib.config.accent;
-  const accentInk = c.dark ? rib.config.tint : accent;
   const cartVisibility = useTransition(itemCount > 0 ? 1 : 0);
   const cartScale = useBump(itemCount + '/' + total, true);
   const categories = [...new Set(outlet?.items.map((i) => i.category))];
@@ -589,7 +696,8 @@ export function CustomerMenuRouter({
     }
     return true;
   });
-  const toggleFavourite = (outletId: string, target: Item, explicitIds?: string[]) => {
+  const personId = rib.profile.person_id;
+  const toggleFavourite = useCallback((outletId: string, target: Item, explicitIds?: string[]) => {
     const existing = favs.find((f) => f.outlet_id === outletId && f.item_id === target.id);
     let next: Favourite[];
     if (existing) {
@@ -605,17 +713,18 @@ export function CustomerMenuRouter({
         next = favs.filter((f) => !(f.outlet_id === outletId && f.item_id === target.id));
       }
     } else {
-      const cartLine = [...state.cart.lines].reverse().find((l) => l.item.id === target.id);
+      const cartLine = [...flow.snapshot().cart.lines].reverse().find((l) => l.item.id === target.id);
       if (explicitIds === undefined && !cartLine && target.groups.some((g) => g.required)) {
-        selectItem(target);
+        flow.clearQuantityError();
+        setItem(target);
         return;
       }
       const optionIds = explicitIds ?? cartLine?.ids ?? [];
       next = trimFavourites([...favs, { outlet_id: outletId, item_id: target.id, option_ids: [...optionIds] }]);
     }
     setFavs(next);
-    persistFavourites(rib.profile.person_id, next);
-  };
+    persistFavourites(personId, next);
+  }, [favs, flow, personId]);
   const column = gridWidth ? (gridWidth - 8) / 2 : 0;
   // Several outlets go down the sidebar (their categories become chips); one outlet lists its categories there.
   const pickOutlet = menu.outlets.length > 1;
@@ -628,16 +737,21 @@ export function CustomerMenuRouter({
       : [];
   const countOf = (id: string) => state.cart.lines.reduce((n, l) => (l.item.id === id ? n + l.qty : n), 0);
   const plainIndex = (id: string) => state.cart.lines.findIndex((l) => l.item.id === id && !l.ids.length);
-  const removeItem = (id: string) => {
-    const lines = state.cart.lines;
+  const removeItem = useCallback((id: string) => {
+    const lines = flow.snapshot().cart.lines;
     const matches = lines.filter(line => line.item.id === id);
     if (matches.length > 1) showCart(true);
     else if (matches.length === 1) flow.quantity(lines.indexOf(matches[0]), matches[0].qty - 1);
-  };
-  const selectItem = (selection: Item | null) => {
+  }, [flow]);
+  const selectItem = useCallback((selection: Item | null) => {
     flow.clearQuantityError();
     setItem(selection);
-  };
+  }, [flow]);
+  const addProduct = useCallback((product: Item, ids: string[] | null, usual: boolean) => {
+    if (usual && ids !== null) flow.add({ item: product, ids, qty: 1 });
+    else if (usual || product.groups.length) selectItem(product);
+    else flow.add({ item: product, ids: [], qty: 1 });
+  }, [flow, selectItem]);
   return (
     <>
       {outlet && (
@@ -655,7 +769,7 @@ export function CustomerMenuRouter({
                   gap: 6,
                   paddingHorizontal: 10,
                   paddingVertical: 4,
-                  borderRadius: 999,
+                  borderRadius: c.buttonRadius, borderCurve: 'continuous',
                   backgroundColor: mealPeriod.active ? pastels[c.dark ? 'dark' : 'light'].fill[2] : c.tile,
                   borderWidth: mealPeriod.active ? 0 : 1,
                   borderColor: c.line,
@@ -665,7 +779,7 @@ export function CustomerMenuRouter({
                   style={{
                     width: 6,
                     height: 6,
-                    borderRadius: 3,
+                    borderRadius: 3, borderCurve: 'continuous',
                     backgroundColor: mealPeriod.active ? c.success : c.muted,
                   }}
                 />
@@ -706,8 +820,8 @@ export function CustomerMenuRouter({
                       width: 248,
                       gap: 8,
                       padding: 10,
-                      borderRadius: 16,
-                      borderWidth: 1,
+                      borderRadius: c.cardRadius, borderCurve: 'continuous',
+                      borderWidth: c.dark ? 1 : 0,
                       borderColor: c.line,
                       backgroundColor: c.paper,
                       ...(c.dark ? null : shadow),
@@ -718,7 +832,7 @@ export function CustomerMenuRouter({
                         style={{
                           width: 34,
                           height: 34,
-                          borderRadius: 17,
+                          borderRadius: 17, borderCurve: 'continuous',
                           alignItems: 'center',
                           justifyContent: 'center',
                           backgroundColor: tone.fill[n % 6],
@@ -746,7 +860,7 @@ export function CustomerMenuRouter({
       )}
       <View style={{ flex: 1, flexDirection: 'row' }}>
       {outlet && side.length > 0 && <Sidebar entries={side} accent={accent} tint={rib.config.tint} />}
-      <View style={{ flex: 1, backgroundColor: c.dark ? c.page : c.tile }}>
+      <View style={{ flex: 1, backgroundColor: c.page }}>
       <ListPage refresh={refresh} refreshing={refreshing}>
         {!outlet ? (
           <EmptyState text="No outlets available." />
@@ -756,7 +870,7 @@ export function CustomerMenuRouter({
             {pickOutlet && categories.length > 1 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                 {[null, ...categories].map((x) => (
-                  <Chip key={x ?? 'All'} label={x ?? 'All'} selected={x === selected} onPress={() => setCategory(x)} />
+                  <FilterChip key={x ?? 'All'} label={x ?? 'All'} selected={x === selected} onPress={() => setCategory(x)} />
                 ))}
               </ScrollView>
             )}
@@ -784,14 +898,6 @@ export function CustomerMenuRouter({
                   <FilterChip
                     label={`Usuals (${outletFavs.length})`}
                     selected={activeFilter.kind === 'usuals'}
-                    icon={
-                      <Heart
-                        size={12}
-                        color={activeFilter.kind === 'usuals' ? inkOn(c.primary) : accentInk}
-                        fill={activeFilter.kind === 'usuals' ? inkOn(c.primary) : accentInk}
-                        strokeWidth={2}
-                      />
-                    }
                     onPress={() => setFilter({ kind: 'usuals' })}
                   />
                 )}
@@ -803,7 +909,7 @@ export function CustomerMenuRouter({
                   {activeFilter.kind === 'usuals' ? 'Usuals' : selected ?? outlet.outlet}
                 </Text>
                 <View style={rowStyle}>
-                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: outlet.open ? c.success : c.muted }} />
+                  <View style={{ width: 8, height: 8, borderRadius: 4, borderCurve: 'continuous', backgroundColor: outlet.open ? c.success : c.muted }} />
                   <Text numberOfLines={1} style={{ flex: 1, fontSize: 12, lineHeight: 16, color: c.muted }}>
                     {selected && activeFilter.kind !== 'usuals' ? outlet.outlet + ' · ' : ''}{outlet.open ? 'Open' : 'Closed'} · {outlet.payment_mode === 'cash' ? 'Pay at the counter' : 'Charge to account'}
                   </Text>
@@ -853,134 +959,13 @@ export function CustomerMenuRouter({
                         .map((o) => o.name)
                         .join(', ')
                     : '';
-                const handleAddPress = () => {
-                  if (activeFilter.kind === 'usuals' && fav) {
-                    if (usualIds !== null) {
-                      flow.add({ item: i, ids: usualIds, qty: 1 });
-                      return;
-                    }
-                    selectItem(i);
-                    return;
-                  }
-                  if (i.groups.length) selectItem(i);
-                  else flow.add({ item: i, ids: [], qty: 1 });
-                };
                 return (
-                  <Entrance key={i.id}><RefreshRow revision={i}><View style={{ width: column }}>
-                    {/* A product card like a quick-commerce listing: picture, name, one meta line, then price and ADD. */}
-                    <View
-                      style={{
-                        gap: 4,
-                        padding: 8,
-                        borderRadius: 16,
-                        borderWidth: 1,
-                        borderColor: c.line,
-                        backgroundColor: c.paper,
-                        ...(c.dark ? null : shadow),
-                      }}
-                    >
-                      <View>
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={
-                            i.name +
-                            ', ' +
-                            rib.money(displayPrice) +
-                            (typeof i.rating === 'number'
-                              ? ', rated ' + i.rating.toFixed(1) + ' from ' + i.reviews + (i.reviews === 1 ? ' review' : ' reviews')
-                              : '') +
-                            (!inPeriod
-                              ? periodName
-                                ? ', available at ' + periodName
-                                : ', not served right now'
-                              : !orderable
-                                ? ', unavailable'
-                                : '') +
-                            (buyAgain?.has(i.name) ? ', ordered before' : i.popular && orderable ? ', bestseller' : '')
-                          }
-                          disabled={!canAdd}
-                          accessibilityState={{ disabled: !canAdd }}
-                          onPress={() => selectItem(i)}
-                          style={{ gap: 4 }}
-                        >
-                          <View style={{ opacity: orderable ? 1 : 0.5, borderRadius: 12, overflow: 'hidden' }}>
-                            <ItemArt item={i} size={Math.round(column * 0.34)} height={Math.round(column * 0.78)} />
-                            {tag && (
-                              <View style={{ position: 'absolute', left: 0, top: 0, paddingHorizontal: 6, paddingVertical: 3, borderBottomRightRadius: 8,
-                                backgroundColor: orderable ? (c.dark ? rib.config.tint : accent) : c.ink }}>
-                                <Text style={{ fontSize: 9, fontWeight: '800', letterSpacing: 0.3, color: orderable ? inkOn(c.dark ? rib.config.tint : accent) : c.paper }}>{tag}</Text>
-                              </View>
-                            )}
-                          </View>
-                          <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink, opacity: inPeriod ? 1 : 0.55, minHeight: 34, marginTop: 2 }}>{i.name}</Text>
-                          {savedOptionNames ? (
-                            <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: c.muted, opacity: inPeriod ? 1 : 0.65 }}>
-                              {savedOptionNames}
-                            </Text>
-                          ) : typeof i.rating === 'number' ? (
-                            <View style={[rowStyle, { gap: 3, height: 16, opacity: inPeriod ? 1 : 0.65 }]}>
-                              <Star size={12} color={accentInk} fill={accentInk} strokeWidth={1.75} />
-                              <Text numberOfLines={1} style={[type.mono, { fontSize: 12, lineHeight: 16, color: c.muted }]}>
-                                {i.rating.toFixed(1) + ' (' + i.reviews + ')'}
-                              </Text>
-                            </View>
-                          ) : (
-                            <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: c.muted, opacity: inPeriod ? 1 : 0.65 }}>
-                              {i.groups.length ? 'Customisable' : i.tags.join(' · ') || i.category}
-                            </Text>
-                          )}
-                        </Pressable>
-                        <View style={{ position: 'absolute', top: 4, right: 4 }}>
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={isFav ? 'Remove from usuals' : 'Save to usuals'}
-                            accessibilityState={{ selected: isFav }}
-                            hitSlop={6}
-                            onPress={() => toggleFavourite(outlet.outlet_id, i)}
-                            style={{
-                              width: 32,
-                              height: 32,
-                              borderRadius: 16,
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              backgroundColor: c.paper,
-                              borderWidth: 1,
-                              borderColor: c.line,
-                            }}
-                          >
-                            <Heart
-                              size={15}
-                              color={isFav ? accentInk : c.muted}
-                              fill={isFav ? accentInk : 'none'}
-                              strokeWidth={2}
-                            />
-                          </Pressable>
-                        </View>
-                      </View>
-                      <View style={[rowStyle, { gap: 4, justifyContent: 'space-between', marginTop: 4 }]}>
-                        <Text
-                          numberOfLines={1}
-                          adjustsFontSizeToFit
-                          minimumFontScale={0.8}
-                          style={[
-                            type.mono,
-                            { flexShrink: 1, fontSize: 13, lineHeight: 17, fontWeight: '700', color: c.ink, opacity: inPeriod ? 1 : 0.55 },
-                          ]}
-                        >
-                          {rib.money(displayPrice)}
-                        </Text>
-                        {inPeriod ? (
-                          <AddStepper small qty={qty} label={i.name} accent={accent} disabled={!canAdd}
-                            add={handleAddPress}
-                            remove={() => removeItem(i.id)} />
-                        ) : (
-                          <Text numberOfLines={2} style={{ flex: 1, textAlign: 'right', fontSize: 11, lineHeight: 14, fontWeight: '600', color: c.muted }}>
-                            {periodName ? 'Available at ' + periodName : 'Not served now'}
-                          </Text>
-                        )}
-                      </View>
-                    </View>
-                  </View></RefreshRow></Entrance>
+                  <ProductCard key={i.id} i={i} column={column} price={rib.money(displayPrice)}
+                    qty={qty} inPeriod={inPeriod} periodName={periodName} orderable={orderable} canAdd={canAdd}
+                    isFav={isFav} orderedBefore={!!buyAgain?.has(i.name)} tag={tag} savedOptionNames={savedOptionNames}
+                    usual={activeFilter.kind === 'usuals' && !!fav} usualIds={usualIds}
+                    accent={accent} tint={rib.config.tint} open={selectItem} add={addProduct}
+                    remove={removeItem} outletId={outlet.outlet_id} favourite={toggleFavourite} />
                 );
               })}</EntranceGroup>}
             </View>
@@ -1001,7 +986,7 @@ export function CustomerMenuRouter({
             style={[
               {
                 height: 58,
-                borderRadius: 18,
+                borderRadius: 18, borderCurve: 'continuous',
                 paddingHorizontal: 12,
                 gap: 10,
                 backgroundColor: rib.config.band,
@@ -1021,7 +1006,7 @@ export function CustomerMenuRouter({
                     style={{
                       width: 36,
                       height: 36,
-                      borderRadius: 11,
+                      borderRadius: 11, borderCurve: 'continuous',
                       alignItems: 'center',
                       justifyContent: 'center',
                       backgroundColor: fg + '2e',
@@ -1045,7 +1030,7 @@ export function CustomerMenuRouter({
                       paddingLeft: 14,
                       paddingRight: 10,
                       paddingVertical: 8,
-                      borderRadius: 999,
+                      borderRadius: 999, borderCurve: 'continuous',
                       backgroundColor: fg,
                     }}
                   >

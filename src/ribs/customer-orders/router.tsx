@@ -1,16 +1,17 @@
-import { createElement, useEffect, useRef, useState } from 'react';
-import { Check, ChevronsRight, Download, MessageSquareText, Star, X } from 'lucide-react-native';
+import { createElement, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ChevronsRight, MessageSquareText, ReceiptText, Star, X } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
-import { ActivityIndicator, Animated, View } from 'react-native';
+import { Animated, SectionList, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../text';
-import { Action, EmptyState, Pressable, Card, ConfirmDialog, DetailSheet, ListPage, Notice } from '../../ui';
+import { Action, EmptyState, Pressable, Card, ConfirmDialog, DateGroupCard, DetailSheet, FilterChip, LedgerRow, ListPage, Notice, SearchField } from '../../ui';
 import { Entrance, RefreshRow, useTransition } from '../../motion';
-import { type, useTheme } from '../../theme';
+import { space, type, useTheme } from '../../theme';
 import type { OrderSummary } from '../../lib/portal';
 import { ApiError, message } from '../../lib/api';
 import { buildReceiptHtml, shareReceipt, type ReceiptLine } from '../../lib/receipt';
 import { openWebPage } from '../../lib/web';
 import { iconFor } from '../customer-menu/router';
+import { groupByDay, type DayGroup } from '../customer-home/home/shared';
 import { openOrder, type Portal } from '../customer-home/interactor';
 
 const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -188,146 +189,98 @@ export function Ticket({
   </RefreshRow></Entrance>;
 }
 
-/** One order in History, like a delivery app's past orders: shop and status on a grey band, items, actions, date and bill. */
-function HistoryCard({
-  rib,
-  order,
-  onPress,
-  reorder,
-  rate,
+const historyStyles = StyleSheet.create({
+  stack: { gap: space.md },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  summary: { justifyContent: 'space-between', flexWrap: 'wrap' },
+  summaryText: { flex: 1, minWidth: 132 },
+  actions: { paddingBottom: space.sm, justifyContent: 'flex-end' },
+});
+
+const dayGap = () => <View style={{ height: space.md }} />;
+
+const periods = ['All time', 'Last 7 days', 'This month'] as const;
+const statuses = ['All', 'Live', 'Delivered', 'Cancelled'] as const;
+type HistoryFilter = 'Period' | 'Status' | 'Outlet';
+const filters: HistoryFilter[] = ['Period', 'Status', 'Outlet'];
+
+const OrderLedgerRow = memo(function OrderLedgerRow({
+  number, outlet, amount, time, cancelled, rating, canRate, color, open, reorder, rate,
 }: {
-  rib: Portal;
-  order: OrderSummary;
-  onPress: () => void;
-  reorder?: () => void;
-  rate?: () => void;
+  number: number;
+  outlet: string;
+  amount: string;
+  time: string;
+  cancelled: boolean;
+  rating?: number | null;
+  canRate: boolean;
+  color: string;
+  open: (number: number) => void;
+  reorder?: (number: number) => void;
+  rate: (number: number) => void;
 }) {
   const c = useTheme();
-  const sharingRef = useRef(false);
-  const [sharing, setSharing] = useState(false);
-  const [receiptError, setReceiptError] = useState('');
-  const accent = c.dark ? rib.config.tint : rib.config.accent;
-  const ink = statusInk(order.status, c, accent);
-  const open = openOrder(order);
-  const delivered = order.status === 'delivered';
-  const rated = delivered && order.rating != null;
-  const canRate = delivered && order.rating == null && !!order.track_token && !!rate;
-  const shown = order.items.slice(0, 2);
-  const more = order.items.length - shown.length;
-  const icon = order.status === 'cancelled' ? X : order.status === 'delivered' ? Check : ChevronsRight;
-  const muted = [type.label, { color: c.muted, fontWeight: '400' }] as const;
+  const viewOrder = useCallback(() => open(number), [number, open]);
+  const reorderOrder = useCallback(() => reorder?.(number), [number, reorder]);
+  const rateOrder = useCallback(() => rate(number), [number, rate]);
+  const title = [outlet, '#' + number].filter(Boolean).join(' ? ');
+  return (
+    <Entrance>
+      <LedgerRow
+        icon={ReceiptText}
+        iconColor={color}
+        title={title}
+        meta={time}
+        amount={amount}
+        chip={cancelled ? 'Cancelled' : 'Delivered'}
+        chipColor={cancelled ? c.danger : c.success}
+        onPress={viewOrder}
+      />
+      {!cancelled && (reorder || canRate || rating != null) ? (
+        <View style={[historyStyles.pills, historyStyles.actions]}>
+          {reorder ? <FilterChip label="Reorder" accessibilityLabel={'Reorder order ' + number} onPress={reorderOrder} /> : null}
+          {rating != null ? (
+            <View style={row} accessible accessibilityLabel={'You rated ' + rating + ' out of 5'}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <Star key={n} size={14} color={n <= rating ? color : c.muted} fill={n <= rating ? color : 'none'} />
+              ))}
+            </View>
+          ) : canRate ? <FilterChip label="Rate" accessibilityLabel={'Rate order ' + number} onPress={rateOrder} /> : null}
+        </View>
+      ) : null}
+    </Entrance>
+  );
+});
 
-  async function onShareReceipt() {
-    if (sharingRef.current) return;
-    sharingRef.current = true;
-    setSharing(true);
-    setReceiptError('');
+function OrderReceipt({ rib, order }: { rib: Portal; order: OrderSummary }) {
+  const sharing = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState('');
+
+  async function share() {
+    if (sharing.current) return;
+    sharing.current = true;
+    setBusy(true);
+    setReady(false);
+    setError('');
     try {
       await shareReceipt(orderReceiptHtml(rib, order), `order-${order.number}-receipt.pdf`);
+      setReady(true);
     } catch (e) {
-      setReceiptError(receiptErrorText(e, 'Could not share receipt.'));
+      setError(receiptErrorText(e, 'Could not share receipt.'));
     } finally {
-      sharingRef.current = false;
-      setSharing(false);
+      sharing.current = false;
+      setBusy(false);
     }
   }
-  return <Entrance><RefreshRow revision={order}><Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={'View order ' + order.number + ', ' + headlines[order.status] + ', ' + rib.money(order.total)} onPress={onPress}>
-      <View style={[row, { alignItems: 'flex-start', padding: 14, backgroundColor: c.tile }, !c.dark && { borderBottomWidth: 1, borderColor: c.line }]}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text numberOfLines={1} style={[type.text, { color: c.ink, fontWeight: '800' }]}>{rib.profile.business}</Text>
-          <Text numberOfLines={1} style={muted}>{[order.outlet, '#' + order.number].filter(Boolean).join(' · ')}</Text>
-        </View>
-        <View style={[row, { gap: 6 }]}>
-          <Text accessibilityLiveRegion="polite" style={[type.label, { color: ink, fontWeight: '700' }]}>{headlines[order.status]}</Text>
-          <View style={{ width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: ink }}>
-            {createElement(icon, { size: 13, color: c.dark ? '#000' : '#fff', strokeWidth: 3 })}</View>
-        </View>
-      </View>
-      <View style={{ paddingHorizontal: 14, paddingTop: 12, gap: 8 }}>
-        {shown.map((item, i) => <View key={i} style={row}>
-          <View style={{ minWidth: 34, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, alignItems: 'center', backgroundColor: c.tile, ...c.edge }}>
-            <Text style={[type.label, type.mono, { fontSize: 12, color: c.muted, fontWeight: '700' }]}>{item.qty} ×</Text>
-          </View>
-          <Text numberOfLines={1} style={[type.text, { flex: 1, color: c.ink }]}>{item.name}</Text>
-        </View>)}
-        {more > 0 && <Text style={[muted, { textDecorationLine: 'underline' }]}>& {more} more</Text>}
-      </View>
-    </Pressable>
-    <View style={{ margin: 14, marginTop: 12, paddingTop: 12, gap: 10, borderTopWidth: 1, borderColor: c.line }}>
-      {delivered && (reorder || canRate || rated) ? (
-        <View style={row}>
-          {reorder && <View style={{ flex: 1 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={'Reorder order ' + order.number} onPress={reorder}
-              style={{ minHeight: 44, borderRadius: 999, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center',
-                backgroundColor: c.dark ? c.paper : accent + '14', borderWidth: c.dark ? 1 : 0, borderColor: c.line }}>
-              <Text numberOfLines={1} style={[type.text, { fontSize: 15, fontWeight: '700', color: accent }]}>Reorder</Text>
-            </Pressable>
-          </View>}
-          {rated ? (
-            <View accessible accessibilityLabel={'You rated ' + order.rating + ' out of 5'}
-              style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-              <View style={{ flexDirection: 'row', gap: 2 }}>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <Star key={n} size={14} color={n <= order.rating! ? accent : c.muted} fill={n <= order.rating! ? accent : 'none'} strokeWidth={1.75} />
-                ))}
-              </View>
-              <Text style={[muted, { fontSize: 12 }]}>You rated {order.rating}</Text>
-            </View>
-          ) : canRate ? (
-            <View style={{ flex: 1 }}>
-              <Pressable accessibilityRole="button" accessibilityLabel={'Rate order ' + order.number} onPress={rate}
-                style={{ minHeight: 44, borderRadius: 999, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-                  borderWidth: 1, borderColor: c.line }}>
-                <Star size={16} color={c.ink} strokeWidth={2} />
-                <Text numberOfLines={1} style={[type.text, { fontSize: 15, fontWeight: '700', color: c.ink }]}>Rate order</Text>
-              </Pressable>
-            </View>
-          ) : null}
-        </View>
-      ) : (
-        <Pressable accessibilityRole="button" accessibilityLabel={(open ? 'Track order ' : 'View order ') + order.number} onPress={onPress}
-          style={{ minHeight: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: open ? accent : c.dark ? c.paper : accent + '14', borderWidth: c.dark && !open ? 1 : 0, borderColor: c.line }}>
-          <Text style={[type.text, { fontWeight: '700', color: open ? (c.dark ? '#000' : '#fff') : accent }]}>{open ? 'Track order' : 'View details'}</Text>
-        </Pressable>
-      )}
-      {!open && (
-        <>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={'Share receipt for order ' + order.number}
-            accessibilityState={{ busy: sharing, disabled: sharing }}
-            disabled={sharing}
-            onPress={() => void onShareReceipt()}
-            style={{
-              minHeight: 44,
-              borderRadius: 999,
-              paddingHorizontal: 14,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              borderWidth: 1,
-              borderColor: c.line,
-              opacity: sharing ? 0.7 : 1,
-            }}
-          >
-            {sharing ? (
-              <ActivityIndicator size="small" color={c.ink} />
-            ) : (
-              <Download size={16} color={c.ink} strokeWidth={2} />
-            )}
-            <Text numberOfLines={1} style={[type.text, { fontSize: 15, fontWeight: '700', color: c.ink }]}>
-              PDF receipt
-            </Text>
-          </Pressable>
-          <Notice text={receiptError} />
-        </>
-      )}
-      <Text style={[muted, { textAlign: 'center' }]}>Ordered {rib.timestamp(order.created_at)} · Bill total{' '}
-        <Text style={[type.mono, { color: c.ink, fontWeight: '700' }]}>{rib.money(order.total)}</Text></Text>
-    </View>
-  </Card></RefreshRow></Entrance>;
+
+  return (
+    <>
+      <Action label={ready ? 'PDF receipt ready ? Open again' : 'PDF receipt'} loading={busy} onPress={share} />
+      <Notice text={error} />
+    </>
+  );
 }
 
 function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: OrderSummary; token?: string; reorder?: () => void }) {
@@ -400,6 +353,7 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
       )}
       <Line strong name={cancelled ? 'Total' : 'To pay'} value={rib.money(order.total)} color={cancelled ? c.muted : c.success} />
     </Card>
+    {!openOrder(order) ? <OrderReceipt key={order.number} rib={rib} order={order} /> : null}
     {order.status === 'delivered' && reorder && <Action primary label="Reorder" onPress={reorder} />}
     {openOrder(order) && !!token && <View>
       <Action compact muted label="Follow order" onPress={() => void openWebPage('f/' + encodeURIComponent(token)).catch(() => setError('Could not open order tracking.'))} />
@@ -566,39 +520,102 @@ export function CustomerOrdersRouter({
   const c = useTheme();
   const accent = c.dark ? rib.config.tint : rib.config.accent;
   const [selected, select] = useState(initialOrder);
+  const [query, setQuery] = useState('');
+  const [period, setPeriod] = useState<(typeof periods)[number]>('All time');
+  const [status, setStatus] = useState<(typeof statuses)[number]>('All');
+  const [outlet, setOutlet] = useState('');
+  const [activeFilter, setActiveFilter] = useState<HistoryFilter | null>(null);
   const [ratingTarget, setRatingTarget] = useState<number | null>(null);
   const statementRef = useRef(false);
   const [statementBusy, setStatementBusy] = useState(false);
+  const [statementReady, setStatementReady] = useState(false);
   const [statementError, setStatementError] = useState('');
   useEffect(() => {
     if (initialOrder !== null) consumeInitialOrder();
   }, [initialOrder, consumeInitialOrder]);
   const order = orders.find((o) => o.number === selected);
   const ratingOrder = orders.find((o) => o.number === ratingTarget);
-  const clock = rib.clock();
-  const monthKey = clock.day.slice(0, 7);
+  const { day: today } = rib.clock();
+  const monthKey = today.slice(0, 7);
   const monthLabel = monthFormat.format(new Date(monthKey + '-01T00:00:00Z'));
-  const monthOrders = orders.filter(
-    (o) => o.status !== 'cancelled' && rib.clock(Date.parse(o.created_at)).day.slice(0, 7) === monthKey,
-  );
+  const orderDays = useMemo(() => orders.map((order) => {
+    const ms = Date.parse(order.created_at);
+    const { day, time } = Number.isFinite(ms) ? rib.clock(ms) : { day: '', time: '' };
+    return { order, day, time };
+  }), [orders, rib]);
+  const monthOrders = orderDays
+    .filter(({ order, day }) => order.status !== 'cancelled' && day.startsWith(monthKey))
+    .map(({ order }) => order);
   const monthTotal = monthOrders.reduce((sum, o) => sum + o.total, 0);
-  const oldestOrderMs = orders.reduce((min, o) => Math.min(min, Date.parse(o.created_at)), Infinity);
-  const statementPartial =
-    orders.length >= 10 &&
-    Number.isFinite(oldestOrderMs) &&
-    rib.clock(oldestOrderMs).day.slice(0, 7) >= monthKey;
+  const oldestDay = orderDays.reduce((oldest, { day }) => day && day < oldest ? day : oldest, today);
+  const recent = orders.length >= 10;
+  const statementPartial = recent && oldestDay >= monthKey;
+
+  // Subtract calendar days from the business day key, independent of DST and the phone's zone.
+  const weekStart = new Date(Date.parse(today) - 6 * 86400000).toISOString().slice(0, 10);
+  const outlets = [...new Set(orders.map((o) => o.outlet).filter((name): name is string => !!name))];
+  const needle = query.trim().toLowerCase();
+  const matches = orderDays.filter(({ order, day }) => {
+    if (period === 'This month' && !day.startsWith(monthKey)) return false;
+    if (period === 'Last 7 days' && (day < weekStart || day > today)) return false;
+    if (status === 'Live' && !openOrder(order)) return false;
+    if (status === 'Delivered' && order.status !== 'delivered') return false;
+    if (status === 'Cancelled' && order.status !== 'cancelled') return false;
+    if (outlet && order.outlet !== outlet) return false;
+    return !needle || [String(order.number), '#' + order.number, order.outlet, ...order.items.map((item) => item.name)]
+      .some((value) => value?.toLowerCase().includes(needle));
+  });
+  const earlier = matches.filter(({ order }) => !openOrder(order));
+  const groups = groupByDay(earlier, ({ day }) => day, rib);
+  const undated = earlier.filter(({ day }) => !day);
+  if (undated.length) groups.push({ day: '', items: undated });
+  const live = matches.filter(({ order }) => openOrder(order));
+  const sections = groups.map((group) => ({ key: group.day || 'undated', data: [group] }));
+
+  const reorderNumber = useCallback((number: number) => {
+    const previous = orders.find((o) => o.number === number);
+    if (previous) reorder?.(previous);
+  }, [orders, reorder]);
+
+  const renderDay = useCallback(({ item }: { item: DayGroup<(typeof orderDays)[number]> }) => (
+    <Entrance>
+      <DateGroupCard
+        date={item.day ? rib.date(item.day) : 'Date unavailable'}
+        total={rib.money(item.items.reduce((sum, { order }) => sum + (order.status === 'cancelled' ? 0 : order.total), 0))}
+      >
+        {item.items.map(({ order, time }) => (
+          <RefreshRow key={order.number} revision={order}>
+            <OrderLedgerRow number={order.number} outlet={order.outlet ?? ''} amount={rib.money(order.total)}
+              time={time} cancelled={order.status === 'cancelled'} rating={order.rating}
+              canRate={!!order.track_token} color={accent} open={select}
+              reorder={reorder ? reorderNumber : undefined} rate={setRatingTarget} />
+          </RefreshRow>
+        ))}
+      </DateGroupCard>
+    </Entrance>
+  ), [accent, reorder, reorderNumber, rib]);
+
+  const selectFilter = (kind: HistoryFilter) => setActiveFilter(activeFilter === kind ? null : kind);
+  const clearFilters = () => {
+    setQuery('');
+    setPeriod('All time');
+    setStatus('All');
+    setOutlet('');
+    setActiveFilter(null);
+  };
 
   async function onShareStatement() {
     if (statementRef.current || !monthOrders.length) return;
     statementRef.current = true;
     setStatementBusy(true);
+    setStatementReady(false);
     setStatementError('');
     try {
       const html = buildReceiptHtml({
         business: rib.profile.business,
         title: statementPartial ? 'Recent orders this month' : 'Monthly statement',
         number: monthLabel,
-        date: rib.date(clock.day),
+        date: rib.date(today),
         lines: monthOrders.map((o) => ({
           label: [`#${o.number}`, o.outlet, rib.timestamp(o.created_at)].filter(Boolean).join(' · '),
           amount: rib.money(o.total),
@@ -609,6 +626,7 @@ export function CustomerOrdersRouter({
           .join(' · '),
       });
       await shareReceipt(html, `statement-${monthKey}.pdf`);
+      setStatementReady(true);
     } catch (e) {
       setStatementError(receiptErrorText(e, 'Could not share statement.'));
     } finally {
@@ -620,57 +638,70 @@ export function CustomerOrdersRouter({
   return (
     <>
       <Entrance>
-        <View style={{ gap: 8 }}>
-          <View style={[row, { justifyContent: 'space-between', paddingHorizontal: 4 }]}>
-            <Text style={[type.label, type.mono, { flex: 1, color: c.muted }]}>
-              {statementPartial ? 'Recent orders this month' : 'This month'}:{' '}
+        <View style={historyStyles.stack}>
+          <SearchField value={query} change={setQuery} label="Search order number, dish or outlet" />
+          <View style={historyStyles.pills}>
+            {filters.filter((kind) => kind !== 'Outlet' || outlets.length > 0 || !!outlet).map((kind) => {
+              const value = kind === 'Period' ? (period === 'All time' ? '' : period) : kind === 'Status' ? (status === 'All' ? '' : status) : outlet;
+              return (
+                <FilterChip key={kind} label={value || kind} accessibilityLabel={value ? kind + ', ' + value : kind}
+                  dropdown selected={!!value || activeFilter === kind} onPress={() => selectFilter(kind)} />
+              );
+            })}
+          </View>
+          {activeFilter ? (
+            <Card>
+              <View style={historyStyles.pills}>
+                {activeFilter === 'Period' ? periods.map((value) => (
+                  <FilterChip key={value} label={value} selected={period === value}
+                    onPress={() => { setPeriod(value); setActiveFilter(null); }} />
+                )) : activeFilter === 'Status' ? statuses.map((value) => (
+                  <FilterChip key={value} label={value} selected={status === value}
+                    onPress={() => { setStatus(value); setActiveFilter(null); }} />
+                )) : ['', ...outlets].map((value) => (
+                  <FilterChip key={value} label={value || 'All outlets'} selected={outlet === value}
+                    onPress={() => { setOutlet(value); setActiveFilter(null); }} />
+                ))}
+              </View>
+            </Card>
+          ) : null}
+          <View style={[row, historyStyles.summary]}>
+            <Text style={[type.label, type.mono, historyStyles.summaryText, { color: c.muted }]}>
+              {statementPartial ? 'Recent orders this month' : 'This month'}{' ? '}
               <Text style={{ color: c.ink, fontWeight: '600' }}>{rib.money(monthTotal)}</Text>
             </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={'Share statement for ' + monthLabel}
-              accessibilityState={{ busy: statementBusy, disabled: statementBusy || !monthOrders.length }}
-              disabled={statementBusy || !monthOrders.length}
-              onPress={() => void onShareStatement()}
-              style={[
-                row,
-                {
-                  minHeight: 44,
-                  paddingHorizontal: 14,
-                  borderRadius: 999,
-                  gap: 6,
-                  backgroundColor: c.paper,
-                  opacity: !monthOrders.length ? 0.5 : statementBusy ? 0.7 : 1,
-                },
-                { borderWidth: 1, borderColor: c.line },
-              ]}
-            >
-              {statementBusy ? (
-                <ActivityIndicator size="small" color={accent} />
-              ) : (
-                <Download size={15} color={accent} strokeWidth={2.2} />
-              )}
-              <Text style={[type.label, { color: accent, fontWeight: '600' }]}>Statement</Text>
-            </Pressable>
+            <Action compact label={statementReady ? 'PDF ready ? Open again' : 'PDF statement'}
+              disabled={monthOrders.length === 0} loading={statementBusy} onPress={onShareStatement} />
           </View>
           <Notice text={statementError} />
         </View>
       </Entrance>
-      {orders.length ? (
-        // Live and finished orders first, cancelled ones after; each group keeps its newest-first order.
-        [...orders].sort((x, y) => Number(x.status === 'cancelled') - Number(y.status === 'cancelled')).map((o) => (
-          <HistoryCard
-            key={o.number}
-            rib={rib}
-            order={o}
-            onPress={() => select(o.number)}
-            reorder={reorder ? () => reorder(o) : undefined}
-            rate={o.status === 'delivered' && o.rating == null && o.track_token ? () => setRatingTarget(o.number) : undefined}
+      {live.map(({ order: current }) => (
+        <Ticket key={current.number} rib={rib} order={current} summary onPress={() => select(current.number)} />
+      ))}
+      {sections.length > 0 ? (
+        <>
+          <Entrance>
+            <View style={[row, historyStyles.summary]}>
+              <Text accessibilityRole="header" style={[c.heading, { color: c.ink }]}>Earlier</Text>
+              {recent ? <Text style={[type.label, { color: c.muted }]}>Recent 10+</Text> : null}
+            </View>
+          </Entrance>
+          {/* The parent ListPage owns vertical scrolling and pull-to-refresh. */}
+          <SectionList
+            sections={sections}
+            keyExtractor={(group) => group.day || 'undated'}
+            renderItem={renderDay}
+            renderSectionFooter={dayGap}
+            stickySectionHeadersEnabled={false}
+            removeClippedSubviews={false}
+            scrollEnabled={false}
           />
-        ))
-      ) : (
-        <EmptyState text="Your orders will appear here." action={<Action compact label="Browse menu" onPress={orderFood} />} />
-      )}
+        </>
+      ) : live.length === 0 ? (
+        <EmptyState text={orders.length ? 'No orders match your search and filters.' : 'Your orders will appear here.'}
+          action={<Action compact label={orders.length ? 'Clear filters' : 'Browse menu'} onPress={orders.length ? clearFilters : orderFood} />} />
+      ) : null}
       {order && (
         <DetailSheet close={() => select(null)}>
           <ListPage refresh={refresh} refreshing={refreshing}>
