@@ -6,7 +6,7 @@ import { ArrowLeft } from 'lucide-react-native';
 import { Brand, IconButton } from '../../ui';
 import { size, space, useTheme } from '../../theme';
 import { Sheet, useCloseSheet } from '../../motion';
-import { Illustration, WELCOME_GRADIENT, WelcomeArtwork, WelcomeBackdrop } from './illustration';
+import { WELCOME_GRADIENT, WelcomeArtwork, WelcomeBackdrop } from './illustration';
 
 export function AuthLayout({ children, back, welcome = false }: { children: ReactNode; back?: () => void; welcome?: boolean }) {
   const c = useTheme();
@@ -61,8 +61,9 @@ export function AuthLayout({ children, back, welcome = false }: { children: Reac
       </ScrollView>
     </View>;
   }
-  return <KeyboardAvoidingView behavior={ios ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} style={{ flex: 1, backgroundColor: '#0b0b0c' }}>
+  return <KeyboardAvoidingView behavior={ios ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} style={{ flex: 1, backgroundColor: c.dark ? '#0b0b0c' : WELCOME_GRADIENT.end }}>
     <StatusBar style="light" />
+    <WelcomeBackdrop />
     <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="never" alwaysBounceVertical={false} contentContainerStyle={{ flexGrow: 1 }}>
       {/* The illustration fills the space above the sheet so the sheet sits flush at the bottom with no empty gap. */}
       <View style={{
@@ -83,7 +84,7 @@ export function AuthLayout({ children, back, welcome = false }: { children: Reac
         </View>
         <View style={{ flex: 1, justifyContent: 'center' }} onLayout={e => setRoomForArt(e.nativeEvent.layout.height >= 56)}>
           {(!keyboard || roomForArt) && <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
-            style={{ width: '100%', flex: 1, maxHeight: back ? 160 : 240 }}><Illustration compact={!!back}/></View>}
+            style={{ width: '100%', flex: 1, maxHeight: 260, alignItems: 'center' }}><WelcomeArtwork compact /></View>}
         </View>
       </View>
       <Sheet dismiss={back} fit>
