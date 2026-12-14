@@ -5,11 +5,12 @@ import { useTheme } from '../../theme';
 import { ToastHost } from '../../toast';
 
 const allEdges = ['top', 'right', 'bottom', 'left'] as const;
+const bottomSideEdges = ['right', 'bottom', 'left'] as const;
 const noEdges = [] as const;
 
-export function RootView({ children, darkPanel }: { children: ReactNode; darkPanel: boolean }) {
+export function RootView({ children, darkPanel, darkTop = false }: { children: ReactNode; darkPanel: boolean; darkTop?: boolean }) {
   const c = useTheme();
-  return <SafeAreaView edges={darkPanel ? noEdges : allEdges} style={{ flex: 1, backgroundColor: darkPanel ? '#0b0b0c' : c.page }}>
-    {!darkPanel && <StatusBar style={c.dark ? 'light' : 'dark'} />}{children}<ToastHost />
+  return <SafeAreaView edges={darkPanel ? noEdges : darkTop ? bottomSideEdges : allEdges} style={{ flex: 1, backgroundColor: darkPanel ? '#0b0b0c' : c.page }}>
+    {!darkPanel && !darkTop && <StatusBar style={c.dark ? 'light' : 'dark'} />}{children}<ToastHost />
   </SafeAreaView>;
 }

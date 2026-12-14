@@ -28,7 +28,7 @@ export function CustomerCodeView({ email, code, error, pending, resendAt, enter,
     }, 500);
     return () => clearInterval(timer);
   }, [resendAt]);
-  return <AuthLayout plain back={back}><EntranceGroup>
+  return <AuthLayout back={back}><EntranceGroup>
     <Entrance><Text accessibilityRole="header" style={[type.heading, { color: c.ink }]}>Enter your code</Text></Entrance>
     <Animated.View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, transform: [{ scale: resent }] }}>
       <Check size={16} color={c.success} strokeWidth={3} />

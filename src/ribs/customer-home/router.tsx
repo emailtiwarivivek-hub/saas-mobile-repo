@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, BackHandler, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../text';
 import { useQuery } from '@tanstack/react-query';
 import { Bell } from 'lucide-react-native';
@@ -46,6 +48,7 @@ export function CustomerHomeRouter({
   const [refreshing, setRefreshing] = useState(false);
   const active = useAppActive();
   const c = useTheme();
+  const insets = useSafeAreaInsets();
   const { config, profile } = rib;
   const food = config.tabs.includes('Order');
   const { day, time } = rib.clock();
@@ -319,78 +322,112 @@ export function CustomerHomeRouter({
   const avatarStyle = {
     width: 40,
     height: 40,
-    borderRadius: c.buttonRadius,
+    borderRadius: 20,
     borderCurve: 'continuous' as const,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
-    backgroundColor: c.dark ? config.accent : config.tint,
+    backgroundColor: config.tint,
   };
   const avatarText = (
-    <Text style={[type.label, { fontWeight: '600', color: c.dark ? config.tint : config.accent }]}>
+    <Text style={[type.label, { fontWeight: '600', color: config.accent }]}>
       {initials || '·'}
     </Text>
   );
   return (
     <BusinessStyle.Provider value={config}>
-      <View style={{ flex: 1, backgroundColor: c.dark ? config.darkPage : config.page }}>
+      <View style={{ flex: 1, backgroundColor: '#0b0b0c' }}>
+        <StatusBar style="light" />
         <View
           style={{
-            minHeight: 60,
+            paddingTop: insets.top + space.md,
+            paddingBottom: space.lg,
+            paddingHorizontal: space.lg,
             flexDirection: 'row',
             alignItems: 'center',
             gap: space.md,
-            paddingHorizontal: space.lg,
           }}
         >
-          {tab === 'Home' && hasProfile ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Profile"
-              hitSlop={4}
-              onPress={() => select('Profile')}
-              style={avatarStyle}
-            >
-              {avatarText}
-            </Pressable>
-          ) : <VerticalMark config={config} />}
-          {tab === 'Home' ? <View style={{ flex: 1 }}>
-            <Text accessibilityRole="header" numberOfLines={1} style={[type.text, { fontWeight: '700', color: c.ink }]}>
-              {firstName ? greeting + ', ' + firstName : greeting}
-            </Text>
-            <Text numberOfLines={1} style={[type.label, { color: c.muted }]}>{profile.business}</Text>
-          </View> : <Text accessibilityRole="header" numberOfLines={1} style={[c.heading, { flex: 1, color: c.ink }]}>
-            {tabLabel(tab)}
-          </Text>}
-          <BadgeIconButton icon={Bell} badge={notifications.unread}
-            accessibilityLabel={notifications.unread ? 'Notifications, unread updates' : 'Notifications'}
-            onPress={() => selectNotifications('updates')} />
-        </View>
-        {tab === 'Home' && prompt ? (
-          <View style={{ paddingHorizontal: space.lg, paddingVertical: space.xs }}>
-            <Text accessibilityRole="header" style={[c.heading, { color: c.ink }]}>
-              {prompt[0] + ' '}
-              <Text style={{ color: c.dark ? config.tint : config.accent }}>{prompt[1]}</Text>
-            </Text>
-          </View>
-        ) : null}
-        <TabContent active={tab}>
-          {tab === 'Order' && menu.data ? (
-            <>
-              {errors}
-              <EntranceGroup>{body}</EntranceGroup>
-            </>
+          <VerticalMark config={config} dark />
+          {tab === 'Home' ? (
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text
+                accessibilityRole="header"
+                numberOfLines={1}
+                style={[type.text, { fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: -0.2, color: '#ffffff' }]}
+              >
+                {profile.business}
+              </Text>
+              <Text numberOfLines={1} style={[type.label, { fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.75)' }]}>
+                {firstName ? greeting + ', ' + firstName : greeting}
+              </Text>
+            </View>
           ) : (
-            <ListPage refresh={refresh} refreshing={refreshing}>
-              {errors}
-              {tab === 'Home' && receipt !== null ? <SuccessMoment title={'Order #' + receipt + ' placed'} detail="We will show its progress here" accent={c.dark ? config.tint : config.accent} done={() => setReceipt(null)} /> :
-              <EntranceGroup key={data ? 'content' : 'loading'}>
-              {tab === 'Home' && pendingCard}
-              {body}
-              </EntranceGroup>}
-            </ListPage>
+            <Text accessibilityRole="header" numberOfLines={1} style={[c.heading, { flex: 1, color: '#ffffff' }]}>
+              {tabLabel(tab)}
+            </Text>
           )}
-        </TabContent>
-        <PillTabBar tabs={config.tabs} active={tab} select={select} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            <BadgeIconButton
+              dark
+              icon={Bell}
+              badge={notifications.unread}
+              accessibilityLabel={notifications.unread ? 'Notifications, unread updates' : 'Notifications'}
+              onPress={() => selectNotifications('updates')}
+            />
+            {hasProfile ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Profile"
+                hitSlop={4}
+                onPress={() => select('Profile')}
+                style={avatarStyle}
+              >
+                {avatarText}
+              </Pressable>
+            ) : (
+              <View accessible={false} style={avatarStyle}>
+                {avatarText}
+              </View>
+            )}
+          </View>
+        </View>
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: c.dark ? config.darkPage : config.page,
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+            borderCurve: 'continuous',
+            overflow: 'hidden',
+          }}
+        >
+          {tab === 'Home' && prompt ? (
+            <View style={{ paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.xs }}>
+              <Text accessibilityRole="header" style={[c.heading, { color: c.ink }]}>
+                {prompt[0] + ' '}
+                <Text style={{ color: c.dark ? config.tint : config.accent }}>{prompt[1]}</Text>
+              </Text>
+            </View>
+          ) : null}
+          <TabContent active={tab}>
+            {tab === 'Order' && menu.data ? (
+              <View style={{ flex: 1, paddingTop: space.md }}>
+                {errors}
+                <EntranceGroup>{body}</EntranceGroup>
+              </View>
+            ) : (
+              <ListPage refresh={refresh} refreshing={refreshing}>
+                {errors}
+                {tab === 'Home' && receipt !== null ? <SuccessMoment title={'Order #' + receipt + ' placed'} detail="We will show its progress here" accent={c.dark ? config.tint : config.accent} done={() => setReceipt(null)} /> :
+                <EntranceGroup key={data ? 'content' : 'loading'}>
+                {tab === 'Home' && pendingCard}
+                {body}
+                </EntranceGroup>}
+              </ListPage>
+            )}
+          </TabContent>
+          <PillTabBar tabs={config.tabs} active={tab} select={select} />
+        </View>
         {notificationsTab !== null ? <CustomerNotificationsSheet rib={rib} tab={notificationsTab} change={selectNotifications}
           close={() => selectNotifications(null)} notifications={notifications} refreshHome={home.refetch}
           homeLoading={home.isPending} homeError={home.error ? message(home.error) : ''} /> : null}

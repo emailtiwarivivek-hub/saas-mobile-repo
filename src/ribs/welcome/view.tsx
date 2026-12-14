@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { View } from 'react-native';
 import { CalendarDays, ReceiptText, Wallet } from 'lucide-react-native';
 import { Text } from '../../text';
-import { Brand, Action, Card } from '../../ui';
+import { Action, Card } from '../../ui';
 import { size, space, type, useTheme } from '../../theme';
 import { Entrance, EntranceGroup } from '../../motion';
 import { pastels } from '../../verticals';
@@ -18,7 +18,6 @@ export function WelcomeView({ start }: { start: () => void }) {
   const c = useTheme();
   const palette = pastels[c.dark ? 'dark' : 'light'];
   return <AuthLayout><EntranceGroup>
-    <Entrance><Brand onPaper /></Entrance>
     <Entrance><Text accessibilityRole="header" style={[type.title, { color: c.ink }]}>Your orders, classes and bills in one place</Text></Entrance>
     <Entrance><Card style={{ backgroundColor: c.page }}>
       {highlights.map(({ icon, tone, label }) => <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>

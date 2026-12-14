@@ -19,13 +19,14 @@ export function Pressable({ onPressIn, onPressOut, ...props }: PressableProps) {
   /></Animated.View>;
 }
 
-export function VerticalMark({ config, large = false }: { config: VerticalConfig; large?: boolean }) {
+export function VerticalMark({ config, large = false, dark = false }: { config: VerticalConfig; large?: boolean; dark?: boolean }) {
   const c = useTheme();
-  const size = large ? 64 : 44;
-  return <View style={[center, { width: size, height: size, borderRadius: size / 2,
-    backgroundColor: c.dark ? config.accent : config.tint }]}>
-    <Svg accessible={false} width={large ? 44 : 32} height={large ? 44 : 32} viewBox="0 0 44 42">
-      <Path d={config.art} fill="none" stroke={c.dark ? config.tint : config.accent}
+  const diameter = large ? 64 : dark ? 40 : 44;
+  const icon = large ? 44 : dark ? 26 : 32;
+  return <View style={[center, { width: diameter, height: diameter, borderRadius: diameter / 2,
+    backgroundColor: dark ? 'rgba(255,255,255,0.14)' : c.dark ? config.accent : config.tint }]}>
+    <Svg accessible={false} width={icon} height={icon} viewBox="0 0 44 42">
+      <Path d={config.art} fill="none" stroke={dark ? '#ffffff' : c.dark ? config.tint : config.accent}
         strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
     </Svg></View>;
 }
@@ -136,17 +137,19 @@ export function HeaderPill({ label, icon, onPress, accessibilityLabel }: {
   </Pressable>;
 }
 
-export function BadgeIconButton({ icon: Icon, badge = false, onPress, accessibilityLabel }: {
-  icon: LucideIcon; badge?: boolean; onPress: () => void; accessibilityLabel: string;
+export function BadgeIconButton({ icon: Icon, badge = false, onPress, accessibilityLabel, dark = false }: {
+  icon: LucideIcon; badge?: boolean; onPress: () => void; accessibilityLabel: string; dark?: boolean;
 }) {
   const c = useTheme();
   const config = useContext(BusinessStyle);
-  const accent = config ? (c.dark ? config.tint : config.accent) : c.primary;
+  const accent = config ? (c.dark || dark ? config.tint : config.accent) : (dark ? '#ffffff' : c.primary);
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} hitSlop={4} onPress={onPress}
-    style={[center, { width: 38, height: 38, borderRadius: 19, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line }]}>
-    <Icon size={18} color={c.ink} strokeWidth={2} />
+    style={[center, dark
+      ? { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)' }
+      : { width: 38, height: 38, borderRadius: 19, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line }]}>
+    <Icon size={dark ? 19 : 18} color={dark ? '#ffffff' : c.ink} strokeWidth={2} />
     {badge ? <View pointerEvents="none" accessible={false}
-      style={{ position: 'absolute', top: 7, right: 5, width: 8, height: 8, borderRadius: 4, backgroundColor: accent }} /> : null}
+      style={{ position: 'absolute', top: 7, right: dark ? 7 : 5, width: 8, height: 8, borderRadius: 4, backgroundColor: accent }} /> : null}
   </Pressable>;
 }
 
