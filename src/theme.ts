@@ -99,7 +99,8 @@ function isDark(hex: string) {
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, section: 48 };
 export const size = { control: 48, mark: 36, form: 440, page: 680 };
 export const radius = 22;
-export const shadow = { boxShadow: '0px 1px 2px rgba(17,24,39,0.025), 0px 6px 20px rgba(17,24,39,0.045)' } as const;
+// No shadows anywhere: surfaces are separated by a 1px line only.
+export const shadow = {} as const;
 export const type = {
   title: { fontSize: 34, lineHeight: 40, fontWeight: '600', letterSpacing: -0.8 },
   brand: { fontSize: 28, lineHeight: 36, fontWeight: '600', letterSpacing: -0.6 },

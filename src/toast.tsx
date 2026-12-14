@@ -35,7 +35,6 @@ function ToastView({ text, done }: { text: string; done: () => void }) {
   return <View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, bottom: 88, alignItems: 'center' }}>
     <Animated.View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingLeft: 10, paddingRight: 16,
       borderRadius: 24, backgroundColor: fill, maxWidth: 420, opacity: progress,
-      boxShadow: '0px 6px 20px rgba(0,0,0,0.18)',
       transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) },
         { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }}>
       <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.success }}>

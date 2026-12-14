@@ -69,7 +69,7 @@ export function Card({ children, style, band = false }: { children: ReactNode; s
   const c = useTheme();
   const config = useContext(BusinessStyle);
   const focal = band && config;
-  // White cards on a white page: a 1px line and, in light mode, a soft shadow keep them apart.
+  // White cards on a white page: a 1px line keeps them apart (no shadows).
   const card = <View style={[{
     backgroundColor: focal ? config.band : c.paper, borderRadius: c.cardRadius + (focal ? 4 : 0), borderCurve: 'continuous',
     overflow: focal ? 'hidden' : 'visible', padding: focal ? 18 : 16, gap: space.sm },
@@ -409,7 +409,7 @@ export function ConfirmDialog({ visible, title, detail, confirmLabel, dismissLab
   </Modal>;
 }
 
-const raisedThumbShadow = { boxShadow: '0px 1px 3px rgba(17,24,39,0.08), 0px 1px 2px rgba(17,24,39,0.04)' } as const;
+const raisedThumbShadow = {} as const;
 
 /** A row of choices on a tile-coloured track with a white raised sliding thumb. */
 export function Segmented<T extends string>({ options, value, change, label }: { options: { value: T; label: string }[]; value: T; change: (value: T) => void; label: string }) {
