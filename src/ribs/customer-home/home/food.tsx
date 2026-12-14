@@ -6,7 +6,7 @@ import { FlatList, StyleSheet, View, type ListRenderItem } from 'react-native';
 import { message } from '../../../lib/api';
 import type { Home, Menu, OrderSummary, StayCharge } from '../../../lib/portal';
 import { Text, TextInput } from '../../../text';
-import { Action, Card, Copy, DateGroupCard, DetailSheet, EmptyState, HeroFigure, IconButton, LedgerRow, ListPage, Notice, PeriodPill, Pressable, Skeleton } from '../../../ui';
+import { Action, Card, Copy, DateGroupCard, DetailSheet, EmptyState, HeroFigure, IconButton, LedgerRow, ListPage, Notice, PeriodPill, Pressable, SectionLink, Skeleton } from '../../../ui';
 import { hiddenFigure, setBalanceHidden, shadow, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import { Ticket } from '../../customer-orders/router';
 import { Figures, Hero, Section } from '../view';
@@ -15,7 +15,7 @@ import { iconFor } from '../../customer-menu/router';
 import { pastels } from '../../../verticals';
 import { openOrder, shipmentLabel, type Portal } from '../interactor';
 import { dayDiff, bounded, groupByDay } from './shared';
-import { SoftBarChart } from './chart';
+import { TrendAreaChart } from './chart';
 import { popularDishes, spending, SpendingInsightsSheet, type SpendPeriod } from './insights';
 import { WalletActivitySheet, type ActivityTab } from './wallet';
 
@@ -410,7 +410,8 @@ function HomeSpending({ rib, home, orders, outlet, reorder, folio }: {
           </Card>
         </Entrance>
       ) : (
-        <SoftBarChart key={period} title={title} bars={bars} period={label} onPeriod={folio ? undefined : togglePeriod} />
+        <TrendAreaChart key={period} title={title} points={bars} period={label} onPeriod={folio ? undefined : togglePeriod}
+          followSelection lowerIsBetter formatValue={rib.money} />
       )}
       <Entrance><Action label="Insights ›" onPress={() => setInsights(true)} compact /></Entrance>
       {insights ? <SpendingInsightsSheet rib={rib} home={home} orders={orders} outlet={outlet} folio={folio}
@@ -463,7 +464,7 @@ function RecentOrders({ rib, orders, orderHistory, orderFood, openDetail }: {
       <Entrance>
         <View style={styles.row}>
           <View style={styles.fill}><Copy heading>Recent orders</Copy></View>
-          {groups.length ? <Action label="See all" onPress={orderHistory} compact /> : null}
+          {groups.length ? <SectionLink label="See all" onPress={orderHistory} /> : null}
         </View>
       </Entrance>
       {groups.length ? groups.map(group => (

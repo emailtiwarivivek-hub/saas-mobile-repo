@@ -4,7 +4,7 @@ import { FlatList, StyleSheet, View, type ListRenderItem } from 'react-native';
 import type { Home, OrderSummary } from '../../../lib/portal';
 import { CountUp, Entrance, EntranceGroup } from '../../../motion';
 import { hiddenFigure, space, useBalanceHidden, useTheme } from '../../../theme';
-import { Card, Copy, DateGroupCard, DetailSheet, EmptyState, HeroFigure, LedgerRow, Segmented } from '../../../ui';
+import { Card, changeTrend, Copy, DateGroupCard, DetailSheet, EmptyState, HeroFigure, LedgerRow, Segmented } from '../../../ui';
 import { shipmentLabel, type Portal } from '../interactor';
 import { groupByDay, type DayGroup } from './shared';
 
@@ -57,6 +57,7 @@ export function WalletActivitySheet({ rib, home, orders, initialTab, close }: {
               meta={[rib.clock(Date.parse(entry.createdAt)).time, entry.note].filter(Boolean).join(' · ')}
               amount={signed(entry.amount)}
               amountTone={!hidden && entry.amount > 0 ? 'positive' : 'default'}
+              trend={hidden ? undefined : changeTrend(entry.amount)}
             />
           ))}
         </DateGroupCard>

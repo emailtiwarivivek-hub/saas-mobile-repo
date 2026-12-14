@@ -6,9 +6,9 @@ import { ArrowLeft } from 'lucide-react-native';
 import { Brand, IconButton } from '../../ui';
 import { size, space, useTheme } from '../../theme';
 import { Sheet, useCloseSheet } from '../../motion';
-import { Illustration } from './illustration';
+import { Illustration, WELCOME_GRADIENT, WelcomeArtwork, WelcomeBackdrop } from './illustration';
 
-export function AuthLayout({ children, back }: { children: ReactNode; back?: () => void }) {
+export function AuthLayout({ children, back, welcome = false }: { children: ReactNode; back?: () => void; welcome?: boolean }) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
   const close = useCloseSheet(back);
@@ -20,6 +20,47 @@ export function AuthLayout({ children, back }: { children: ReactNode; back?: () 
     const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboard(false));
     return () => { show.remove(); hide.remove(); };
   }, [ios]);
+  if (welcome) {
+    const body = (
+      <View style={{
+        width: '100%',
+        maxWidth: size.form,
+        alignSelf: 'center',
+        paddingTop: c.dark ? 0 : space.sm,
+        paddingLeft: insets.left + space.xl,
+        paddingRight: insets.right + space.xl,
+        paddingBottom: Math.max(space.xl, insets.bottom + space.md),
+        gap: space.lg,
+      }}>
+        {children}
+      </View>
+    );
+    return <View style={{ flex: 1, backgroundColor: c.dark ? WELCOME_GRADIENT.end : c.paper }}>
+      <StatusBar style="light" />
+      <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="never" alwaysBounceVertical={false} contentContainerStyle={{ flexGrow: 1 }}>
+        <View style={{ flex: 1, minHeight: insets.top + 264 }}>
+          <WelcomeBackdrop fadeTo={c.dark ? undefined : c.paper} />
+          <View style={{
+            alignSelf: 'center',
+            width: '100%',
+            maxWidth: size.page,
+            flex: 1,
+            paddingTop: insets.top + space.md,
+            paddingBottom: c.dark ? space.lg : space.xl,
+            gap: space.sm,
+          }}>
+            <View style={{ paddingLeft: insets.left + space.xl, paddingRight: insets.right + space.xl }}>
+              <Brand />
+            </View>
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingLeft: insets.left + space.md, paddingRight: insets.right + space.md }}>
+              <WelcomeArtwork />
+            </View>
+          </View>
+        </View>
+        {c.dark ? <Sheet fit>{body}</Sheet> : body}
+      </ScrollView>
+    </View>;
+  }
   return <KeyboardAvoidingView behavior={ios ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} style={{ flex: 1, backgroundColor: '#0b0b0c' }}>
     <StatusBar style="light" />
     <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="never" alwaysBounceVertical={false} contentContainerStyle={{ flexGrow: 1 }}>

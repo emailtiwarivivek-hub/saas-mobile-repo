@@ -4,11 +4,11 @@ import type { Home, Menu, OrderSummary, StayCharge } from '../../../lib/portal';
 import { CountUp, Entrance, EntranceGroup } from '../../../motion';
 import { Text } from '../../../text';
 import { hiddenFigure, space, type, useBalanceHidden, useTheme } from '../../../theme';
-import { Action, Card, Copy, DetailSheet, EmptyState, LedgerRow, ListPage, Segmented } from '../../../ui';
+import { Action, Card, changeTrend, Copy, DetailSheet, EmptyState, LedgerRow, ListPage, Segmented } from '../../../ui';
 import { isItemInPeriod, resolveMealPeriod, type Item } from '../../customer-menu/interactor';
 import { Figures } from '../view';
 import type { Portal } from '../interactor';
-import { SoftBarChart, TrendAreaChart, type SoftBarItem } from './chart';
+import { formatPercentChange, SoftBarChart, TrendAreaChart, type SoftBarItem } from './chart';
 import { groupByDay } from './shared';
 
 const dayMs = 86_400_000;
@@ -74,7 +74,7 @@ export function spending(rib: Portal, home: Home, orders: readonly OrderSummary[
     const caption = period === 'weekly' ? rib.date(date) : label;
     const value = amounts.get(key) ?? 0;
     const figure = rib.money(value);
-    return { key, label, caption, value, figure, accessibilityLabel: caption + ', ' + figure };
+    return { key, label, tagLabel: caption, caption, value, figure, accessibilityLabel: caption + ', ' + figure };
   });
   return { bars, recentOrders };
 }
@@ -105,7 +105,6 @@ export function SpendingInsightsSheet({ rib, home, orders, outlet, folio, initia
   reorder: (item: Item) => void;
   close: () => void;
 }) {
-  const c = useTheme();
   const hidden = useBalanceHidden();
   const [period, setPeriod] = useState<SpendPeriod>(initialPeriod);
   const [chart, setChart] = useState<ChartType>('trend');
@@ -120,10 +119,11 @@ export function SpendingInsightsSheet({ rib, home, orders, outlet, folio, initia
       ? hiddenFigure
       : monthlyDifference === 0
         ? rib.shortMoney(0)
-        : (monthlyDifference < 0 ? '▼ ' : '▲ ') + rib.shortMoney(Math.abs(monthlyDifference));
-  const monthOverMonthColor = monthlyDifference === undefined || hidden || monthlyDifference === 0
-    ? undefined
-    : monthlyDifference < 0 ? c.success : c.danger;
+        : (monthlyDifference < 0 ? '−' : '+') + rib.shortMoney(Math.abs(monthlyDifference));
+  const trend = !hidden && monthlyDifference !== undefined ? changeTrend(monthlyDifference, true) : undefined;
+  const change = trend && previous?.value && monthlyDifference !== undefined
+    ? formatPercentChange(monthlyDifference / Math.abs(previous.value))
+    : undefined;
   const outlets = new Map<string, number>();
   let total = 0;
   for (const order of recentOrders) {
@@ -145,18 +145,18 @@ export function SpendingInsightsSheet({ rib, home, orders, outlet, folio, initia
             <>
               <Entrance><Segmented options={chartTypes} value={chart} change={setChart} label="Chart type" /></Entrance>
               {!bars.some(bar => bar.value > 0) ? <EmptyState text="No spending for this period yet." /> : chart === 'trend' ? (
-                <TrendAreaChart key={period} title={title} points={bars} formatValue={rib.money} />
+                <TrendAreaChart key={period} title={title} points={bars} formatValue={rib.money} lowerIsBetter />
               ) : (
-                <SoftBarChart key={period} title={title} bars={bars} />
+                <SoftBarChart key={period} title={title} bars={bars} lowerIsBetter formatChange={rib.money} />
               )}
             </>
           )}
           <Figures items={[
             {
               label: 'Month-over-month',
-              value: monthOverMonthColor
-                ? <Text style={[type.mono, { fontWeight: '700', color: monthOverMonthColor }]}>{monthOverMonthText}</Text>
-                : monthOverMonthText,
+              value: monthOverMonthText,
+              trend,
+              change,
               a11yValue: monthOverMonthText,
               caption: previous ? 'This month vs. ' + previous.label : 'No prior month',
             },

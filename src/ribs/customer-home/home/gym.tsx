@@ -113,7 +113,8 @@ function GymActivity({ rib, weeks, days, today, checkInCount }: {
   const daily = Array.from({ length: 7 }, (_, i) => {
     const day = new Date(monday + i * dayMs).toISOString().slice(0, 10);
     const value = day > today ? 0 : days.get(day) ?? 0;
-    return { key: day, label: weekLabels[i], value, figure: day > today ? 'Upcoming' : visitLabel(value), caption: rib.date(day) };
+    const date = rib.date(day);
+    return { key: day, label: weekLabels[i], tagLabel: date, value, figure: day > today ? 'Upcoming' : visitLabel(value), caption: date };
   });
   const limited = weekTotal === undefined ? checkInCount >= checkInLimit : weekTotal > daily.reduce((sum, bar) => sum + bar.value, 0);
   const dailyBars = limited ? daily.map((bar) => ({ ...bar, caption: bar.caption + ' · Recent check-ins only' })) : daily;

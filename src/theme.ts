@@ -106,5 +106,6 @@ export const type = {
   heading: { fontSize: 22, lineHeight: 28, fontWeight: '600', letterSpacing: -0.3 },
   text: { fontSize: 16, lineHeight: 24 },
   label: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
+  caption: { fontSize: 12, lineHeight: 16 },
   mono: { fontVariant: ['tabular-nums'] as ['tabular-nums'] },
 } as const;

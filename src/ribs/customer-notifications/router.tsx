@@ -260,8 +260,8 @@ export function CustomerNotificationsSheet({ rib, tab, change, close, notificati
   const groups = useMemo(() => groupByDay(updates, updateTime, rib), [updates, rib]);
   const renderUpdates = useCallback(({ item }: { item: (typeof groups)[number] }) =>
     <Entrance><DateGroupCard date={rib.date(item.day)}>
-      {item.items.map(row => <InfoRow key={row.id} icon={row.icon} label={rib.clock(row.at).time}
-        value={row.detail ? row.title + ' · ' + row.detail : row.title} />)}
+      {item.items.map(row => <InfoRow key={row.id} icon={row.icon} label={row.title}
+        subtitle={rib.clock(row.at).time} value={row.detail} />)}
     </DateGroupCard></Entrance>, [rib]);
   const renderRequest = useCallback(({ item }: { item: HelpRequest }) => <RequestRow item={item} rib={rib} />, [rib]);
   const error = requests.error ? message(requests.error) : tab === 'updates' ? homeError : '';

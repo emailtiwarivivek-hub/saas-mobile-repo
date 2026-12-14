@@ -5,8 +5,8 @@ import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-nativ
 import { Text } from '../../../text';
 import type { Home } from '../../../lib/portal';
 import { Entrance, useTransition } from '../../../motion';
-import { Card, HeroFigure, PeriodPill, Pressable } from '../../../ui';
-import { BusinessStyle, space, type, useTheme } from '../../../theme';
+import { Card, changeTrend, HeroFigure, PeriodPill, Pressable, Segmented, TrendArrow } from '../../../ui';
+import { BusinessStyle, hiddenFigure, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import type { Portal } from '../interactor';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -18,10 +18,12 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const chartStyles = StyleSheet.create({
   header: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: space.sm,
   },
+  heading: { flex: 1, gap: space.xs },
+  change: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   barRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -47,6 +49,7 @@ const chartStyles = StyleSheet.create({
     maxWidth: 36,
     borderRadius: 10,
     borderCurve: 'continuous',
+    transformOrigin: 'bottom',
   },
   zeroTick: {
     width: '100%',
@@ -59,20 +62,56 @@ const chartStyles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 6,
   },
-  valuePill: {
-    position: 'absolute',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
+  valueTag: {
+    maxWidth: '45%',
+    paddingHorizontal: space.sm,
+    paddingVertical: space.xs,
+    borderRadius: 12,
     borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
+
+function ChartTag({ label, value }: { label: string; value: ReactNode }) {
+  const c = useTheme();
+  return <View style={[chartStyles.valueTag, { backgroundColor: c.tile }]}>
+    <Text style={[type.caption, { color: c.muted }]}>{label}</Text>
+    <Text style={[type.label, type.mono, { color: c.ink, fontWeight: '600' }]}>{value}</Text>
+  </View>;
+}
+
+function ChartChange({ value, previous, lowerIsBetter, format }: {
+  value: number; previous: number; lowerIsBetter: boolean; format: (value: number) => string;
+}) {
+  const c = useTheme();
+  const delta = value - previous;
+  const trend = changeTrend(delta, lowerIsBetter);
+  if (!trend) return null;
+  const percent = previous === 0 ? undefined : delta / Math.abs(previous);
+  const label = percent === undefined ? format(Math.abs(delta)) : formatPercentChange(percent);
+  return <View style={chartStyles.change}>
+    <Text style={[type.caption, type.mono, { color: c.muted }]}>{percent === undefined ? (delta > 0 ? '+' : '−') + label : label}</Text>
+    <TrendArrow trend={trend} />
+  </View>;
+}
+
+const percentFormat = new Intl.NumberFormat(undefined, { style: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 1 });
+export const formatPercentChange = (fraction: number) => percentFormat.format(fraction);
+
+function ChartPeriod({ period, periods, onPeriod }: { period?: string; periods?: readonly string[]; onPeriod?: (period: string) => void }) {
+  const current = period ?? periods?.[0];
+  if (!current || !onPeriod) return null;
+  if (periods && periods.length > 1) {
+    return <Segmented label="Period" options={periods.map(label => ({ label, value: label }))} value={current} change={onPeriod} />;
+  }
+  return <View style={{ alignSelf: 'flex-end' }}>
+    <PeriodPill label={current} onPress={() => onPeriod(current)} accessibilityLabel={`Period: ${current}`} />
+  </View>;
+}
 
 export type SoftBarItem = {
   key?: string;
   label: string;
+  tagLabel?: string;
   value: number;
   hint?: string;
   figure?: ReactNode;
@@ -95,6 +134,8 @@ export type SoftBarChartProps = {
   unit?: string;
   hidden?: boolean;
   scaleMax?: number;
+  lowerIsBetter?: boolean;
+  formatChange?: (value: number) => string;
 };
 
 /** Soft single-colour bar chart with rounded bars, zero-value line ticks, tap-to-read selection, and optional PeriodPill. */
@@ -112,6 +153,8 @@ export function SoftBarChart({
   unit,
   hidden = false,
   scaleMax,
+  lowerIsBetter,
+  formatChange = String,
 }: SoftBarChartProps) {
   const c = useTheme();
   const config = useContext(BusinessStyle);
@@ -123,7 +166,7 @@ export function SoftBarChart({
   }
   const isControlled = selectedIndex !== undefined && onSelect !== undefined;
 
-  const rise = useTransition(1, false, 0);
+  const rise = useTransition(1, true, 0);
   if (!bars.length) return null;
 
   const rawIndex = isControlled ? selectedIndex : picked;
@@ -132,48 +175,34 @@ export function SoftBarChart({
   const max = scaleMax ?? Math.max(1, ...bars.map((b) => Math.max(0, b.value)));
   const height = (value: number) => Math.max(0, Math.min(92, (value / max) * 92));
   const color = accent ?? (config ? (c.dark ? config.tint : config.accent) : c.primary);
-  const inactiveOpacity = c.dark ? 0.28 : 0.2;
+  const inactiveOpacity = c.dark ? 0.24 : 0.18;
 
   const shownFigure = activeBar.figure !== undefined ? activeBar.figure : figure;
   const shownCaption = activeBar.caption ?? activeBar.hint ?? caption;
 
-  const currentPeriod = period ?? periods?.[0];
-  const handlePeriod = onPeriod && currentPeriod
-    ? () => {
-        if (periods && periods.length > 1) {
-          const idx = Math.max(0, periods.indexOf(currentPeriod));
-          onPeriod(periods[(idx + 1) % periods.length]);
-        } else {
-          onPeriod(currentPeriod);
-        }
-      }
-    : undefined;
+  const tagLabel = activeBar.tagLabel ?? activeBar.label;
+  const tagValue = hidden ? hiddenFigure : shownFigure ?? activeBar.value;
 
   return (
     <Entrance>
       <Card>
+        <ChartPeriod period={period} periods={periods} onPeriod={onPeriod} />
         <View style={chartStyles.header}>
-          <Text style={[type.label, { color: c.muted, flex: 1 }]}>{title}</Text>
-          {handlePeriod && currentPeriod ? (
-            <PeriodPill
-              label={currentPeriod}
-              onPress={handlePeriod}
-              accessibilityLabel={`Period: ${currentPeriod}`}
-            />
-          ) : null}
+          <View style={chartStyles.heading}>
+            <Text accessibilityRole="header" style={[c.heading, { fontSize: 18, color: c.ink }]}>{title}</Text>
+            {shownFigure !== undefined ? <HeroFigure value={shownFigure} unit={unit} hidden={hidden} size={30} /> : null}
+            {!hidden && lowerIsBetter !== undefined && activeIndex > 0 ? <ChartChange value={activeBar.value}
+              previous={bars[activeIndex - 1].value} lowerIsBetter={lowerIsBetter} format={formatChange} /> : null}
+            {shownCaption && shownCaption !== tagLabel ? <Text style={[type.caption, { color: c.muted }]}>{shownCaption}</Text> : null}
+          </View>
+          <ChartTag label={tagLabel} value={typeof tagValue === 'string' || typeof tagValue === 'number' ? tagValue : hidden ? hiddenFigure : activeBar.value} />
         </View>
-        {shownFigure !== undefined ? (
-          <HeroFigure value={shownFigure} unit={unit} hidden={hidden} size={28} />
-        ) : null}
-        {shownCaption ? (
-          <Text style={[type.label, { color: c.muted, fontWeight: '400' }]}>{shownCaption}</Text>
-        ) : null}
         <View style={chartStyles.barRow}>
           {bars.map((b, i) => {
             const isSelected = i === activeIndex;
             const positive = b.value > 0;
             const targetHeight = scaleMax === undefined ? Math.max(12, Math.round(height(b.value))) : height(b.value);
-            const a11y = b.accessibilityLabel ?? [
+            const a11y = hidden ? `${b.label}, ${hiddenFigure}` : b.accessibilityLabel ?? [
               b.label,
               b.hint ?? (typeof b.figure === 'string' || typeof b.figure === 'number' ? String(b.figure) : String(b.value)),
             ].filter(Boolean).join(', ');
@@ -195,9 +224,10 @@ export function SoftBarChart({
                       style={[
                         chartStyles.barFill,
                         {
-                          height: rise.interpolate({ inputRange: [0, 1], outputRange: [scaleMax === undefined ? 2 : 0, targetHeight] }),
+                          height: targetHeight,
+                          transform: [{ scaleY: rise }],
                           backgroundColor: color,
-                          opacity: isSelected ? 1 : inactiveOpacity,
+                          opacity: isSelected ? 0.85 : inactiveOpacity,
                         },
                       ]}
                     />
@@ -218,7 +248,7 @@ export function SoftBarChart({
                   style={{
                     fontSize: 11,
                     lineHeight: 14,
-                    color: isSelected ? c.ink : c.subtle,
+                    color: isSelected ? c.ink : c.muted,
                     fontWeight: isSelected ? '600' : '500',
                   }}
                 >
@@ -235,8 +265,11 @@ export function SoftBarChart({
 
 export type TrendPoint = {
   label: string;
+  tagLabel?: string;
   value: number;
   display?: string;
+  caption?: string;
+  accessibilityLabel?: string;
 };
 
 export type TrendAreaChartProps = {
@@ -249,6 +282,8 @@ export type TrendAreaChartProps = {
   periods?: readonly string[];
   onPeriod?: (period: string) => void;
   bare?: boolean;
+  lowerIsBetter?: boolean;
+  followSelection?: boolean;
 };
 
 function smoothPaths(coords: { x: number; y: number }[], baselineY: number) {
@@ -273,7 +308,7 @@ function smoothPaths(coords: { x: number; y: number }[], baselineY: number) {
   return { line, area };
 }
 
-/** Smooth trend line with soft vertical gradient fill; tap a point to inspect its value in a dark pill. */
+/** Smooth trend line with a soft gradient and a tag for the selected point. */
 export function TrendAreaChart({
   title,
   points,
@@ -284,20 +319,22 @@ export function TrendAreaChart({
   periods,
   onPeriod,
   bare = false,
+  lowerIsBetter,
+  followSelection = false,
 }: TrendAreaChartProps) {
   const c = useTheme();
   const config = useContext(BusinessStyle);
   const [width, setWidth] = useState(0);
-  const [selected, setSelected] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(() => points.length ? points.length - 1 : null);
   const fade = useTransition(1, true, 0);
   const gradId = 'trend' + useId().replace(/[^a-zA-Z0-9]/g, '');
 
   if (!points.length) return null;
 
   const color = accent ?? (config ? (c.dark ? config.tint : config.accent) : c.primary);
-  const padX = 10;
-  const padTop = 34;
-  const padBottom = 10;
+  const padX = 12;
+  const padTop = 14;
+  const padBottom = 14;
   const plotHeight = Math.max(48, height - padTop - padBottom);
   const baselineY = padTop + plotHeight;
 
@@ -321,40 +358,28 @@ export function TrendAreaChart({
   const activeIdx = selected !== null && selected < points.length ? selected : null;
   const activePt = activeIdx !== null ? points[activeIdx] : null;
   const activeCoord = activeIdx !== null ? coords[activeIdx] : null;
-  const activeText = activePt ? (formatValue ? formatValue(activePt.value, activePt) : activePt.display ?? String(activePt.value)) : '';
-
-  const currentPeriod = period ?? periods?.[0];
-  const handlePeriod = onPeriod && currentPeriod
-    ? () => {
-        if (periods && periods.length > 1) {
-          const idx = Math.max(0, periods.indexOf(currentPeriod));
-          onPeriod(periods[(idx + 1) % periods.length]);
-        } else {
-          onPeriod(currentPeriod);
-        }
-      }
-    : undefined;
-
-  const pillWidth = Math.max(64, activeText.length * 8 + 20);
-  const pillLeft = activeCoord ? Math.min(Math.max(0, activeCoord.x - pillWidth / 2), Math.max(0, width - pillWidth)) : 0;
-  const pillTop = activeCoord ? Math.max(0, activeCoord.y - 34) : 0;
+  const formatPoint = (point: TrendPoint) => formatValue?.(point.value, point) ?? point.display ?? String(point.value);
+  const headlineIndex = followSelection && activeIdx !== null ? activeIdx : points.length - 1;
+  const headline = points[headlineIndex];
+  const previous = points[headlineIndex - 1];
 
   const labelStep = points.length > 6 ? Math.ceil(points.length / 5) : 1;
 
   const chartBody = (
     <Animated.View style={{ opacity: fade }}>
-      {title || (handlePeriod && currentPeriod) ? (
-        <View style={[chartStyles.header, { marginBottom: space.xs }]}>
-          {title ? <Text style={[type.label, { color: c.muted, flex: 1 }]}>{title}</Text> : <View style={{ flex: 1 }} />}
-          {handlePeriod && currentPeriod ? (
-            <PeriodPill
-              label={currentPeriod}
-              onPress={handlePeriod}
-              accessibilityLabel={`Period: ${currentPeriod}`}
-            />
+      <ChartPeriod period={period} periods={periods} onPeriod={onPeriod} />
+      <View style={[chartStyles.header, { marginVertical: space.xs }]}>
+        <View style={chartStyles.heading}>
+          {title ? <Text accessibilityRole="header" style={[c.heading, { fontSize: 18, color: c.ink }]}>{title}</Text> : null}
+          <HeroFigure value={formatPoint(headline)} size={30} />
+          {previous && lowerIsBetter !== undefined ? <ChartChange value={headline.value} previous={previous.value}
+            lowerIsBetter={lowerIsBetter} format={value => formatValue?.(value, headline) ?? String(value)} /> : null}
+          {followSelection && headline.caption && headline.caption !== (headline.tagLabel ?? headline.label) ? (
+            <Text style={[type.caption, { color: c.muted }]}>{headline.caption}</Text>
           ) : null}
         </View>
-      ) : null}
+        {activePt ? <ChartTag label={activePt.tagLabel ?? activePt.label} value={formatPoint(activePt)} /> : null}
+      </View>
       <View
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         style={{ height, width: '100%' }}
@@ -370,59 +395,33 @@ export function TrendAreaChart({
               </Defs>
               {points.length > 1 ? <Path d={area} fill={`url(#${gradId})`} /> : null}
               {points.length > 1 ? (
-                <Path d={line} fill="none" stroke={color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+                <Path d={line} fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
               ) : (
                 <Circle cx={coords[0].x} cy={coords[0].y} r={4} fill={color} />
               )}
               {activeCoord ? (
                 <>
-                  <Line
-                    x1={activeCoord.x}
-                    y1={activeCoord.y}
-                    x2={activeCoord.x}
-                    y2={baselineY}
-                    stroke={c.line}
-                    strokeWidth={1.5}
-                    strokeDasharray="3 3"
-                  />
-                  <Circle cx={activeCoord.x} cy={activeCoord.y} r={5} fill={c.paper} stroke={color} strokeWidth={2.5} />
+                  <Circle cx={activeCoord.x} cy={activeCoord.y} r={12} fill={color} opacity={0.2} />
+                  <Circle cx={activeCoord.x} cy={activeCoord.y} r={4.5} fill={color} />
                 </>
               ) : null}
             </Svg>
             <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
               {points.map((p, i) => {
-                const formatted = formatValue ? formatValue(p.value, p) : p.display ?? String(p.value);
+                const formatted = formatPoint(p);
                 const isSelected = activeIdx === i;
                 return (
                   <NativePressable
                     key={`${p.label}-${i}`}
                     accessibilityRole="button"
-                    accessibilityLabel={`${p.label}, ${formatted}`}
+                    accessibilityLabel={p.accessibilityLabel ?? `${p.tagLabel ?? p.label}, ${formatted}`}
                     accessibilityState={{ selected: isSelected }}
-                    onPress={() => setSelected((cur) => (cur === i ? null : i))}
+                    onPress={() => setSelected((cur) => (cur === i && !followSelection ? null : i))}
                     style={{ flex: 1, height: '100%' }}
                   />
                 );
               })}
             </View>
-            {activePt && activeCoord ? (
-              <View
-                pointerEvents="none"
-                style={[
-                  chartStyles.valuePill,
-                  {
-                    left: pillLeft,
-                    top: pillTop,
-                    minWidth: pillWidth,
-                    backgroundColor: c.cta,
-                  },
-                ]}
-              >
-                <Text numberOfLines={1} style={[type.mono, { fontSize: 12, lineHeight: 16, fontWeight: '600', color: c.ctaInk }]}>
-                  {activeText}
-                </Text>
-              </View>
-            ) : null}
           </>
         ) : null}
       </View>
@@ -437,7 +436,7 @@ export function TrendAreaChart({
               style={{
                 fontSize: 11,
                 lineHeight: 14,
-                color: isSelected ? c.ink : c.subtle,
+                color: isSelected ? c.ink : c.muted,
                 fontWeight: isSelected ? '600' : '500',
                 opacity: show || isSelected ? 1 : 0,
               }}
@@ -483,7 +482,6 @@ export function DonutRing({
   const clamped = Math.min(1, Math.max(0, Number.isFinite(progress) ? progress : 0));
   const animated = useTransition(clamped, false, 0);
   const color = accent ?? (config ? (c.dark ? config.tint : config.accent) : c.primary);
-  const track = trackColor ?? (c.dark ? c.tile : c.line);
   const r = (diameter - strokeWidth) / 2;
   const center = diameter / 2;
   const circumference = 2 * Math.PI * r;
@@ -498,7 +496,7 @@ export function DonutRing({
       style={{ width: diameter, height: diameter, alignItems: 'center', justifyContent: 'center' }}
     >
       <Svg width={diameter} height={diameter}>
-        <Circle cx={center} cy={center} r={r} stroke={track} strokeWidth={strokeWidth} fill="none" />
+        <Circle cx={center} cy={center} r={r} stroke={trackColor ?? color} strokeOpacity={trackColor ? 1 : 0.18} strokeWidth={strokeWidth} fill="none" />
         {clamped > 0 ? (
           <AnimatedCircle
             cx={center}
@@ -530,25 +528,26 @@ const compare = (now: number, before: number, show: (n: number) => string, prev:
 /** Spending per month for the last six months; hidden until at least two months have orders. */
 export function SpendChart({ rib, months }: { rib: Portal; months: Home['spend_by_month'] }) {
   const c = useTheme();
-  if (!months || months.filter((m) => m.amount > 0).length < 2) return null;
-  const bars: SoftBarItem[] = months.map((m, n) => {
+  const hidden = useBalanceHidden();
+  if (hidden || !months || months.filter((m) => m.amount > 0).length < 2) return null;
+  const points: TrendPoint[] = months.map((m, n) => {
     const caption = (n === months.length - 1 ? 'This month' : monthName(m.month)) +
       (n > 0 ? ' · ' + compare(m.amount, months[n - 1].amount, rib.money, monthName(months[n - 1].month)) : '');
     const headline = rib.money(m.amount);
     return {
-      key: m.month,
       label: monthName(m.month),
       value: m.amount,
-      figure: headline,
       caption,
-      hint: caption,
       accessibilityLabel: caption + ', ' + headline,
     };
   });
   return (
-    <SoftBarChart
+    <TrendAreaChart
       title="Your spending"
-      bars={bars}
+      points={points}
+      lowerIsBetter
+      followSelection
+      formatValue={rib.money}
       accent={c.dark ? rib.config.tint : rib.config.accent}
     />
   );
@@ -559,24 +558,25 @@ export function VisitsChart({ rib, weeks }: { rib: Portal; weeks: Home['visits_b
   const c = useTheme();
   if (!weeks || weeks.filter((w) => w.visits > 0).length < 2) return null;
   const visits = (n: number) => n + (n === 1 ? ' visit' : ' visits');
-  const bars: SoftBarItem[] = weeks.map((w, n) => {
+  const points: TrendPoint[] = weeks.map((w, n) => {
     const caption = (n === weeks.length - 1 ? 'This week' : 'Week of ' + dayMonth(w.week)) +
       (n > 0 ? ' · ' + compare(w.visits, weeks[n - 1].visits, visits, 'the week before') : '');
     const headline = visits(w.visits);
     return {
-      key: w.week,
       label: n === weeks.length - 1 ? 'Now' : dayMonth(w.week),
+      tagLabel: dayMonth(w.week),
       value: w.visits,
-      figure: headline,
       caption,
-      hint: caption,
       accessibilityLabel: caption + ', ' + headline,
     };
   });
   return (
-    <SoftBarChart
+    <TrendAreaChart
       title="Your visits"
-      bars={bars}
+      points={points}
+      lowerIsBetter={false}
+      followSelection
+      formatValue={visits}
       accent={c.dark ? rib.config.tint : rib.config.accent}
     />
   );

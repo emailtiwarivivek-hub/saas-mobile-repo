@@ -265,7 +265,7 @@ function AttendanceCard({ rib, attendance, today }: { rib: Portal; attendance: A
       ) : points.length ? (
         <>
           <Copy muted>Weeks with recorded attendance</Copy>
-          <TrendAreaChart bare points={points} formatValue={percent} />
+          <TrendAreaChart bare points={points} formatValue={percent} lowerIsBetter={false} />
         </>
       ) : <Copy muted>No weekly attendance recorded.</Copy>}
     </Card></Entrance>

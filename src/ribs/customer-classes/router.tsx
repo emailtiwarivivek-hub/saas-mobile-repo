@@ -4,7 +4,7 @@ import { Text } from '../../text';
 import { showToast } from '../../toast';
 import type { GymClass, Home } from '../../lib/portal';
 import { message } from '../../lib/api';
-import { Action, Card, EmptyState, Pressable, Copy, Notice } from '../../ui';
+import { Action, Card, EmptyState, Pressable, Copy, Notice, SectionLink } from '../../ui';
 import type { Portal } from '../customer-home/interactor';
 
 import { Entrance, RefreshRow } from '../../motion';
@@ -111,7 +111,7 @@ export function CustomerClassesRouter({
         <Entrance><Card>
           <View style={styles.header}>
             <View style={styles.body}><Copy heading>{booking ? 'Next booked class' : 'Next class'}</Copy></View>
-            {open ? <Action compact label="See all ›" onPress={open} /> : null}
+            {open ? <SectionLink label="See all ›" onPress={open} /> : null}
           </View>
           <RefreshRow revision={JSON.stringify([next, booking?.id])}>
             <View style={styles.details}>

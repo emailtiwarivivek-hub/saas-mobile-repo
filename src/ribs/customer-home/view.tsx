@@ -3,8 +3,8 @@ import { Animated, View } from 'react-native';
 import { Text } from '../../text';
 import Svg, { Path, Circle } from 'react-native-svg';
 import { Activity, BedDouble, CalendarClock, ConciergeBell, Pill, Receipt, ReceiptText, Star, Wallet, type LucideIcon } from 'lucide-react-native';
-import { Card, Copy, DetailSheet, ListPage, Pressable } from '../../ui';
-import { shadow, space, type, useTheme } from '../../theme';
+import { Card, Copy, DetailSheet, ListPage, Pressable, StatCard, type Trend } from '../../ui';
+import { space, type, useTheme } from '../../theme';
 import type { Portal } from './interactor';
 import { pastels } from '../../verticals';
 import { Entrance, RefreshRow, useTransition } from '../../motion';
@@ -84,6 +84,8 @@ export type Figure = {
   a11yValue?: string;
   unit?: string;
   caption?: string;
+  change?: string;
+  trend?: Trend;
   icon?: LucideIcon | ReactNode;
   detail?: ReactNode;
   open?: () => void;
@@ -103,57 +105,29 @@ export function Figures({ items }: { items: (Figure | false | undefined | null)[
   const current = figures.find(item => item.label === selected);
   if (!figures.length) return null;
   const tone = pastels[c.dark ? 'dark' : 'light'];
-  return <Entrance><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
+  return <Entrance><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
     {figures.map((item, i) => {
       const resolvedIcon = item.icon ?? icons[item.label] ?? ReceiptText;
-      const wide = i === figures.length - 1 && figures.length % 2 === 1;
       const iconBg = tone.fill[i % 6];
       const iconFg = tone.ink[i % 6];
       const chip = <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: iconBg }}>
         {isLucideIcon(resolvedIcon) ? createElement(resolvedIcon, { size: 15, color: iconFg, strokeWidth: 2 }) : resolvedIcon}
       </View>;
-      const cardStyle = [
-        {
-          minHeight: 96,
-          padding: space.lg,
-          gap: 10,
-          backgroundColor: c.paper,
-          borderRadius: c.cardRadius,
-          borderCurve: 'continuous' as const,
-          justifyContent: 'space-between' as const,
-        },
-        { borderWidth: 1, borderColor: c.line }, !c.dark && shadow,
-      ];
-      const content = <>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
-          <Text numberOfLines={1} style={{ flex: 1, fontSize: 13, lineHeight: 18, fontWeight: '500', color: c.muted }}>{item.label}</Text>
-          {chip}
-        </View>
-        <View style={{ gap: 2 }}>
-          <Text numberOfLines={1} adjustsFontSizeToFit style={[type.mono, { fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.4, color: c.ink }]}>
-            {item.value}{item.unit ? <Text style={{ fontSize: 13, fontWeight: '500', letterSpacing: 0, color: c.subtle }}>{' ' + item.unit}</Text> : null}
-          </Text>
-          {item.caption ? <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: c.subtle }}>{item.caption}</Text> : null}
-        </View>
-      </>;
       const onPress = item.open ?? (item.detail ? () => select(item.label) : undefined);
-      const a11y = [item.label, String(item.a11yValue ?? (typeof item.value === 'string' || typeof item.value === 'number' ? item.value : '')), item.unit, item.caption].filter(Boolean).join(', ');
-      return <View key={item.label} style={{ flexBasis: wide ? '100%' : '45%', flexGrow: 1 }}>
-        {onPress ? (
-          <Pressable accessibilityRole="button" onPress={onPress} accessibilityLabel={a11y} style={cardStyle}>
-            {content}
-          </Pressable>
-        ) : (
-          <View accessible accessibilityLabel={a11y} style={cardStyle}>
-            {content}
-          </View>
-        )}
+      const a11y = [item.label, item.a11yValue ?? (typeof item.value === 'string' || typeof item.value === 'number' ? item.value : ''),
+        item.unit, item.change, item.caption].filter(part => part !== '' && part !== undefined).join(', ');
+      return <View key={item.label} style={figureColumn}>
+        <StatCard label={item.label} value={item.value} unit={item.unit} caption={item.caption} icon={chip}
+          change={item.change} trend={item.trend} onPress={onPress} accessibilityLabel={a11y} />
       </View>;
     })}
+    {figures.length % 2 === 1 ? <View style={figureColumn} /> : null}
   </View>{current ? <DetailSheet close={() => select('')}><ListPage>
     <Copy heading>{current.label}</Copy>{current.detail}
   </ListPage></DetailSheet> : null}</Entrance>;
 }
+
+const figureColumn = { flexBasis: '45%', flexGrow: 1 } as const;
 
 /** A friendly invitation card in the business's gradient: its icon, a short question and one full-width white pill. */
 export function Hero({ rib, title, detail, action, onPress }: { rib: Portal; title: string; detail?: string; action: string; onPress: () => void }) {
