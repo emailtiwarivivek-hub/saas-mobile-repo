@@ -43,7 +43,7 @@ export function EmptyState({ text, action }: { text: string; action?: ReactNode 
 export function Brand({ onPaper = false }: { onPaper?: boolean }) {
   const c = useTheme();
   return <View style={row}><View style={[center, { width: 44, height: 44, borderRadius: 22, backgroundColor: '#0b0b0c' }]}>
-    <Image accessible={false} source={require('../assets/razorbill.png')} style={{ width: size.mark, height: size.mark }} /></View>
+    <Image accessible={false} source={require('../assets/razorbill-black.png')} style={{ width: size.mark, height: size.mark }} /></View>
     <Text style={[type.brand, { color: onPaper ? c.ink : '#fff' }]}>Blade</Text></View>;
 }
 
