@@ -837,7 +837,7 @@ export function CustomerMenuRouter({
                       gap: 8,
                       padding: 10,
                       borderRadius: c.cardRadius, borderCurve: 'continuous',
-                      borderWidth: c.dark ? 1 : 0,
+                      borderWidth: 1,
                       borderColor: c.line,
                       backgroundColor: c.paper,
                       ...(c.dark ? null : shadow),

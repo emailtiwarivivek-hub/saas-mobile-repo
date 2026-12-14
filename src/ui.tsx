@@ -68,11 +68,11 @@ export function Card({ children, style, band = false }: { children: ReactNode; s
   const c = useTheme();
   const config = useContext(BusinessStyle);
   const focal = band && config;
-  // Borderless white cards on the cool-grey page with a soft neutral shadow; dark mode keeps a 1px line.
+  // White cards on a white page: a 1px line and, in light mode, a soft shadow keep them apart.
   const card = <View style={[{
     backgroundColor: focal ? config.band : c.paper, borderRadius: c.cardRadius + (focal ? 4 : 0), borderCurve: 'continuous',
     overflow: focal ? 'hidden' : 'visible', padding: focal ? 18 : 16, gap: space.sm },
-    c.dark ? { borderWidth: focal ? 0 : 1, borderColor: c.line } : !focal && shadow, style]}>
+    { borderWidth: focal ? 0 : 1, borderColor: c.line }, !c.dark && !focal && shadow, style]}>
     {focal && <Glow config={config} />}{children}</View>;
   return band ? <OnBand.Provider value>{card}</OnBand.Provider> : card;
 }

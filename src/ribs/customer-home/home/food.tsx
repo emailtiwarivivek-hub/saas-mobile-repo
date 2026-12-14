@@ -429,7 +429,7 @@ function OrderAgain({ rib, items, reorder }: { rib: Portal; items: Item[]; reord
       accessibilityRole="button"
       accessibilityLabel={'Order ' + item.name + ' again, ' + rib.money(item.price)}
       onPress={() => reorder(item)}
-      style={[styles.product, { borderRadius: c.cardRadius, backgroundColor: c.paper }, c.dark ? { borderWidth: 1, borderColor: c.line } : shadow]}
+      style={[styles.product, { borderRadius: c.cardRadius, backgroundColor: c.paper }, { borderWidth: 1, borderColor: c.line }, !c.dark && shadow]}
     >
       <View style={[styles.productIcon, { backgroundColor: c.tile }]}>
         {createElement(iconFor(item.category + ' ' + item.name), { size: 32, color: c.muted, strokeWidth: 1.5 })}
@@ -590,7 +590,7 @@ export function FoodHome({
             return <View key={shelf.key} style={styles.shelf}><Pressable accessibilityRole="button"
               accessibilityLabel={'Shop ' + shelf.label + ', ' + shelf.count + (shelf.count === 1 ? ' item' : ' items')} onPress={shelf.press}
               style={[styles.shelfCard, { borderRadius: c.cardRadius, backgroundColor: c.paper },
-                c.dark ? { borderWidth: 1, borderColor: c.line } : { ...shadow, ...c.edge }]}>
+                { borderWidth: 1, borderColor: c.line }, !c.dark && { ...shadow, ...c.edge }]}>
               <View style={[styles.shelfIcon, { backgroundColor: tone.fill[n % 6] }]}>
                 {createElement(iconFor(shelf.icon), { size: 22, color: tone.ink[n % 6], strokeWidth: 2 })}
               </View>

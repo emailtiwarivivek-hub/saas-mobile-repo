@@ -60,7 +60,7 @@ export function setThemeMode(next: ThemeMode) {
 }
 
 // Cool light-grey page with borderless white rounded cards and neutral tiles; dark mode uses a 1px hairline.
-const light = { dark: false, page: '#f4f5f8', paper: '#ffffff', tile: '#f2f3f7', ink: '#16181d', muted: '#6b7280', subtle: '#9ca3af', line: '#eceef2', focus: '#111214', cta: '#16181d', ctaInk: '#ffffff', success: '#1a7f45', danger: '#d6336c' };
+const light = { dark: false, page: '#ffffff', paper: '#ffffff', tile: '#f2f3f7', ink: '#16181d', muted: '#6b7280', subtle: '#9ca3af', line: '#eceef2', focus: '#111214', cta: '#16181d', ctaInk: '#ffffff', success: '#1a7f45', danger: '#d6336c' };
 const dark = { dark: true, page: '#0e0f11', paper: '#1a1b1e', tile: '#25272b', ink: '#f5f6f7', muted: '#a8adb6', subtle: '#6b7280', line: '#ffffff1f', focus: '#ffffff', cta: '#f5f6f7', ctaInk: '#111214', success: '#4cc27f', danger: '#ff6b9a' };
 export const BusinessStyle = createContext<VerticalConfig | null>(null);
 /** True inside a business's dark focal band: text and lines switch to the band's ink. */

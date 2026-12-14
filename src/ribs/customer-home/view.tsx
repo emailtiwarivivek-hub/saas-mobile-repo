@@ -122,7 +122,7 @@ export function Figures({ items }: { items: (Figure | false | undefined | null)[
           borderCurve: 'continuous' as const,
           justifyContent: 'space-between' as const,
         },
-        c.dark ? { borderWidth: 1, borderColor: c.line } : shadow,
+        { borderWidth: 1, borderColor: c.line }, !c.dark && shadow,
       ];
       const content = <>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
