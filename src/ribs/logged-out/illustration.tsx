@@ -3,20 +3,20 @@ import { View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 export const WELCOME_GRADIENT = {
-  /** Warm vivid orange-to-amber backdrop running under the status bar. */
-  start: '#f45d22',
-  mid: '#fb8c30',
-  end: '#fdbe5c',
-  /** Soft cream transition before fading into the light surface. */
-  fade: '#fef0d6',
-  /** Vivid warm orange accent for the Get started arrow circle. */
-  accent: '#f05519',
-  /** Four slightly different warm orange-to-amber pairs for the 2x2 shapes. */
+  /** Black backdrop running under the status bar, easing to graphite. */
+  start: '#0b0b0c',
+  mid: '#16161a',
+  end: '#26262b',
+  /** Soft grey transition before fading into the light surface. */
+  fade: '#8d8d93',
+  /** White circle (with a black arrow) on the black Get started button. */
+  accent: '#ffffff',
+  /** Four slightly different graphite pairs for the 2x2 shapes. */
   shapes: [
-    ['#e8410c', '#fa6e14'],
-    ['#f55c12', '#fb931c'],
-    ['#f77414', '#fba622'],
-    ['#f88316', '#fcb128'],
+    ['#1c1c20', '#2a2a2f'],
+    ['#232328', '#323238'],
+    ['#2a2a2f', '#3a3a41'],
+    ['#313137', '#43434a'],
   ] as const,
 } as const;
 
@@ -58,8 +58,8 @@ export function WelcomeBackdrop({ fadeTo }: { fadeTo?: string }) {
     ? [
         ['0', WELCOME_GRADIENT.start],
         ['0.42', WELCOME_GRADIENT.mid],
-        ['0.70', WELCOME_GRADIENT.end],
-        ['0.86', WELCOME_GRADIENT.fade],
+        ['0.86', WELCOME_GRADIENT.end],
+        ['0.95', WELCOME_GRADIENT.fade],
         ['1', fadeTo],
       ]
     : [

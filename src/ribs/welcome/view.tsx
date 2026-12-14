@@ -36,7 +36,7 @@ export function WelcomeView({ start }: { start: () => void }) {
       <View style={{ width: 46 }} />
       <Text style={[type.label, { flex: 1, textAlign: 'center', fontSize: 16, lineHeight: 20, fontWeight: '600', color: c.ctaInk }]}>Get started</Text>
       <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: WELCOME_GRADIENT.accent }}>
-        <ArrowRight size={20} color="#ffffff" strokeWidth={2.2} />
+        <ArrowRight size={20} color="#0b0b0c" strokeWidth={2.2} />
       </View>
     </Pressable></Entrance>
   </EntranceGroup></AuthLayout>;
