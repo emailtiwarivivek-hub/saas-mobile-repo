@@ -223,7 +223,7 @@ const OrderLedgerRow = memo(function OrderLedgerRow({
   const viewOrder = useCallback(() => open(number), [number, open]);
   const reorderOrder = useCallback(() => reorder?.(number), [number, reorder]);
   const rateOrder = useCallback(() => rate(number), [number, rate]);
-  const title = [outlet, '#' + number].filter(Boolean).join(' ? ');
+  const title = [outlet, '#' + number].filter(Boolean).join(' · ');
   return (
     <Entrance>
       <LedgerRow
@@ -277,7 +277,7 @@ function OrderReceipt({ rib, order }: { rib: Portal; order: OrderSummary }) {
 
   return (
     <>
-      <Action label={ready ? 'PDF receipt ready ? Open again' : 'PDF receipt'} loading={busy} onPress={share} />
+      <Action label={ready ? 'PDF receipt ready · Open again' : 'PDF receipt'} loading={busy} onPress={share} />
       <Notice text={error} />
     </>
   );
@@ -667,10 +667,10 @@ export function CustomerOrdersRouter({
           ) : null}
           <View style={[row, historyStyles.summary]}>
             <Text style={[type.label, type.mono, historyStyles.summaryText, { color: c.muted }]}>
-              {statementPartial ? 'Recent orders this month' : 'This month'}{' ? '}
+              {statementPartial ? 'Recent orders this month' : 'This month'}{' · '}
               <Text style={{ color: c.ink, fontWeight: '600' }}>{rib.money(monthTotal)}</Text>
             </Text>
-            <Action compact label={statementReady ? 'PDF ready ? Open again' : 'PDF statement'}
+            <Action compact label={statementReady ? 'PDF ready · Open again' : 'PDF statement'}
               disabled={monthOrders.length === 0} loading={statementBusy} onPress={onShareStatement} />
           </View>
           <Notice text={statementError} />
