@@ -23,9 +23,10 @@ export function VerticalMark({ config, large = false, dark = false }: { config: 
   const c = useTheme();
   const diameter = large ? 64 : dark ? 40 : 44;
   const icon = large ? 44 : dark ? 26 : 32;
-  return <View style={[center, { width: diameter, height: diameter, borderRadius: diameter / 2,
+  return <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
+    style={[center, { width: diameter, height: diameter, borderRadius: diameter / 2,
     backgroundColor: dark ? 'rgba(255,255,255,0.14)' : c.dark ? config.accent : config.tint }]}>
-    <Svg accessible={false} width={icon} height={icon} viewBox="0 0 44 42">
+    <Svg width={icon} height={icon} viewBox="0 0 44 42">
       <Path d={config.art} fill="none" stroke={dark ? '#ffffff' : c.dark ? config.tint : config.accent}
         strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
     </Svg></View>;
@@ -83,12 +84,20 @@ export type Trend = { direction: 'up' | 'down'; better: boolean };
 export function TrendArrow({ trend }: { trend: Trend }) {
   const c = useTheme();
   const Icon = trend.direction === 'up' ? ArrowUpRight : ArrowDownRight;
-  return <Icon accessible={false} size={16} color={trend.better ? c.success : c.danger} strokeWidth={2} />;
+  return <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden>
+    <Icon size={16} color={trend.better ? c.success : c.danger} strokeWidth={2} />
+  </View>;
 }
+
+const trendUpBetter = Object.freeze<Trend>({ direction: 'up', better: true });
+const trendUpWorse = Object.freeze<Trend>({ direction: 'up', better: false });
+const trendDownBetter = Object.freeze<Trend>({ direction: 'down', better: true });
+const trendDownWorse = Object.freeze<Trend>({ direction: 'down', better: false });
 
 export function changeTrend(delta: number, lowerIsBetter = false): Trend | undefined {
   if (!delta) return undefined;
-  return { direction: delta > 0 ? 'up' : 'down', better: lowerIsBetter ? delta < 0 : delta > 0 };
+  if (delta > 0) return lowerIsBetter ? trendUpWorse : trendUpBetter;
+  return lowerIsBetter ? trendDownBetter : trendDownWorse;
 }
 
 export function StatCard({ label, value, icon, unit, caption, change, trend, onPress, accessibilityLabel }: {
@@ -306,6 +315,7 @@ export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab;
   const c = useTheme();
   const config = useContext(BusinessStyle);
   const accent = config?.accent ?? c.primary;
+  const activeInk = inkOn(accent);
   const reduced = useReducedMotion();
   const index = Math.max(0, tabs.indexOf(active));
   const position = useRef(new Animated.Value(index)).current;
@@ -324,7 +334,7 @@ export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab;
       const selected = tab === active;
       return <Pressable key={tab} accessibilityRole="tab" aria-selected={selected} accessibilityState={{ selected }} accessibilityLabel={tabLabel(tab)} onPress={() => select(tab)}
         style={uiStyles.tabButton}>
-        <Icon size={21} color="#fff" strokeWidth={selected ? 2.1 : 1.8} />
+        <Icon size={21} color={selected ? activeInk : '#fff'} strokeWidth={selected ? 2.1 : 1.8} />
       </Pressable>;
     })}
   </View>;
@@ -416,7 +426,7 @@ export function Segmented<T extends string>({ options, value, change, label }: {
   const c = useTheme();
   const config = useContext(BusinessStyle);
   const accent = config?.accent ?? c.cta;
-  const activeInk = config ? '#fff' : c.ctaInk;
+  const activeInk = inkOn(accent);
   const reduced = useReducedMotion();
   const [width, setWidth] = useState(0);
   const index = Math.max(0, options.findIndex(o => o.value === value));
@@ -511,7 +521,7 @@ const uiStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 36,
+    minHeight: 44,
     paddingHorizontal: space.sm,
     gap: space.xs,
     borderRadius: 999,
@@ -619,7 +629,6 @@ const uiStyles = StyleSheet.create({
   },
 });
 
-const hit6 = { top: 6, bottom: 6, left: 6, right: 6 } as const;
 const hit4 = { top: 4, bottom: 4, left: 4, right: 4 } as const;
 const hitSwitch = { top: 8, bottom: 8, left: 4, right: 4 } as const;
 
@@ -695,14 +704,13 @@ export function PeriodPill({ label, onPress, accessibilityLabel, disabled = fals
   const c = useTheme();
   const config = useContext(BusinessStyle);
   const fill = selected ? config?.accent ?? c.cta : c.paper;
-  const ink = selected ? config ? '#fff' : c.ctaInk : c.ink;
+  const ink = selected ? inkOn(fill) : c.ink;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled }}
       disabled={disabled}
-      hitSlop={hit6}
       onPress={onPress}
       style={({ pressed }) => [
         uiStyles.periodPill,

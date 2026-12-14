@@ -91,7 +91,27 @@ export function useTheme() {
   return { ...theme, edge: {} as ViewStyle, ink: design.bandInk, muted: design.bandInk + 'b8', subtle: design.bandInk + '8f', line: design.bandInk + '2e', paper: design.band, tile: design.bandInk + '1f' };
 }
 /** Readable text colour on a filled background. */
-export const inkOn = (fill: string) => (isDark(fill) ? '#ffffff' : '#0b0b0c');
+export function inkOn(fill: string) {
+  const luminance = relativeLuminance(fill);
+  const whiteContrast = 1.05 / (luminance + 0.05);
+  const darkContrast = (Math.max(luminance, darkInkLuminance) + 0.05) / (Math.min(luminance, darkInkLuminance) + 0.05);
+  return whiteContrast >= darkContrast ? '#ffffff' : darkInk;
+}
+
+function linearChannel(byte: number) {
+  const srgb = byte / 255;
+  return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+}
+
+function relativeLuminance(hex: string) {
+  const rgb = hex.length === 4 ? hex.slice(1).replace(/./g, '$&$&') : hex.slice(1, 7);
+  const n = parseInt(rgb, 16);
+  return 0.2126 * linearChannel(n >> 16) + 0.7152 * linearChannel((n >> 8) & 255) + 0.0722 * linearChannel(n & 255);
+}
+
+const darkInk = '#0b0b0c';
+const darkInkLuminance = relativeLuminance(darkInk);
+
 function isDark(hex: string) {
   const n = parseInt(hex.slice(1, 7), 16);
   return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 140;

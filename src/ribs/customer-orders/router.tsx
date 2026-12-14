@@ -99,8 +99,9 @@ function TrackingBar({ status, accent }: { status: keyof typeof stageLabels; acc
 }
 /** The business's square badge: its art on its band colour. */
 function Badge({ rib, size = 48 }: { rib: Portal; size?: number }) {
-  return <View style={{ width: size, height: size, borderRadius: size / 4, alignItems: 'center', justifyContent: 'center', backgroundColor: rib.config.band }}>
-    <Svg accessible={false} width={size * 0.62} height={size * 0.6} viewBox="0 0 44 42">
+  return <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
+    style={{ width: size, height: size, borderRadius: size / 4, alignItems: 'center', justifyContent: 'center', backgroundColor: rib.config.band }}>
+    <Svg width={size * 0.62} height={size * 0.6} viewBox="0 0 44 42">
       <Path d={rib.config.art} fill="none" stroke={rib.config.bandInk} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   </View>;

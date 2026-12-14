@@ -82,7 +82,8 @@ export function AuthLayout({ children, back, welcome = false }: { children: Reac
           <Brand />
         </View>
         <View style={{ flex: 1, justifyContent: 'center' }} onLayout={e => setRoomForArt(e.nativeEvent.layout.height >= 56)}>
-          {(!keyboard || roomForArt) && <View style={{ width: '100%', flex: 1, maxHeight: back ? 160 : 240 }}><Illustration compact={!!back}/></View>}
+          {(!keyboard || roomForArt) && <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
+            style={{ width: '100%', flex: 1, maxHeight: back ? 160 : 240 }}><Illustration compact={!!back}/></View>}
         </View>
       </View>
       <Sheet dismiss={back} fit>

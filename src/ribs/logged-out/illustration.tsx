@@ -93,11 +93,13 @@ export function WelcomeArtwork() {
   return (
     <View
       accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      aria-hidden
       style={{ width: '100%', flex: 1, minHeight: 216, maxHeight: 332, maxWidth: 348, alignItems: 'center', justifyContent: 'center' }}
       onLayout={e => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
       {side > 0 && (
-        <Svg accessible={false} width={side} height={side} viewBox="0 0 340 340">
+        <Svg width={side} height={side} viewBox="0 0 340 340">
           <Defs>
             {WELCOME_GRADIENT.shapes.map(([from, to], i) => (
               <LinearGradient key={i} id={`${id}s${i}`} x1="0" y1="0" x2="1" y2="1">
@@ -136,7 +138,7 @@ function Gear({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
   </G>;
 }
 export function Illustration({ compact = false }: { compact?: boolean }) {
-  return <Svg accessible={false} width="100%" height="100%" viewBox={compact ? "130 16 190 172" : "0 -65 400 328"} style={{ overflow: 'hidden' }}>
+  return <Svg width="100%" height="100%" viewBox={compact ? "130 16 190 172" : "0 -65 400 328"} style={{ overflow: 'hidden' }}>
     <G strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       {!compact && <G stroke="#575a5b" fill="none">
         <Path d="M26 144V-24q0-16 16-16h315q16 0 16 16v168" />

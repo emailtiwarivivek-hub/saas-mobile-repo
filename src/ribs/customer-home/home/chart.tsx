@@ -320,7 +320,7 @@ export function TrendAreaChart({
   onPeriod,
   bare = false,
   lowerIsBetter,
-  followSelection = false,
+  followSelection = true,
 }: TrendAreaChartProps) {
   const c = useTheme();
   const config = useContext(BusinessStyle);
@@ -356,12 +356,12 @@ export function TrendAreaChart({
 
   const { line, area } = smoothPaths(coords, baselineY);
   const activeIdx = selected !== null && selected < points.length ? selected : null;
-  const activePt = activeIdx !== null ? points[activeIdx] : null;
   const activeCoord = activeIdx !== null ? coords[activeIdx] : null;
   const formatPoint = (point: TrendPoint) => formatValue?.(point.value, point) ?? point.display ?? String(point.value);
   const headlineIndex = followSelection && activeIdx !== null ? activeIdx : points.length - 1;
   const headline = points[headlineIndex];
   const previous = points[headlineIndex - 1];
+  const tag = points[activeIdx ?? points.length - 1];
 
   const labelStep = points.length > 6 ? Math.ceil(points.length / 5) : 1;
 
@@ -378,7 +378,7 @@ export function TrendAreaChart({
             <Text style={[type.caption, { color: c.muted }]}>{headline.caption}</Text>
           ) : null}
         </View>
-        {activePt ? <ChartTag label={activePt.tagLabel ?? activePt.label} value={formatPoint(activePt)} /> : null}
+        <ChartTag label={tag.tagLabel ?? tag.label} value={formatPoint(tag)} />
       </View>
       <View
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
@@ -416,7 +416,7 @@ export function TrendAreaChart({
                     accessibilityRole="button"
                     accessibilityLabel={p.accessibilityLabel ?? `${p.tagLabel ?? p.label}, ${formatted}`}
                     accessibilityState={{ selected: isSelected }}
-                    onPress={() => setSelected((cur) => (cur === i && !followSelection ? null : i))}
+                    onPress={() => setSelected((cur) => (cur === i ? null : i))}
                     style={{ flex: 1, height: '100%' }}
                   />
                 );
