@@ -309,7 +309,8 @@ function ItemSheet({
                 <FilterChip
                   key={o.id}
                   selected={ids.includes(o.id)}
-                  label={o.name + (o.price_delta ? ' · +' + rib.money(o.price_delta) : '')}
+                  label={o.name}
+                  detail={o.price_delta ? '+' + rib.money(o.price_delta) : undefined}
                   onPress={() => {
                     if (ids.includes(o.id)) setIds(ids.filter((id) => id !== o.id));
                     else

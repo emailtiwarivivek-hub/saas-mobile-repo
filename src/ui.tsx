@@ -734,6 +734,8 @@ export function SectionLink({ label, onPress }: { label: string; onPress: () => 
 
 export type FilterChipProps = {
   label: string;
+  /** Secondary text shown after the label with a gap, e.g. a price. */
+  detail?: string;
   selected?: boolean;
   onPress?: () => void;
   onClear?: () => void;
@@ -743,14 +745,14 @@ export type FilterChipProps = {
 };
 
 /** Filter pill: selected becomes charcoal (cta/ctaInk) with an optional trailing ×. */
-export function FilterChip({ label, selected = false, onPress, onClear, dismissible = false, dropdown = false, accessibilityLabel }: FilterChipProps) {
+export function FilterChip({ label, detail, selected = false, onPress, onClear, dismissible = false, dropdown = false, accessibilityLabel }: FilterChipProps) {
   const c = useTheme();
   const showClear = selected && (dismissible || !!onClear);
   const handlePress = onPress ?? onClear;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityLabel={accessibilityLabel ?? (detail ? label + ', ' + detail : label)}
       aria-selected={selected}
       accessibilityState={{ selected }}
       hitSlop={hit4}
@@ -766,6 +768,7 @@ export function FilterChip({ label, selected = false, onPress, onClear, dismissi
       <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 16, fontWeight: selected ? '600' : '500', color: selected ? c.ctaInk : c.ink }}>
         {label}
       </Text>
+      {detail ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 16, fontWeight: '500', color: selected ? c.ctaInk : c.muted }}>{detail}</Text> : null}
       {showClear ? <X size={14} color={c.ctaInk} strokeWidth={2.2} /> : dropdown && !selected ? <ChevronDown size={14} color={c.muted} strokeWidth={2} /> : null}
     </Pressable>
   );
