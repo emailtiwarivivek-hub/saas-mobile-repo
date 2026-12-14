@@ -2,17 +2,16 @@
 import { useRef, useState } from 'react';
 import { CalendarDays } from 'lucide-react-native';
 import { Entrance, CountUp, RefreshRow } from '../../../motion';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Svg, { Line } from 'react-native-svg';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../text';
 import type { Due, Home, Lesson } from '../../../lib/portal';
 import { buildReceiptHtml, shareReceipt } from '../../../lib/receipt';
 import { Action, EmptyState, Pressable, Card, Copy, HeroFigure, LedgerRow, Notice, PeriodPill } from '../../../ui';
-import { inkOn, space, type, useTheme } from '../../../theme';
+import { hiddenFigure, inkOn, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import { Figures, Section } from '../view';
 import { pastels, verticalConfig } from '../../../verticals';
 import { type Portal } from '../interactor';
-import { dayDiff, total } from './shared';
+import { total } from './shared';
 import { SoftBarChart, TrendAreaChart } from './chart';
 
 const percent = (value: number) => Number(value.toFixed(1)) + '%';
@@ -118,6 +117,7 @@ export function TimetableRouter({ rib, home }: { rib: Portal; home: Home }) {
 }
 export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
   const c = useTheme();
+  const hidden = useBalanceHidden();
   const today = rib.clock().day;
   const dues = home.fees_due ?? [];
   const amount = total(dues);
@@ -159,7 +159,7 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
         <Entrance>
           <Card>
             <Copy heading>Fees due</Copy>
-            <HeroFigure value={<CountUp amount={amount} format={rib.money} />} accessibilityLabel={rib.money(amount) + ' due'} />
+            <HeroFigure hidden={hidden} value={<CountUp amount={amount} format={rib.money} />} accessibilityLabel={hidden ? 'Balance hidden' : rib.money(amount) + ' due'} />
             <Copy muted>Pay at school office</Copy>
             {dues.map((d) => (
               <Entrance key={d.number}>
@@ -168,7 +168,7 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
                     <LedgerRow
                       title={d.title}
                       meta={'#' + d.number + ' · Due ' + rib.date(d.due_on)}
-                      amount={rib.money(d.amount)}
+                      amount={hidden ? hiddenFigure : rib.money(d.amount)}
                       chip={d.amount > 0 && d.due_on < today ? 'Overdue' : undefined}
                       chipColor={c.danger}
                     />
@@ -189,7 +189,7 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
         revisions={home.fee_schedules}
         rows={home.fee_schedules?.map((f) => (
           <View key={f.title + '/' + f.next_due_on}>
-            <Copy>{f.title} · {rib.money(f.amount)}</Copy>
+            <Copy>{f.title} · {hidden ? hiddenFigure : rib.money(f.amount)}</Copy>
             <Copy muted>Next due {rib.date(f.next_due_on)} · Every {f.every_months === 1 ? 'month' : f.every_months + ' months'}</Copy>
           </View>
         ))}
@@ -207,7 +207,8 @@ function AttendanceCard({ rib, attendance, today }: { rib: Portal; attendance: A
   const c = useTheme();
   const [calendar, setCalendar] = useState(false);
   const start = new Date(Date.parse(today) - 29 * dayMs).toISOString().slice(0, 10);
-  const records = new Map(attendance.days.filter((d) => d.on_date >= start && d.on_date <= today).map((d) => [d.on_date, d.status]));
+  const records = new Map(attendance.days.filter((d) => d.on_date <= today).map((d) => [d.on_date, d.status]));
+  const recentDays = [...records.keys()].filter(day => day >= start).length;
   const colors = {
     present: c.dark ? school.tint : school.accent,
     late: pastels[c.dark ? 'dark' : 'light'].ink[5],
@@ -236,7 +237,7 @@ function AttendanceCard({ rib, attendance, today }: { rib: Portal; attendance: A
       </View>
       {calendar ? (
         <>
-          <Copy muted>Last 30 days · {records.size} recorded {records.size === 1 ? 'day' : 'days'}</Copy>
+          <Copy muted>Last 30 days · {recentDays} recorded {recentDays === 1 ? 'day' : 'days'}</Copy>
           <View style={styles.calendar}>
             {Array.from({ length: 30 }, (_, i) => {
               const day = new Date(Date.parse(start) + i * dayMs).toISOString().slice(0, 10);
@@ -283,9 +284,6 @@ function markResult({ absent, marks, max_marks, pass_marks }: ExamMark) {
 }
 
 function ExamMarks({ marks }: { marks: ExamMark[] }) {
-  const c = useTheme();
-  const { fontScale } = useWindowDimensions();
-  const [plotWidth, setPlotWidth] = useState(0);
   const exam = marks[0].exam;
   const latest = marks.filter((mark) => mark.exam === exam);
   const bars = latest.map((mark, index) => {
@@ -294,32 +292,12 @@ function ExamMarks({ marks }: { marks: ExamMark[] }) {
     const value = scored ? Math.min(1, Math.max(0, earned / max)) : 0;
     const figure = markDetails(mark);
     const caption = [mark.subject, scored ? percent(value * 100) : undefined, markResult(mark), 'Pass mark ' + mark.pass_marks].filter(Boolean).join(' · ');
-    return { key: String(index), label: mark.subject, value, figure, caption, accessibilityLabel: figure + ', ' + caption };
+    return { key: String(index), label: mark.subject, value, figure, caption, accessibilityLabel: figure + ', ' + caption,
+      threshold: max > 0 ? mark.pass_marks / max : undefined };
   });
-  const column = Math.max(0, (plotWidth - (bars.length - 1) * space.sm) / bars.length);
-  const lineWidth = Math.min(column, 36);
-  const edge = c.dark ? 1 : 0;
   return (
     <>
-      <View>
-        <SoftBarChart title={'Latest exam · ' + exam} bars={bars} />
-        {/* Match SoftBarChart's plot area and use its scale floor of 1 for score ratios. */}
-        <View pointerEvents="none" aria-hidden style={[styles.passPlot, {
-          left: space.lg + edge, right: space.lg + edge, bottom: space.lg + edge + 6 + 14 * fontScale,
-        }]}
-          onLayout={(event) => setPlotWidth(event.nativeEvent.layout.width)}>
-          {column > 0 ? (
-            <Svg width={plotWidth} height={96}>
-              {latest.map((mark, i) => {
-                if (mark.max_marks <= 0) return null;
-                const y = Math.min(95.5, 96 - Math.min(92, Math.max(0, 92 * mark.pass_marks / mark.max_marks)));
-                const x = i * (column + space.sm) + (column - lineWidth) / 2;
-                return <Line key={i} x1={x} x2={x + lineWidth} y1={y} y2={y} stroke={c.muted} strokeWidth={1} strokeDasharray="3 3" />;
-              })}
-            </Svg>
-          ) : null}
-        </View>
-      </View>
+      <SoftBarChart title={'Latest exam · ' + exam} bars={bars} scaleMax={1} />
       <Section title="Earlier marks" rows={marks.filter((mark) => mark.exam !== exam).map((mark, i) => (
         <View key={mark.exam + '/' + mark.subject + '/' + i}>
           <Copy heading>{mark.subject}</Copy>
@@ -331,6 +309,7 @@ function ExamMarks({ marks }: { marks: ExamMark[] }) {
 }
 
 export function SchoolHome({ rib, home, timetable, fees }: { rib: Portal; home: Home; fees: () => void; timetable: () => void }) {
+  const hidden = useBalanceHidden();
   const clock = rib.clock();
   const today = new Date(clock.day).getUTCDay() || 7;
   const week = home.timetable_week ?? [];
@@ -342,7 +321,8 @@ export function SchoolHome({ rib, home, timetable, fees }: { rib: Portal; home: 
     next = week.filter((lesson) => lesson.weekday === weekday).sort(byTime)[0];
   }
   const attendance = home.attendance;
-  const recorded = new Set(attendance?.days.filter((day) => day.on_date <= clock.day && dayDiff(clock.day, day.on_date) < 30).map((day) => day.on_date)).size;
+  const recordedDays = attendance?.days.filter(day => day.on_date <= clock.day) ?? [];
+  const recorded = new Set(recordedDays.map(day => day.on_date)).size;
   const amount = total(home.fees_due ?? []);
   return (
     <>
@@ -360,8 +340,8 @@ export function SchoolHome({ rib, home, timetable, fees }: { rib: Portal; home: 
           value: recorded > 0 && attendance ? <CountUp amount={attendance.pct} format={percent} /> : '—',
           a11yValue: recorded > 0 && attendance ? percent(attendance.pct) : 'No attendance recorded',
           caption: recorded + (recorded === 1 ? ' recorded day' : ' recorded days'),
-          detail: recorded > 0 && attendance ? attendance.days.map((day) => <Copy key={day.on_date}>{rib.date(day.on_date)} · {day.status}</Copy>) : undefined },
-        { label: 'Fees due', value: <CountUp amount={amount} format={rib.shortMoney} />, a11yValue: rib.money(amount),
+          detail: recorded > 0 ? recordedDays.map(day => <Copy key={day.on_date}>{rib.date(day.on_date)} · {day.status}</Copy>) : undefined },
+        { label: 'Fees due', value: hidden ? hiddenFigure : <CountUp amount={amount} format={rib.shortMoney} />, a11yValue: hidden ? hiddenFigure : rib.money(amount),
           caption: 'Pay at school office', open: fees },
       ]} />
       {attendance ? <AttendanceCard rib={rib} attendance={attendance} today={clock.day} /> : null}
@@ -408,5 +388,4 @@ const styles = StyleSheet.create({
   dot: { width: 16, height: 16, borderRadius: 8 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
-  passPlot: { position: 'absolute', height: 96 },
 });

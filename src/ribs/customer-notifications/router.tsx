@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, Check, ClipboardList, MessageSquare, Package, Pill, ReceiptText, X } from 'lucide-react-native';
 import { message } from '../../lib/api';
-import type { Home } from '../../lib/portal';
+import type { HelpRequest, Home, RequestInput, Requests } from '../../lib/portal';
 import { Entrance, EntranceGroup, Refreshing, RefreshRow, useCloseSheet } from '../../motion';
 import { Text, TextInput } from '../../text';
 import { radius, space, type, useTheme } from '../../theme';
@@ -13,58 +13,46 @@ import { Action, Card, Copy, DateGroupCard, DetailSheet, EmptyState, FilterChip,
 import { groupByDay } from '../customer-home/home/shared';
 import { ordersOf, shipmentLabel, type Portal } from '../customer-home/interactor';
 
-const labels = {
-  order_issue: 'Order issue',
-  housekeeping: 'Housekeeping',
-  student_leave: 'Student leave',
-  freeze_membership: 'Freeze membership',
-  general: 'General',
-} as const;
-type Category = keyof typeof labels;
-type RequestInput = {
-  category: Category;
-  subject: string;
-  body: string;
-  ref_number?: string | null;
-  date_from?: string | null;
-  date_to?: string | null;
-};
-type HelpRequest = RequestInput & {
-  id: string;
-  number: number;
-  status: 'open' | 'resolved';
-  created_at: string;
-  reply: string | null;
-  replied_at: string | null;
-};
-type Requests = { categories: Category[]; requests: HelpRequest[] };
+const labels = new Map([
+  ['order_issue', 'Order issue'],
+  ['housekeeping', 'Housekeeping'],
+  ['student_leave', 'Student leave'],
+  ['freeze_membership', 'Freeze membership'],
+  ['general', 'General'],
+]);
 export type NotificationsTab = 'updates' | 'requests';
 const tabs = [
   { value: 'updates', label: 'Updates' },
   { value: 'requests', label: 'Requests' },
 ] satisfies { value: NotificationsTab; label: string }[];
-const requestsKey = (rib: Portal) => ['portal', rib.profile.tenant_id, rib.profile.person_id, 'requests'];
-const listRequests = (rib: Portal) => rib.deps.api.request<Requests>(rib.base + '/requests');
-const sendRequest = (rib: Portal, input: RequestInput) =>
-  rib.deps.api.request<HelpRequest>(rib.base + '/requests', 'POST', input);
 
 type Update = { id: string; at: number; title: string; detail?: string; icon: typeof ReceiptText };
 type Seen = { update: number; reminderDay: string };
 const emptyUpdates: Update[] = [];
 const byTime = (a: Update, b: Update) => b.at - a.at;
 
+function timeOf(value: string) {
+  const match = /^(\d{1,2}):(\d{2})(?::|$)/.exec(value);
+  return match ? match[1].padStart(2, '0') + ':' + match[2] : '';
+}
+
 function reminders(rib: Portal, home: Home | undefined, day: string, time: string) {
   if (!home) return [];
   const result = [];
-  const nextClass = home.class_bookings?.find(c => c.on_date + c.starts_at.slice(0, 5) >= day + time);
+  const nextClass = home.class_bookings?.map(booking => ({ booking, at: timeOf(booking.starts_at) }))
+    .filter(({ booking, at }) => at && (booking.on_date > day || (booking.on_date === day && at > time)))
+    .sort((a, b) => a.booking.on_date.localeCompare(b.booking.on_date) || a.at.localeCompare(b.at))[0];
   if (nextClass) result.push({
     id: 'class', title: 'Upcoming class', icon: CalendarDays,
-    detail: nextClass.name + ' · ' + rib.date(nextClass.on_date) + ' · ' + nextClass.starts_at.slice(0, 5),
+    detail: nextClass.booking.name + ' · ' + rib.date(nextClass.booking.on_date) + ' · ' + nextClass.at,
   });
-  const nextLesson = home.timetable_today?.find(lesson => lesson.starts_at.slice(0, 5) >= time);
+  const weekday = new Date(day).getUTCDay() || 7;
+  const lessons = home.timetable_today?.length ? home.timetable_today : home.timetable_week?.filter(lesson => lesson.weekday === weekday);
+  const nextLesson = lessons?.map(lesson => ({ lesson, at: timeOf(lesson.starts_at) }))
+    .filter(({ at }) => at > time).sort((a, b) => a.at.localeCompare(b.at))[0];
   if (nextLesson) result.push({
     id: 'lesson', title: 'Upcoming lesson', icon: CalendarDays,
-    detail: nextLesson.subject + ' · ' + nextLesson.starts_at.slice(0, 5),
+    detail: nextLesson.lesson.subject + ' · ' + nextLesson.at,
   });
   const tomorrow = new Date(Date.parse(day) + 86400000).toISOString().slice(0, 10);
   for (const date of [day, tomorrow]) {
@@ -91,8 +79,8 @@ function reminders(rib: Portal, home: Home | undefined, day: string, time: strin
 
 export function useCustomerNotifications(rib: Portal, home: Home | undefined, homeUpdatedAt: number, active: boolean, tab: NotificationsTab | null) {
   const requests = useQuery({
-    queryKey: requestsKey(rib),
-    queryFn: () => listRequests(rib),
+    queryKey: rib.requestsKey,
+    queryFn: rib.listRequests,
     enabled: active,
     refetchInterval: active ? 30000 : false,
     retry: false,
@@ -119,7 +107,7 @@ export function useCustomerNotifications(rib: Portal, home: Home | undefined, ho
         icon: Package,
       }));
     }) ?? emptyUpdates;
-    const replies = requests.data?.requests.flatMap(request => request.reply && request.replied_at ? [{
+    const replies = requests.data?.requests?.flatMap(request => request.reply && request.replied_at ? [{
       id: 'reply-' + request.id, at: Date.parse(request.replied_at), title: 'Reply to request #' + request.number,
       detail: request.subject + ' · ' + request.reply, icon: MessageSquare,
     }] : []) ?? emptyUpdates;
@@ -178,10 +166,10 @@ function validDate(value: string) {
 }
 
 function RequestForm({ categories, submit, sending, error, cancel }: {
-  categories: Category[]; submit: (input: RequestInput) => void; sending: boolean; error: string; cancel: () => void;
+  categories: string[]; submit: (input: RequestInput) => void; sending: boolean; error: string; cancel: () => void;
 }) {
   const c = useTheme();
-  const [category, setCategory] = useState<Category>(categories[0] ?? 'general');
+  const [category, setCategory] = useState(categories[0] ?? 'general');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [reference, setReference] = useState('');
@@ -217,7 +205,7 @@ function RequestForm({ categories, submit, sending, error, cancel }: {
     <View style={styles.field}>
       <Text style={[type.label, { color: c.ink }]}>Category</Text>
       <View style={styles.chips}>
-        {categories.map(key => <FilterChip key={key} label={labels[key]} selected={key === category} onPress={sending ? undefined : () => setCategory(key)} />)}
+        {categories.map(key => <FilterChip key={key} label={labels.get(key) ?? shipmentLabel(key)} selected={key === category} onPress={sending ? undefined : () => setCategory(key)} />)}
       </View>
     </View>
     {field('Subject', subject, setSubject, 120)}
@@ -245,12 +233,12 @@ export function CustomerNotificationsSheet({ rib, tab, change, close, notificati
   const [refreshing, setRefreshing] = useState(false);
   const submitting = useRef(false);
   const mutation = useMutation({
-    mutationFn: (input: RequestInput) => sendRequest(rib, input),
+    mutationFn: rib.sendRequest,
     onSuccess: async created => {
-      const key = requestsKey(rib);
+      const key = rib.requestsKey;
       await client.cancelQueries({ queryKey: key });
       client.setQueryData<Requests>(key, data => data && ({
-        ...data, requests: [created, ...data.requests.filter(row => row.id !== created.id)].slice(0, 50),
+        ...data, requests: [created, ...(data.requests ?? []).filter(row => row.id !== created.id)].slice(0, 50),
       }));
       void client.invalidateQueries({ queryKey: key });
       setSent(created.number);
@@ -295,7 +283,7 @@ export function CustomerNotificationsSheet({ rib, tab, change, close, notificati
               {upcoming.map(row => <InfoRow key={row.id} icon={row.icon} label={row.title} value={row.detail} />)}
             </Card></Entrance> : null}</>}
             ListEmptyComponent={loading ? <Skeleton /> : !error && upcoming.length === 0 ? <EmptyState text="No updates yet." /> : undefined} /> :
-          <FlatList key="requests" data={requests.data?.requests} keyExtractor={keyOf} renderItem={renderRequest} refreshing={refreshing} onRefresh={refresh}
+          <FlatList key="requests" data={requests.data?.requests ?? []} keyExtractor={keyOf} renderItem={renderRequest} refreshing={refreshing} onRefresh={refresh}
             contentContainerStyle={styles.list}
             ListHeaderComponent={<View style={styles.field}>{retry}
               {sent !== null ? <RequestSent number={sent} /> : null}
@@ -310,7 +298,7 @@ export function CustomerNotificationsSheet({ rib, tab, change, close, notificati
 const RequestRow = memo(function RequestRow({ item, rib }: { item: HelpRequest; rib: Portal }) {
   const revision = `${item.status}|${item.replied_at ?? ''}|${item.reply ?? ''}`;
   return <Entrance><RefreshRow revision={revision}><Card>
-    <InfoRow icon={ClipboardList} label={'#' + item.number + ' · ' + (labels[item.category] ?? item.category) + ' · ' + shipmentLabel(item.status)}
+    <InfoRow icon={ClipboardList} label={'#' + item.number + ' · ' + (labels.get(item.category) ?? item.category) + ' · ' + shipmentLabel(item.status)}
       value={item.subject} />
     <Copy muted>{rib.timestamp(item.created_at)}</Copy>
     <Copy>{item.body}</Copy>

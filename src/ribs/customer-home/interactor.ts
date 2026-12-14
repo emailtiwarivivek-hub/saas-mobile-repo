@@ -1,5 +1,5 @@
 import type { Dependencies } from '../root/builder';
-import type { Home, Menu, OrderSummary, PortalProfile } from '../../lib/portal';
+import type { HelpRequest, Home, Menu, OrderSummary, PortalProfile, RequestInput, Requests } from '../../lib/portal';
 import { verticalConfig } from '../../verticals';
 
 export const openOrder = (order: OrderSummary) => ['placed', 'preparing', 'ready'].includes(order.status);
@@ -52,6 +52,11 @@ export class CustomerHomeInteractor {
     return '/api/portal/people/' + encodeURIComponent(this.profile.person_id);
   }
   home = () => this.deps.api.request<Home>(this.base + '/home');
+  get requestsKey() {
+    return ['portal', this.profile.tenant_id, this.profile.person_id, 'requests'] as const;
+  }
+  listRequests = () => this.deps.api.request<Requests>(this.base + '/requests');
+  sendRequest = (input: RequestInput) => this.deps.api.request<HelpRequest>(this.base + '/requests', 'POST', input);
   cancelOrder = (number: number) =>
     this.deps.api.request<{ status: 'cancelled' }>(this.base + '/orders/' + number + '/cancel', 'POST');
   menu = () => this.deps.api.request<Menu>(this.base + '/menu');

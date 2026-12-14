@@ -78,6 +78,7 @@ export type SoftBarItem = {
   figure?: ReactNode;
   caption?: string;
   accessibilityLabel?: string;
+  threshold?: number;
 };
 
 export type SoftBarChartProps = {
@@ -93,6 +94,7 @@ export type SoftBarChartProps = {
   accent?: string;
   unit?: string;
   hidden?: boolean;
+  scaleMax?: number;
 };
 
 /** Soft single-colour bar chart with rounded bars, zero-value line ticks, tap-to-read selection, and optional PeriodPill. */
@@ -109,6 +111,7 @@ export function SoftBarChart({
   accent,
   unit,
   hidden = false,
+  scaleMax,
 }: SoftBarChartProps) {
   const c = useTheme();
   const config = useContext(BusinessStyle);
@@ -126,7 +129,8 @@ export function SoftBarChart({
   const rawIndex = isControlled ? selectedIndex : picked;
   const activeIndex = Math.min(Math.max(0, rawIndex), bars.length - 1);
   const activeBar = bars[activeIndex];
-  const max = Math.max(1, ...bars.map((b) => Math.max(0, b.value)));
+  const max = scaleMax ?? Math.max(1, ...bars.map((b) => Math.max(0, b.value)));
+  const height = (value: number) => Math.max(0, Math.min(92, (value / max) * 92));
   const color = accent ?? (config ? (c.dark ? config.tint : config.accent) : c.primary);
   const inactiveOpacity = c.dark ? 0.28 : 0.2;
 
@@ -168,7 +172,7 @@ export function SoftBarChart({
           {bars.map((b, i) => {
             const isSelected = i === activeIndex;
             const positive = b.value > 0;
-            const targetHeight = positive ? Math.max(12, Math.round((b.value / max) * 92)) : 2;
+            const targetHeight = scaleMax === undefined ? Math.max(12, Math.round(height(b.value))) : height(b.value);
             const a11y = b.accessibilityLabel ?? [
               b.label,
               b.hint ?? (typeof b.figure === 'string' || typeof b.figure === 'number' ? String(b.figure) : String(b.value)),
@@ -191,15 +195,23 @@ export function SoftBarChart({
                       style={[
                         chartStyles.barFill,
                         {
-                          height: rise.interpolate({ inputRange: [0, 1], outputRange: [2, targetHeight] }),
+                          height: rise.interpolate({ inputRange: [0, 1], outputRange: [scaleMax === undefined ? 2 : 0, targetHeight] }),
                           backgroundColor: color,
                           opacity: isSelected ? 1 : inactiveOpacity,
                         },
                       ]}
                     />
                   ) : (
-                    <View style={[chartStyles.zeroTick, { backgroundColor: isSelected ? color : c.line }]} />
+                    <View style={[chartStyles.zeroTick, { backgroundColor: isSelected ? color : c.line },
+                      scaleMax === undefined ? undefined : { height: StyleSheet.hairlineWidth }]} />
                   )}
+                  {b.threshold !== undefined ? (
+                    <View pointerEvents="none" aria-hidden style={[chartStyles.barFill, { position: 'absolute', bottom: Math.max(0, height(b.threshold) - 0.5) }]}>
+                      <Svg width="100%" height={1}>
+                        <Line x1={0} x2="100%" y1={0.5} y2={0.5} stroke={c.muted} strokeWidth={1} strokeDasharray="3 3" />
+                      </Svg>
+                    </View>
+                  ) : null}
                 </View>
                 <Text
                   numberOfLines={1}

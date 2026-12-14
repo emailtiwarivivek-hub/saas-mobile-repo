@@ -61,7 +61,7 @@ export function CustomerProfileRouter({ rib, busy, figures, orderHistory, classN
     </Card></Entrance>
     <Entrance><Card>
       <Copy heading>Preferences</Copy>
-      <SettingRow icon={EyeOff} title="Hide balances" value={hidden} onValueChange={setBalanceHidden} />
+      {!rib.config.hideBalancePreference ? <SettingRow icon={EyeOff} title="Hide balances" value={hidden} onValueChange={setBalanceHidden} /> : null}
       <SettingRow icon={ModeIcon} title="Appearance" />
       <Segmented label="Appearance" options={modes} value={mode} change={setThemeMode} />
       {orderHistory ? <SettingRow icon={ReceiptText} title="Order history" onPress={orderHistory} /> : null}

@@ -46,7 +46,11 @@ const styles = StyleSheet.create({
 
 function eventsOf(shipment: Shipment) {
   if (shipment.events?.length) {
-    return [...shipment.events].reverse().sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    const time = (at: string) => {
+      const parsed = Date.parse(at);
+      return Number.isFinite(parsed) ? parsed : Number.MIN_SAFE_INTEGER;
+    };
+    return [...shipment.events].reverse().sort((a, b) => time(b.at) - time(a.at));
   }
   return shipment.latest_event ? [shipment.latest_event] : [];
 }
@@ -124,7 +128,7 @@ function Timeline({ events, rib }: { events: { status: string; at: string }[]; r
       </View>
       <View style={{ flex: 1 }}>
         <Copy>{shipmentLabel(event.status)}</Copy>
-        <Copy muted>{rib.timestamp(event.at)}</Copy>
+        {Number.isFinite(Date.parse(event.at)) ? <Copy muted>{rib.timestamp(event.at)}</Copy> : null}
       </View>
     </View>
   ))}</>;

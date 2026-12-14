@@ -1,6 +1,6 @@
-import { Entrance, EntranceGroup, RefreshRow, useBump, useTransition } from '../../motion';
-import { createElement, memo, useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Animated, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Entrance, EntranceGroup, Refreshing, RefreshRow, useBump, useTransition } from '../../motion';
+import { createElement, memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Animated, FlatList, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { useQuery } from '@tanstack/react-query';
 import { Text, TextInput } from '../../text';
@@ -9,7 +9,7 @@ import {
   Leaf, Percent, Pizza, Salad, Sandwich, ReceiptText, ShoppingBag, Soup, Star, Tag, Utensils, Wallet, Wine, type LucideIcon,
 } from 'lucide-react-native';
 import { AddStepper, Checkbox, EmptyState, Glow, Pressable, Action, Card, Chip, Copy, DetailSheet, FilterChip, HeroFigure, ListPage, Notice, SearchField } from '../../ui';
-import { inkOn, shadow, space, type, useTheme } from '../../theme';
+import { hiddenFigure, inkOn, shadow, space, type, useBalanceHidden, useTheme } from '../../theme';
 import type { Home, Menu, PlaceOrderResponse } from '../../lib/portal';
 import type { Portal } from '../customer-home/interactor';
 import { pastels } from '../../verticals';
@@ -28,8 +28,13 @@ const sameOptionIds = (a: readonly string[], b: readonly string[]) => {
 
 const wrap = { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } as const;
 const rowStyle = { flexDirection: 'row', alignItems: 'center', gap: 8 } as const;
+const productKey = (item: Item) => item.id;
+const productGap = () => <View style={{ height: space.sm }} />;
 
 const menuStyles = StyleSheet.create({
+  grid: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: 20 },
+  gridHeader: { gap: 10, marginBottom: 2 },
+  gridRow: { gap: space.sm },
   product: { padding: space.sm, gap: space.sm },
   productBody: { gap: space.xs },
   productArt: { borderRadius: space.md, borderCurve: 'continuous', overflow: 'hidden' },
@@ -409,6 +414,7 @@ function CartSheet({
   placed: (r: PlaceOrderResponse) => void;
 }) {
   const c = useTheme();
+  const hidden = useBalanceHidden();
   const { cart, busy, error } = useStore(flow);
   const terms = outlet.pages.filter((p) => p.is_terms);
   const { subtotal, tax, total, totalPaise } = cartTotals(cart.lines);
@@ -457,10 +463,12 @@ function CartSheet({
                     </Entrance>
                   );
                 })}
-                <View style={{ borderTopWidth: 1, borderColor: c.line, paddingTop: 10, paddingBottom: 4, alignItems: 'center' }}>
-                  <Text style={[type.text, { color: c.muted, fontSize: 14 }]}>Forgot something?{' '}
-                    <Text accessibilityRole="button" onPress={busy ? undefined : close} style={{ color: c.dark ? rib.config.tint : rib.config.accent, fontWeight: '600' }}>Add more items</Text>
-                  </Text>
+                <View style={[wrap, { borderTopWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center', gap: space.xs }]}>
+                  <Text style={[type.text, { color: c.muted, fontSize: 14 }]}>Forgot something?</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Add more items" disabled={busy} onPress={close}
+                    style={{ minHeight: 44, justifyContent: 'center' }}>
+                    <Text style={{ color: c.dark ? rib.config.tint : rib.config.accent, fontSize: 14, fontWeight: '600' }}>Add more items</Text>
+                  </Pressable>
                 </View>
               </Card>
             ) : (
@@ -509,9 +517,9 @@ function CartSheet({
                       { flex: 1, fontSize: 13, lineHeight: 18, fontWeight: '600', color: shortfall > 0 ? c.danger : c.success },
                     ]}
                   >
-                    {shortfall > 0 ? 'Wallet short by ' + rib.money(shortfall) : 'Wallet covers it'}
+                    {shortfall > 0 ? 'Wallet short by ' + (hidden ? hiddenFigure : rib.money(shortfall)) : 'Wallet covers it'}
                   </Text>
-                  <Text style={[type.mono, { fontSize: 12, lineHeight: 16, color: c.muted }]}>{rib.money(walletBalance)}</Text>
+                  <Text style={[type.mono, { fontSize: 12, lineHeight: 16, color: c.muted }]}>{hidden ? hiddenFigure : rib.money(walletBalance)}</Text>
                 </View>
               )}
             </Card>
@@ -674,12 +682,20 @@ export function CustomerMenuRouter({
   const categories = [...new Set(outlet?.items.map((i) => i.category))];
   const selected = category && categories.includes(category) ? category : null;
   const tags = outlet ? outletTags(outlet.items) : [];
-  const outletItemIds = new Set((outlet?.items ?? []).map((i) => i.id));
-  const outletFavs = outlet ? favs.filter((f) => f.outlet_id === outlet.outlet_id && outletItemIds.has(f.item_id)) : [];
-  const favMap = new Map(outletFavs.map((f) => [f.item_id, f]));
+  const favMap = useMemo(() => {
+    const itemsById = new Map(outlet?.items.map(item => [item.id, item]));
+    const entries = new Map<string, { optionIds: string[]; validIds: string[] | null }>();
+    for (const fav of favs) {
+      const item = itemsById.get(fav.item_id);
+      if (item && fav.outlet_id === outlet?.outlet_id) {
+        entries.set(item.id, { optionIds: fav.option_ids, validIds: validOptionIds(item, fav.option_ids) });
+      }
+    }
+    return entries;
+  }, [outlet, favs]);
   const activeFilter: FilterMode =
     filter.kind === 'usuals'
-      ? outletFavs.length > 0 ? filter : { kind: 'all' }
+      ? favMap.size > 0 ? filter : { kind: 'all' }
       : filter.kind === 'tag'
         ? tags.includes(filter.tag) ? filter : { kind: 'all' }
         : filter;
@@ -695,7 +711,7 @@ export function CustomerMenuRouter({
       return false;
     }
     return true;
-  });
+  }).sort((a, b) => Number(!!buyAgain?.has(b.name)) - Number(!!buyAgain?.has(a.name)));
   const personId = rib.profile.person_id;
   const toggleFavourite = useCallback((outletId: string, target: Item, explicitIds?: string[]) => {
     const existing = favs.find((f) => f.outlet_id === outletId && f.item_id === target.id);
@@ -725,7 +741,7 @@ export function CustomerMenuRouter({
     setFavs(next);
     persistFavourites(personId, next);
   }, [favs, flow, personId]);
-  const column = gridWidth ? (gridWidth - 8) / 2 : 0;
+  const column = Math.max(0, (gridWidth - 2 * space.lg - space.sm) / 2);
   // Several outlets go down the sidebar (their categories become chips); one outlet lists its categories there.
   const pickOutlet = menu.outlets.length > 1;
   const pickOutletAt = (id: string) => { flow.outlet(id); setCategory(null); setFilter({ kind: 'all' }); };
@@ -860,118 +876,122 @@ export function CustomerMenuRouter({
       )}
       <View style={{ flex: 1, flexDirection: 'row' }}>
       {outlet && side.length > 0 && <Sidebar entries={side} accent={accent} tint={rib.config.tint} />}
-      <View style={{ flex: 1, backgroundColor: c.page }}>
-      <ListPage refresh={refresh} refreshing={refreshing}>
-        {!outlet ? (
-          <EmptyState text="No outlets available." />
-        ) : (
-          <>
-            {header}
-            {pickOutlet && categories.length > 1 && (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                {[null, ...categories].map((x) => (
-                  <FilterChip key={x ?? 'All'} label={x ?? 'All'} selected={x === selected} onPress={() => setCategory(x)} />
-                ))}
-              </ScrollView>
-            )}
-            {(tags.length > 0 || outletFavs.length > 0) && (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                accessibilityLabel="Filter menu"
-                contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
-              >
-                <FilterChip
-                  label="All"
-                  selected={activeFilter.kind === 'all'}
-                  onPress={() => setFilter({ kind: 'all' })}
-                />
-                {tags.map((tagName) => (
+      <View style={{ flex: 1, backgroundColor: c.page }} onLayout={event => setGridWidth(event.nativeEvent.layout.width)}>
+        <Refreshing.Provider value={refreshing}><EntranceGroup key={column ? 'menu' : 'layout'}>
+          <FlatList
+            data={items}
+            numColumns={2}
+            keyExtractor={productKey}
+            columnWrapperStyle={menuStyles.gridRow}
+            contentContainerStyle={menuStyles.grid}
+            ItemSeparatorComponent={productGap}
+            keyboardShouldPersistTaps="handled"
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.ink} />}
+            ListHeaderComponent={outlet ? <View style={menuStyles.gridHeader}>
+              {header}
+              {pickOutlet && categories.length > 1 && (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                  {[null, ...categories].map((x) => (
+                    <FilterChip key={x ?? 'All'} label={x ?? 'All'} selected={x === selected} onPress={() => setCategory(x)} />
+                  ))}
+                </ScrollView>
+              )}
+              {(tags.length > 0 || favMap.size > 0) && (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  accessibilityLabel="Filter menu"
+                  contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
+                >
                   <FilterChip
-                    key={tagName}
-                    label={tagName}
-                    selected={activeFilter.kind === 'tag' && activeFilter.tag === tagName}
-                    onPress={() => setFilter({ kind: 'tag', tag: tagName })}
+                    label="All"
+                    selected={activeFilter.kind === 'all'}
+                    onPress={() => setFilter({ kind: 'all' })}
                   />
-                ))}
-                {outletFavs.length > 0 && (
-                  <FilterChip
-                    label={`Usuals (${outletFavs.length})`}
-                    selected={activeFilter.kind === 'usuals'}
-                    onPress={() => setFilter({ kind: 'usuals' })}
-                  />
-                )}
-              </ScrollView>
-            )}
-            <Entrance>
-              <View style={{ gap: 2 }}>
-                <Text numberOfLines={1} style={{ fontSize: 16, lineHeight: 20, fontWeight: '800', color: c.ink }}>
-                  {activeFilter.kind === 'usuals' ? 'Usuals' : selected ?? outlet.outlet}
-                </Text>
-                <View style={rowStyle}>
-                  <View style={{ width: 8, height: 8, borderRadius: 4, borderCurve: 'continuous', backgroundColor: outlet.open ? c.success : c.muted }} />
-                  <Text numberOfLines={1} style={{ flex: 1, fontSize: 12, lineHeight: 16, color: c.muted }}>
-                    {selected && activeFilter.kind !== 'usuals' ? outlet.outlet + ' · ' : ''}{outlet.open ? 'Open' : 'Closed'} · {outlet.payment_mode === 'cash' ? 'Pay at the counter' : 'Charge to account'}
+                  {tags.map((tagName) => (
+                    <FilterChip
+                      key={tagName}
+                      label={tagName}
+                      selected={activeFilter.kind === 'tag' && activeFilter.tag === tagName}
+                      onPress={() => setFilter({ kind: 'tag', tag: tagName })}
+                    />
+                  ))}
+                  {favMap.size > 0 && (
+                    <FilterChip
+                      label={`Usuals (${favMap.size})`}
+                      selected={activeFilter.kind === 'usuals'}
+                      onPress={() => setFilter({ kind: 'usuals' })}
+                    />
+                  )}
+                </ScrollView>
+              )}
+              <Entrance>
+                <View style={{ gap: 2 }}>
+                  <Text numberOfLines={1} style={{ fontSize: 16, lineHeight: 20, fontWeight: '800', color: c.ink }}>
+                    {activeFilter.kind === 'usuals' ? 'Usuals' : selected ?? outlet.outlet}
                   </Text>
+                  <View style={rowStyle}>
+                    <View style={{ width: 8, height: 8, borderRadius: 4, borderCurve: 'continuous', backgroundColor: outlet.open ? c.success : c.muted }} />
+                    <Text numberOfLines={1} style={{ flex: 1, fontSize: 12, lineHeight: 16, color: c.muted }}>
+                      {selected && activeFilter.kind !== 'usuals' ? outlet.outlet + ' · ' : ''}{outlet.open ? 'Open' : 'Closed'} · {outlet.payment_mode === 'cash' ? 'Pay at the counter' : 'Charge to account'}
+                    </Text>
+                  </View>
                 </View>
-              </View>
-            </Entrance>
-            {!outlet.items.length && <EmptyState text="No items on the menu." />}
-            {!!outlet.items.length && !items.length && (
-              <EmptyState text={needle ? 'Nothing matches “' + query.trim() + '”.' : 'Nothing matches this filter.'}
-                action={<Action label="Show everything" onPress={() => { setQuery(''); setCategory(null); setFilter({ kind: 'all' }); }} />} />
-            )}
-            <View onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 8 }}>
-              {gridWidth > 0 && <EntranceGroup>{[...items].sort((a, b) => Number(!!buyAgain?.has(b.name)) - Number(!!buyAgain?.has(a.name))).map((i) => {
-                const qty = countOf(i.id);
-                const inPeriod = isItemInPeriod(i, mealPeriod);
-                const periodName = !inPeriod ? itemMealPeriodName(i, outlet.periods, clock) : null;
-                const orderable = outlet.open && i.available && inPeriod;
-                const fav = favMap.get(i.id);
-                const isFav = !!fav;
-                const usualIds = activeFilter.kind === 'usuals' && fav ? validOptionIds(i, fav.option_ids) : null;
-                const displayPrice = usualIds ? unit({ item: i, ids: usualIds, qty: 1 }) : i.price;
-                const newLine =
-                  activeFilter.kind === 'usuals' && usualIds
-                    ? state.cart.lines.findIndex(
-                        (l) => l.item.id === i.id && l.ids.length === usualIds.length && l.ids.every((id) => usualIds.includes(id)),
-                      ) < 0
-                    : i.groups.length
-                      ? true
-                      : plainIndex(i.id) < 0;
-                const canAdd = orderable && (!newLine || state.cart.lines.length < 50);
-                const tag = !outlet.open
-                  ? 'CLOSED'
-                  : !i.available
-                    ? 'SOLD OUT'
-                    : !inPeriod
-                      ? null
-                      : buyAgain?.has(i.name)
-                        ? 'BUY AGAIN'
-                        : i.popular
-                          ? 'BESTSELLER'
-                          : null;
-                const savedOptionNames =
-                  activeFilter.kind === 'usuals' && usualIds && usualIds.length > 0
-                    ? i.groups
-                        .flatMap((g) => g.options)
-                        .filter((o) => usualIds.includes(o.id))
-                        .map((o) => o.name)
-                        .join(', ')
-                    : '';
-                return (
-                  <ProductCard key={i.id} i={i} column={column} price={rib.money(displayPrice)}
-                    qty={qty} inPeriod={inPeriod} periodName={periodName} orderable={orderable} canAdd={canAdd}
-                    isFav={isFav} orderedBefore={!!buyAgain?.has(i.name)} tag={tag} savedOptionNames={savedOptionNames}
-                    usual={activeFilter.kind === 'usuals' && !!fav} usualIds={usualIds}
-                    accent={accent} tint={rib.config.tint} open={selectItem} add={addProduct}
-                    remove={removeItem} outletId={outlet.outlet_id} favourite={toggleFavourite} />
-                );
-              })}</EntranceGroup>}
-            </View>
-          </>
-        )}
-      </ListPage>
+              </Entrance>
+            </View> : undefined}
+            ListEmptyComponent={!outlet ? <EmptyState text="No outlets available." /> :
+              !outlet.items.length ? <EmptyState text="No items on the menu." /> :
+                <EmptyState text={needle ? 'Nothing matches “' + query.trim() + '”.' : 'Nothing matches this filter.'}
+                  action={<Action label="Show everything" onPress={() => { setQuery(''); setCategory(null); setFilter({ kind: 'all' }); }} />} />}
+            renderItem={({ item: i }) => {
+              if (!outlet || !column) return null;
+              const qty = countOf(i.id);
+              const inPeriod = isItemInPeriod(i, mealPeriod);
+              const periodName = !inPeriod ? itemMealPeriodName(i, outlet.periods, clock) : null;
+              const orderable = outlet.open && i.available && inPeriod;
+              const isFav = favMap.has(i.id);
+              const usual = activeFilter.kind === 'usuals' && isFav;
+              const usualIds = usual ? favMap.get(i.id)?.validIds ?? null : null;
+              const displayPrice = usualIds ? unit({ item: i, ids: usualIds, qty: 1 }) : i.price;
+              const newLine =
+                activeFilter.kind === 'usuals' && usualIds
+                  ? state.cart.lines.findIndex(
+                      (l) => l.item.id === i.id && l.ids.length === usualIds.length && l.ids.every((id) => usualIds.includes(id)),
+                    ) < 0
+                  : i.groups.length
+                    ? true
+                    : plainIndex(i.id) < 0;
+              const canAdd = orderable && (!newLine || state.cart.lines.length < 50);
+              const tag = !outlet.open
+                ? 'CLOSED'
+                : !i.available
+                  ? 'SOLD OUT'
+                  : !inPeriod
+                    ? null
+                    : buyAgain?.has(i.name)
+                      ? 'BUY AGAIN'
+                      : i.popular
+                        ? 'BESTSELLER'
+                        : null;
+              const savedOptionNames =
+                activeFilter.kind === 'usuals' && usualIds && usualIds.length > 0
+                  ? i.groups
+                      .flatMap((g) => g.options)
+                      .filter((o) => usualIds.includes(o.id))
+                      .map((o) => o.name)
+                      .join(', ')
+                  : '';
+              return (
+                <ProductCard i={i} column={column} price={rib.money(displayPrice)}
+                  qty={qty} inPeriod={inPeriod} periodName={periodName} orderable={orderable} canAdd={canAdd}
+                  isFav={isFav} orderedBefore={!!buyAgain?.has(i.name)} tag={tag} savedOptionNames={savedOptionNames}
+                  usual={usual} usualIds={usualIds}
+                  accent={accent} tint={rib.config.tint} open={selectItem} add={addProduct}
+                  remove={removeItem} outletId={outlet.outlet_id} favourite={toggleFavourite} />
+              );
+            }}
+          />
+        </EntranceGroup></Refreshing.Provider>
       </View>
       </View>
       {!item && !cart && state.error === quantityLimitError && <Notice text={state.error} />}
@@ -1045,7 +1065,7 @@ export function CustomerMenuRouter({
       )}
       {item && outlet && (() => {
         const itemFav = favMap.get(item.id);
-        const itemSavedIds = itemFav ? validOptionIds(item, itemFav.option_ids) : null;
+        const itemSavedIds = itemFav ? validOptionIds(item, itemFav.optionIds) : null;
         const itemInPeriod = isItemInPeriod(item, mealPeriod);
         const itemPeriodName = !itemInPeriod ? itemMealPeriodName(item, outlet.periods, clock) : null;
         const itemOrderable = outlet.open && item.available && itemInPeriod;

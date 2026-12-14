@@ -3,14 +3,13 @@ import { StyleSheet, View } from 'react-native';
 import type { Home, Menu, OrderSummary, StayCharge } from '../../../lib/portal';
 import { CountUp, Entrance, EntranceGroup } from '../../../motion';
 import { Text } from '../../../text';
-import { space, type, useBalanceHidden, useTheme } from '../../../theme';
+import { hiddenFigure, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import { Action, Card, Copy, DetailSheet, EmptyState, LedgerRow, ListPage, Segmented } from '../../../ui';
-import type { Item } from '../../customer-menu/interactor';
+import { isItemInPeriod, resolveMealPeriod, type Item } from '../../customer-menu/interactor';
 import { Figures } from '../view';
 import type { Portal } from '../interactor';
 import { SoftBarChart, TrendAreaChart, type SoftBarItem } from './chart';
 import { groupByDay } from './shared';
-import { hiddenFigure } from './wallet';
 
 const dayMs = 86_400_000;
 const weekday = new Intl.DateTimeFormat('en', { timeZone: 'UTC', weekday: 'narrow' });
@@ -20,8 +19,9 @@ type ChartType = 'trend' | 'bars';
 const periods: { label: string; value: SpendPeriod }[] = [{ label: '7 Days', value: 'weekly' }, { label: '6 Months', value: 'monthly' }];
 const chartTypes: { label: string; value: ChartType }[] = [{ label: 'Trend', value: 'trend' }, { label: 'Bars', value: 'bars' }];
 
-export function popularDishes(orders: readonly OrderSummary[], outlet?: Menu['outlets'][number]) {
+export function popularDishes(rib: Portal, orders: readonly OrderSummary[], outlet?: Menu['outlets'][number]) {
   if (!outlet?.open) return [];
+  const period = resolveMealPeriod(outlet.periods, rib.clock());
   const byId = new Map(outlet.items.map(item => [item.id, item]));
   const byName = new Map<string, Item | null>();
   for (const item of outlet.items) byName.set(item.name, byName.has(item.name) ? null : item);
@@ -30,7 +30,7 @@ export function popularDishes(orders: readonly OrderSummary[], outlet?: Menu['ou
     if (order.status === 'cancelled') continue;
     for (const line of order.items ?? []) {
       const item = line.item_id ? byId.get(line.item_id) : byName.get(line.name);
-      if (item?.available) counts.set(item, (counts.get(item) ?? 0) + line.qty);
+      if (item?.available && isItemInPeriod(item, period)) counts.set(item, (counts.get(item) ?? 0) + line.qty);
     }
   }
   return [...counts].sort((a, b) => b[1] - a[1]);
@@ -120,7 +120,7 @@ export function SpendingInsightsSheet({ rib, home, orders, outlet, folio, initia
     outlets.set(name, (outlets.get(name) ?? 0) + order.total);
     total += order.total;
   }
-  const favorites = popularDishes(recentOrders, outlet).slice(0, 5);
+  const favorites = popularDishes(rib, recentOrders, outlet).slice(0, 5);
   const title = folio ? 'Folio spending' : 'Spending';
   return (
     <DetailSheet close={close}>
@@ -133,7 +133,7 @@ export function SpendingInsightsSheet({ rib, home, orders, outlet, folio, initia
           ) : (
             <>
               <Entrance><Segmented options={chartTypes} value={chart} change={setChart} label="Chart type" /></Entrance>
-              {bars.length === 0 ? <EmptyState text="No spending for this period yet." /> : chart === 'trend' ? (
+              {!bars.some(bar => bar.value > 0) ? <EmptyState text="No spending for this period yet." /> : chart === 'trend' ? (
                 <TrendAreaChart key={period} title={title} points={bars} formatValue={rib.money} />
               ) : (
                 <SoftBarChart key={period} title={title} bars={bars} />

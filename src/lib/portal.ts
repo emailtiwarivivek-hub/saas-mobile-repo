@@ -15,6 +15,24 @@ export type DateOnly = string;
 export type Timestamp = string;
 export type LocalTime = string;
 
+export type RequestInput = {
+  category: string;
+  subject: string;
+  body: string;
+  ref_number?: string | null;
+  date_from?: DateOnly | null;
+  date_to?: DateOnly | null;
+};
+export type HelpRequest = RequestInput & {
+  id: ID;
+  number: number;
+  status: 'open' | 'resolved';
+  created_at: Timestamp;
+  reply: string | null;
+  replied_at: Timestamp | null;
+};
+export type Requests = { categories?: string[]; requests?: HelpRequest[] };
+
 type ShipmentEvent = { status: string; at: Timestamp };
 
 export type OrderSummary = {

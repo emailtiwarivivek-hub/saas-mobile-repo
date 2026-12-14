@@ -1,13 +1,13 @@
 /** Café, restaurant and hotel: Home and the Profile figures. */
 import { CountUp, Entrance, EntranceGroup, RefreshRow } from '../../../motion';
-import { createElement, useCallback, useMemo, useState } from 'react';
+import { createElement, useCallback, useState } from 'react';
 import { BedDouble, BookOpen, Check, ChevronRight, Clock, Coffee, Eye, EyeOff, Receipt, Star, Wifi } from 'lucide-react-native';
 import { FlatList, StyleSheet, View, type ListRenderItem } from 'react-native';
 import { message } from '../../../lib/api';
 import type { Home, Menu, OrderSummary, StayCharge } from '../../../lib/portal';
 import { Text, TextInput } from '../../../text';
 import { Action, Card, Copy, DateGroupCard, DetailSheet, EmptyState, HeroFigure, IconButton, LedgerRow, ListPage, Notice, PeriodPill, Pressable, Skeleton } from '../../../ui';
-import { setBalanceHidden, shadow, space, type, useBalanceHidden, useTheme } from '../../../theme';
+import { hiddenFigure, setBalanceHidden, shadow, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import { Ticket } from '../../customer-orders/router';
 import { Figures, Hero, Section } from '../view';
 import type { Item } from '../../customer-menu/interactor';
@@ -17,7 +17,7 @@ import { openOrder, shipmentLabel, type Portal } from '../interactor';
 import { dayDiff, bounded, groupByDay } from './shared';
 import { SoftBarChart } from './chart';
 import { popularDishes, spending, SpendingInsightsSheet, type SpendPeriod } from './insights';
-import { hiddenFigure, WalletActivitySheet, type ActivityTab } from './wallet';
+import { WalletActivitySheet, type ActivityTab } from './wallet';
 
 /** Food and hotel figures, upcoming stays and meal plan details for Profile. */
 export function FoodFigures({ rib, home, orders, outlet, hotel, orderHistory }: {
@@ -200,9 +200,11 @@ function HousekeepingSheet({ rib, close }: { rib: Portal; close: () => void }) {
     setStatus('sending');
     setError('');
     try {
-      await rib.deps.api.request(rib.base + '/requests', 'POST', {
+      await rib.sendRequest({
         category: 'housekeeping', subject: 'Housekeeping', body: body.trim(),
       });
+      await rib.deps.queries.cancelQueries({ queryKey: rib.requestsKey });
+      void rib.deps.queries.invalidateQueries({ queryKey: rib.requestsKey });
       setStatus('sent');
     } catch (err) {
       setError(message(err));
@@ -397,7 +399,7 @@ function HomeSpending({ rib, home, orders, outlet, reorder, folio }: {
   const { bars } = spending(rib, home, orders, period, folio);
   return (
     <>
-      {hidden || bars.length === 0 ? (
+      {hidden || !bars.some(bar => bar.value > 0) ? (
         <Entrance>
           <Card>
             <View style={styles.row}>
@@ -518,7 +520,7 @@ export function FoodHome({
   const live = orders.filter(openOrder);
   const newest = live[0];
   const moreCount = live.length - 1;
-  const favorites = useMemo(() => popularDishes(orders, outlet).map(([item]) => item), [orders, outlet]);
+  const favorites = popularDishes(rib, orders, outlet).map(([item]) => item);
   const today = rib.clock().day;
   const month = today.slice(0, 7);
   const ordersThisMonth = orders.filter(order => calendarDay(rib, order.created_at)?.slice(0, 7) === month).length;

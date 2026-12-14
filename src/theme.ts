@@ -18,6 +18,7 @@ const balanceListeners = new Set<() => void>();
 const publishBalance = (next: boolean) => { balanceHidden = next; balanceListeners.forEach(l => l()); };
 const subscribeBalance = (l: () => void) => { balanceListeners.add(l); return () => { balanceListeners.delete(l); }; };
 export const useBalanceHidden = () => useSyncExternalStore(subscribeBalance, () => balanceHidden, () => balanceHidden);
+export const hiddenFigure = '••••';
 export async function restoreBalanceHidden() {
   try {
     const saved = Platform.OS === 'web' ? localStorage.getItem(balanceKey) : await SecureStore.getItemAsync(balanceKey);

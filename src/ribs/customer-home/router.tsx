@@ -15,7 +15,7 @@ import { useAppActive, useStore } from '../core';
 import { CustomerProfileRouter } from '../customer-profile/router';
 import { CustomerNotificationsSheet, useCustomerNotifications, type NotificationsTab } from '../customer-notifications/router';
 import { CustomerMenuRouter } from '../customer-menu/router';
-import type { Item, MenuInteractor } from '../customer-menu/interactor';
+import { isItemInPeriod, resolveMealPeriod, type Item, type MenuInteractor } from '../customer-menu/interactor';
 import { CustomerOrdersRouter } from '../customer-orders/router';
 import { CustomerClassesRouter } from '../customer-classes/router';
 import type { buildCustomerHome } from './builder';
@@ -146,10 +146,11 @@ export function CustomerHomeRouter({
     }
     flow.outlet(target.outlet_id);
     const byId = new Map(target.items.map((item) => [item.id, item]));
+    const period = resolveMealPeriod(target.periods, rib.clock());
     let skipped = 0;
     for (const line of order.items) {
       const item = target.open && line.item_id ? byId.get(line.item_id) : undefined;
-      if (!item?.available) {
+      if (!item?.available || !isItemInPeriod(item, period)) {
         skipped++;
         continue;
       }
@@ -263,6 +264,11 @@ export function CustomerHomeRouter({
             shopOutlet={id => { if (flow.snapshot().busy) return; flow.outlet(id); select('Order'); }}
             reorder={item => {
               if (!selectedOutlet || flow.snapshot().busy) return;
+              const period = resolveMealPeriod(selectedOutlet.periods, rib.clock());
+              if (!selectedOutlet.open || !item.available || !isItemInPeriod(item, period)) {
+                showToast('This item is currently unavailable');
+                return;
+              }
               flow.outlet(selectedOutlet.outlet_id);
               if (flow.snapshot().cart.lines.length >= 50) {
                 select('Order');

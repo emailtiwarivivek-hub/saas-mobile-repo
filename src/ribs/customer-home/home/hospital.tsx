@@ -7,7 +7,7 @@ import { Text } from '../../../text';
 import type { Home } from '../../../lib/portal';
 import { buildReceiptHtml, shareReceipt, type ReceiptLine } from '../../../lib/receipt';
 import { Action, Card, Copy, DateGroupCard, EmptyState, HeroFigure, LedgerRow, Notice, Pill } from '../../../ui';
-import { inkOn, space, type, useTheme } from '../../../theme';
+import { hiddenFigure, inkOn, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import { Figures, Section } from '../view';
 import { type Portal } from '../interactor';
 import { DonutRing, SoftBarChart } from './chart';
@@ -19,6 +19,7 @@ const HospitalBillRow = memo(function HospitalBillRow({ rib, number, title, amou
   rib: Portal; number: number; title: string; amount: number; due: number; dueOn: string; overdue: boolean;
 }) {
   const c = useTheme();
+  const hidden = useBalanceHidden();
   const busyRef = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -58,8 +59,8 @@ const HospitalBillRow = memo(function HospitalBillRow({ rib, number, title, amou
 
   return (
     <View style={styles.billRow}>
-      <LedgerRow icon={ReceiptText} title={`#${number} · ${title}`} amount={rib.money(amount)}
-        meta={`Due ${rib.money(due)} · ${dueOn}`} />
+      <LedgerRow icon={ReceiptText} title={`#${number} · ${title}`} amount={hidden ? hiddenFigure : rib.money(amount)}
+        meta={`Due ${hidden ? hiddenFigure : rib.money(due)} · ${dueOn}`} />
       <View style={styles.row}>
         <Action label={`PDF #${number}`} compact loading={busy} onPress={onShare} />
         {shared ? <View accessibilityLiveRegion="polite" style={styles.row}>
@@ -128,6 +129,8 @@ function NutritionTargets({ diet }: { diet: NonNullable<Home['diet_plan']> }) {
 
 export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
   const c = useTheme();
+  const hidden = useBalanceHidden();
+  const money = (amount: number) => hidden ? hiddenFigure : rib.money(amount);
   const accent = c.dark ? rib.config.tint : rib.config.accent;
   const clock = rib.clock();
   const activeOn = (day: string) => (home.prescriptions ?? []).filter(
@@ -144,21 +147,22 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
   const next = laterToday ?? scheduled(activeOn(tomorrow))[0];
   const doseDetail = (p: typeof active[number]) => [p.medicine, p.dose, p.route, p.food, p.notes].filter(Boolean).join(' · ');
   const a = home.admission;
-  const billDue = home.bills?.reduce((sum, bill) => sum + bill.due, 0) ?? 0;
+  const billDue = home.bills?.reduce((sum, bill) => sum + Math.max(0, bill.due), 0) ?? 0;
   const elapsed = doses.filter(d => d.time < clock.time).length;
   const counts = windows.map(() => 0);
   for (const dose of doses) counts[timeWindow(toMinutes(dose.time))]++;
   const bars = windows.map((label, index) => ({
     label, value: counts[index], figure: counts[index], caption: label,
   }));
-  const charges = useMemo(() => groupByDay([
-    ...(home.bills ?? []).map(bill => ({ kind: 'bill' as const, item: bill, date: bill.due_on })),
-    ...(home.stay_charges ?? []).map(charge => ({ kind: 'charge' as const, item: charge, date: charge.created_at })),
-  ], entry => entry.date, rib).sort((a, b) => b.day.localeCompare(a.day)), [home.bills, home.stay_charges, rib]);
+  const bills = useMemo(() => groupByDay(home.bills ?? [], bill => bill.due_on, rib)
+    .sort((a, b) => b.day.localeCompare(a.day)), [home.bills, rib]);
+  const charges = useMemo(() => groupByDay(home.stay_charges ?? [], charge => charge.created_at, rib)
+    .sort((a, b) => b.day.localeCompare(a.day)), [home.stay_charges, rib]);
   const admission = a ? [a.ward, a.bed ? `Bed ${a.bed}` : undefined].filter(Boolean).join(' · ') : '';
-  const admittedDay = a ? rib.clock(Date.parse(a.started_at)).day : undefined;
+  const admittedAt = a ? Date.parse(a.started_at) : NaN;
+  const admittedDay = Number.isFinite(admittedAt) ? rib.clock(admittedAt).day : undefined;
   const countdown = laterToday ? nextLabel(toMinutes(laterToday.time) - toMinutes(clock.time)) : undefined;
-  const hasCare = Boolean(next || active.length || a || home.diet_plan || charges.length);
+  const hasCare = Boolean(next || active.length || a || home.diet_plan || bills.length || charges.length);
   return (
     <>
       {next || a ? <Entrance><Card band>
@@ -180,7 +184,7 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
           { label: 'Doses today', value: `${elapsed}/${doses.length}`, caption: 'Scheduled times passed',
             icon: <DonutRing progress={doses.length ? elapsed / doses.length : 0} size={24} strokeWidth={3} />,
             detail: doses.length ? doses.map((d, i) => <Copy key={`${d.time}/${i}`}>{d.time} · {doseDetail(d.p)}</Copy>) : undefined },
-          { label: 'Bill due', value: <CountUp amount={billDue} format={rib.shortMoney} />, a11yValue: rib.money(billDue),
+          { label: 'Bill due', value: hidden ? hiddenFigure : <CountUp amount={billDue} format={rib.shortMoney} />, a11yValue: money(billDue),
             caption: 'Settle at billing desk', detail: home.bills?.length ? home.bills.map(b => (
               <View key={b.number}>{billRow(rib, b, clock.day)}</View>
             )) : undefined },
@@ -353,14 +357,23 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
           );
         })}
       />
-      {charges.length ? <Entrance><Copy heading>Bills &amp; stay charges</Copy></Entrance> : null}
+      {bills.length ? <Entrance><Copy heading>Bills</Copy></Entrance> : null}
+      {bills.map(({ day, items }) => <Entrance key={'bills/' + day}>
+        <DateGroupCard date={rib.date(day)} dateLabel="Due date"
+          total={money(items.reduce((sum, bill) => sum + Math.max(0, bill.due), 0))}>
+          {items.map(bill => <Entrance key={bill.number}>
+            <RefreshRow revision={bill}>{billRow(rib, bill, clock.day)}</RefreshRow>
+          </Entrance>)}
+        </DateGroupCard>
+      </Entrance>)}
+      {charges.length ? <Entrance><Copy heading>Stay charges</Copy></Entrance> : null}
       {charges.map(({ day, items }) => <Entrance key={day}>
-        <DateGroupCard date={rib.date(day)} dateLabel="Due / charge date"
-          total={rib.money(items.reduce((sum, entry) => sum + entry.item.amount, 0))}>
-          {items.map(entry => <Entrance key={`${entry.kind}/${entry.item.number}`}>
-            <RefreshRow revision={entry.item}>
-              {entry.kind === 'bill' ? billRow(rib, entry.item, clock.day) : <LedgerRow icon={ReceiptText}
-                title={`Stay charge #${entry.item.number}`} meta={rib.timestamp(entry.date)} amount={rib.money(entry.item.amount)} />}
+        <DateGroupCard date={rib.date(day)} dateLabel="Charge date"
+          total={money(items.reduce((sum, charge) => sum + charge.amount, 0))}>
+          {items.map(charge => <Entrance key={charge.number}>
+            <RefreshRow revision={charge}>
+              <LedgerRow icon={ReceiptText} title={`Stay charge #${charge.number}`}
+                meta={rib.timestamp(charge.created_at)} amount={money(charge.amount)} />
             </RefreshRow>
           </Entrance>)}
         </DateGroupCard>

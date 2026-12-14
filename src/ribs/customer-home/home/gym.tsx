@@ -6,7 +6,7 @@ import { CountUp, Entrance, RefreshRow } from '../../../motion';
 import type { Due, Home } from '../../../lib/portal';
 import { buildReceiptHtml, shareReceipt } from '../../../lib/receipt';
 import { Action, Card, Copy, DateGroupCard, EmptyState, HeroFigure, LedgerRow, Notice, Pill } from '../../../ui';
-import { space, type, useTheme } from '../../../theme';
+import { hiddenFigure, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import { Text } from '../../../text';
 import { Figures, Section } from '../view';
 import { CustomerClassesRouter } from '../../customer-classes/router';
@@ -48,6 +48,7 @@ function MembershipBand({ rib, membership, today, classes }: {
 
 function GymDueRow({ rib, due, today }: { rib: Portal; due: Due; today: string }) {
   const c = useTheme();
+  const hidden = useBalanceHidden();
   const busyRef = useRef(false);
   const [busy, setBusy] = useState(false);
   const [shared, setShared] = useState(false);
@@ -85,7 +86,7 @@ function GymDueRow({ rib, due, today }: { rib: Portal; due: Due; today: string }
       <LedgerRow
         title={due.title}
         meta={`#${due.number} · Due ${rib.date(due.due_on)}`}
-        amount={rib.money(due.amount)}
+        amount={hidden ? hiddenFigure : rib.money(due.amount)}
         chip={overdue ? 'Overdue' : undefined}
         chipColor={c.danger}
       />
@@ -136,6 +137,7 @@ function GymActivity({ rib, weeks, days, today, checkInCount }: {
 
 export function GymHome({ rib, home, classes, refresh }: { rib: Portal; home: Home; refresh: () => Promise<unknown>; classes: () => void }) {
   const c = useTheme();
+  const hidden = useBalanceHidden();
   const today = rib.clock().day;
   const dues = home.dues ?? [];
   const owing = total(dues);
@@ -155,7 +157,7 @@ export function GymHome({ rib, home, classes, refresh }: { rib: Portal; home: Ho
       <Figures items={[
         { label: 'Visits (30d)', icon: Activity, value: <CountUp amount={visits.length} format={(count) => String(bounded(Math.round(count), checkInLimit))} />,
           a11yValue: String(visitsLabel), detail: visits.length ? visits.map((v) => <Copy key={v.id}>{rib.timestamp(v.at)} {v.site}</Copy>) : undefined },
-        { label: 'Dues', value: <CountUp amount={owing} format={rib.shortMoney} />, a11yValue: rib.money(owing),
+        { label: 'Dues', value: hidden ? hiddenFigure : <CountUp amount={owing} format={rib.shortMoney} />, a11yValue: hidden ? hiddenFigure : rib.money(owing),
           caption: owing === 0 ? 'All clear' : 'Pay at front desk',
           icon: owing === 0 ? <Check size={16} color={c.success} /> : undefined,
           detail: dues.length ? <Section title="Outstanding" rows={dues.map((due) => <GymDueRow key={due.number} rib={rib} due={due} today={today} />)} /> : undefined },
@@ -163,7 +165,7 @@ export function GymHome({ rib, home, classes, refresh }: { rib: Portal; home: Ho
       {hasActivity ? <GymActivity rib={rib} weeks={home.visits_by_week} days={visitCounts} today={today} checkInCount={home.checkins?.length ?? 0} /> : null}
       <CustomerClassesRouter rib={rib} home={home} refresh={refresh} preview open={classes} />
       <Section
-        title={<>Dues · <CountUp amount={owing} format={rib.money} /></>}
+        title={<>Dues · {hidden ? hiddenFigure : <CountUp amount={owing} format={rib.money} />}</>}
         revisions={dues}
         rows={dues.map((due) => <GymDueRow key={due.number} rib={rib} due={due} today={today} />)}
       />

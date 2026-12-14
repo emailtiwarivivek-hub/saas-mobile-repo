@@ -1,7 +1,7 @@
 import { createElement, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronsRight, MessageSquareText, ReceiptText, Star, X } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Animated, SectionList, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../text';
 import { Action, EmptyState, Pressable, Card, ConfirmDialog, DateGroupCard, DetailSheet, FilterChip, LedgerRow, ListPage, Notice, SearchField } from '../../ui';
 import { Entrance, RefreshRow, useTransition } from '../../motion';
@@ -197,7 +197,6 @@ const historyStyles = StyleSheet.create({
   actions: { paddingBottom: space.sm, justifyContent: 'flex-end' },
 });
 
-const dayGap = () => <View style={{ height: space.md }} />;
 
 const periods = ['All time', 'Last 7 days', 'This month'] as const;
 const statuses = ['All', 'Live', 'Delivered', 'Cancelled'] as const;
@@ -570,15 +569,14 @@ export function CustomerOrdersRouter({
   const undated = earlier.filter(({ day }) => !day);
   if (undated.length) groups.push({ day: '', items: undated });
   const live = matches.filter(({ order }) => openOrder(order));
-  const sections = groups.map((group) => ({ key: group.day || 'undated', data: [group] }));
 
   const reorderNumber = useCallback((number: number) => {
     const previous = orders.find((o) => o.number === number);
     if (previous) reorder?.(previous);
   }, [orders, reorder]);
 
-  const renderDay = useCallback(({ item }: { item: DayGroup<(typeof orderDays)[number]> }) => (
-    <Entrance>
+  const renderDay = (item: DayGroup<(typeof orderDays)[number]>) => (
+    <Entrance key={item.day || 'undated'}>
       <DateGroupCard
         date={item.day ? rib.date(item.day) : 'Date unavailable'}
         total={rib.money(item.items.reduce((sum, { order }) => sum + (order.status === 'cancelled' ? 0 : order.total), 0))}
@@ -593,7 +591,7 @@ export function CustomerOrdersRouter({
         ))}
       </DateGroupCard>
     </Entrance>
-  ), [accent, reorder, reorderNumber, rib]);
+  );
 
   const selectFilter = (kind: HistoryFilter) => setActiveFilter(activeFilter === kind ? null : kind);
   const clearFilters = () => {
@@ -679,7 +677,7 @@ export function CustomerOrdersRouter({
       {live.map(({ order: current }) => (
         <Ticket key={current.number} rib={rib} order={current} summary onPress={() => select(current.number)} />
       ))}
-      {sections.length > 0 ? (
+      {groups.length > 0 ? (
         <>
           <Entrance>
             <View style={[row, historyStyles.summary]}>
@@ -687,16 +685,7 @@ export function CustomerOrdersRouter({
               {recent ? <Text style={[type.label, { color: c.muted }]}>Recent 10+</Text> : null}
             </View>
           </Entrance>
-          {/* The parent ListPage owns vertical scrolling and pull-to-refresh. */}
-          <SectionList
-            sections={sections}
-            keyExtractor={(group) => group.day || 'undated'}
-            renderItem={renderDay}
-            renderSectionFooter={dayGap}
-            stickySectionHeadersEnabled={false}
-            removeClippedSubviews={false}
-            scrollEnabled={false}
-          />
+          <View style={{ gap: space.md, paddingBottom: space.md }}>{groups.map(renderDay)}</View>
         </>
       ) : live.length === 0 ? (
         <EmptyState text={orders.length ? 'No orders match your search and filters.' : 'Your orders will appear here.'}

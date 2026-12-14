@@ -38,6 +38,7 @@ type Design = {
   refreshMs?: number;
   /** Home shows times that move (next class, next dose), so redraw it every minute. */
   liveClock?: boolean;
+  hideBalancePreference?: boolean;
 };
 // The principle each business borrows is described in DESIGN.md. Shared screens read these settings; they never check which business it is.
 const designs: Record<Layout, Design> = {
@@ -103,7 +104,7 @@ const designs: Record<Layout, Design> = {
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
     bodySize: 16, focal: 'band', band: '#3730a3', bandInk: '#eef2ff', primary: '#4f46e5',
     art: 'M7 31h10q7 0 7-8t7-8h5 M6 27v8 M36 11v8',
-    prompt: ['Where are your parcels', 'today?'], refreshMs: 30000,
+    prompt: ['Where are your parcels', 'today?'], refreshMs: 30000, hideBalancePreference: true,
   },
   empty: {
     name: 'Profile', accent: '#111214', tint: '#e5e7eb',
@@ -112,7 +113,7 @@ const designs: Record<Layout, Design> = {
     display: { fontWeight: '600', letterSpacing: -0.6 },
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
     bodySize: 16, focal: 'band', band: '#111214', bandInk: '#ffffff', primary: '#111214',
-    art: 'M8 20h28',
+    art: 'M8 20h28', hideBalancePreference: true,
   },
 };
 /** Six soft colours every business shares for tiles and icons, so screens aren't only black and white: fill then ink, light and dark. */

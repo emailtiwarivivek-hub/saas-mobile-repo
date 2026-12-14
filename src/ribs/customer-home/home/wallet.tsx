@@ -3,14 +3,13 @@ import { Star, Wallet } from 'lucide-react-native';
 import { FlatList, StyleSheet, View, type ListRenderItem } from 'react-native';
 import type { Home, OrderSummary } from '../../../lib/portal';
 import { CountUp, Entrance, EntranceGroup } from '../../../motion';
-import { space, useBalanceHidden, useTheme } from '../../../theme';
+import { hiddenFigure, space, useBalanceHidden, useTheme } from '../../../theme';
 import { Card, Copy, DateGroupCard, DetailSheet, EmptyState, HeroFigure, LedgerRow, Segmented } from '../../../ui';
 import { shipmentLabel, type Portal } from '../interactor';
 import { groupByDay, type DayGroup } from './shared';
 
 export type ActivityTab = 'wallet' | 'points';
 const tabs = [{ value: 'wallet', label: 'Wallet' }, { value: 'points', label: 'Points' }] satisfies { value: ActivityTab; label: string }[];
-export const hiddenFigure = '••••';
 const pointsNumber = new Intl.NumberFormat();
 type Entry = { id: string; title: string; note?: string | null; amount: number; createdAt: string };
 const dayKey = (group: DayGroup<Entry>) => group.day;
