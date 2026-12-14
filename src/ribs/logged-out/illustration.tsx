@@ -57,16 +57,24 @@ export function WelcomeBackdrop({ fadeTo }: { fadeTo?: string }) {
   const stops = fadeTo
     ? [
         ['0', WELCOME_GRADIENT.start],
-        ['0.42', WELCOME_GRADIENT.mid],
-        ['0.86', WELCOME_GRADIENT.end],
-        ['0.95', WELCOME_GRADIENT.fade],
-        ['1', fadeTo],
+        ['0.6', WELCOME_GRADIENT.mid],
+        ['1', WELCOME_GRADIENT.end],
       ]
     : [
         ['0', WELCOME_GRADIENT.start],
         ['0.52', WELCOME_GRADIENT.mid],
         ['1', WELCOME_GRADIENT.end],
       ];
+  // A filled shape whose bottom edge is a smooth sine wave: base is the edge height (0-1), amp in px.
+  const wave = (base: number, amp: number, phase: number) => {
+    const steps = 48;
+    let d = `M0 0H${w}`;
+    for (let i = steps; i >= 0; i--) {
+      const x = (w * i) / steps;
+      d += `L${x.toFixed(1)} ${(h * base + amp * Math.sin((i / steps) * Math.PI * 2 + phase)).toFixed(1)}`;
+    }
+    return d + "Z";
+  };
   return (
     <View
       pointerEvents="none"
@@ -81,7 +89,12 @@ export function WelcomeBackdrop({ fadeTo }: { fadeTo?: string }) {
               {stops.map(([offset, stopColor]) => <Stop key={offset} offset={offset} stopColor={stopColor} />)}
             </LinearGradient>
           </Defs>
-          <Rect x="0" y="0" width={w} height={h} fill={`url(#${id})`} />
+          {fadeTo ? <>
+            <Rect x="0" y="0" width={w} height={h} fill={fadeTo} />
+            <Path d={wave(0.95, 12, 1.6)} fill={WELCOME_GRADIENT.fade} opacity={0.18} />
+            <Path d={wave(0.905, 16, 0.9)} fill={WELCOME_GRADIENT.end} opacity={0.3} />
+            <Path d={wave(0.86, 22, 0)} fill={`url(#${id})`} />
+          </> : <Rect x="0" y="0" width={w} height={h} fill={`url(#${id})`} />}
         </Svg>
       )}
     </View>
