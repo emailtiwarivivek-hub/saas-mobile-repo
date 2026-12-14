@@ -105,6 +105,7 @@ export function SpendingInsightsSheet({ rib, home, orders, outlet, folio, initia
   reorder: (item: Item) => void;
   close: () => void;
 }) {
+  const c = useTheme();
   const hidden = useBalanceHidden();
   const [period, setPeriod] = useState<SpendPeriod>(initialPeriod);
   const [chart, setChart] = useState<ChartType>('trend');
@@ -113,6 +114,16 @@ export function SpendingInsightsSheet({ rib, home, orders, outlet, folio, initia
   const current = monthly.at(-1);
   const previous = monthly.at(-2);
   const monthlyDifference = current && previous ? current.value - previous.value : undefined;
+  const monthOverMonthText = monthlyDifference === undefined
+    ? '—'
+    : hidden
+      ? hiddenFigure
+      : monthlyDifference === 0
+        ? rib.shortMoney(0)
+        : (monthlyDifference < 0 ? '▼ ' : '▲ ') + rib.shortMoney(Math.abs(monthlyDifference));
+  const monthOverMonthColor = monthlyDifference === undefined || hidden || monthlyDifference === 0
+    ? undefined
+    : monthlyDifference < 0 ? c.success : c.danger;
   const outlets = new Map<string, number>();
   let total = 0;
   for (const order of recentOrders) {
@@ -143,7 +154,10 @@ export function SpendingInsightsSheet({ rib, home, orders, outlet, folio, initia
           <Figures items={[
             {
               label: 'Month-over-month',
-              value: monthlyDifference === undefined ? '—' : hidden ? hiddenFigure : (monthlyDifference > 0 ? '+' : '') + rib.shortMoney(monthlyDifference),
+              value: monthOverMonthColor
+                ? <Text style={[type.mono, { fontWeight: '700', color: monthOverMonthColor }]}>{monthOverMonthText}</Text>
+                : monthOverMonthText,
+              a11yValue: monthOverMonthText,
               caption: previous ? 'This month vs. ' + previous.label : 'No prior month',
             },
             {
