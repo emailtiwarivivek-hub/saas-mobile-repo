@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, BackHandler, View } from 'react-native';
 import { Text } from '../../text';
 import { useQuery } from '@tanstack/react-query';
-import { Action, EmptyState, Pressable, SuccessMoment, Card, Copy, ListPage, Notice, PillTabBar, Skeleton } from '../../ui';
-import { BusinessStyle, type, useTheme } from '../../theme';
+import { Bell } from 'lucide-react-native';
+import { Action, BadgeIconButton, EmptyState, Pressable, SuccessMoment, Card, Copy, ListPage, Notice, PillTabBar, Skeleton, VerticalMark } from '../../ui';
+import { BusinessStyle, space, type, useTheme } from '../../theme';
 import { EntranceGroup, Entrance, TabContent } from '../../motion';
 import { message } from '../../lib/api';
 import type { OrderSummary } from '../../lib/portal';
@@ -12,6 +13,7 @@ import { showToast } from '../../toast';
 import { tabLabel, type Tab } from '../../verticals';
 import { useAppActive, useStore } from '../core';
 import { CustomerProfileRouter } from '../customer-profile/router';
+import { CustomerNotificationsSheet, useCustomerNotifications, type NotificationsTab } from '../customer-notifications/router';
 import { CustomerMenuRouter } from '../customer-menu/router';
 import type { Item, MenuInteractor } from '../customer-menu/interactor';
 import { CustomerOrdersRouter } from '../customer-orders/router';
@@ -35,6 +37,7 @@ export function CustomerHomeRouter({
   const [{ rib, flow }] = useState(build);
   const { outlet, tokens, pending } = useStore(flow);
   const [tab, select] = useState<Tab>('Home');
+  const [notificationsTab, selectNotifications] = useState<NotificationsTab | null>(null);
   const [requestedItem, requestItem] = useState<Item | null>(null);
   const [requestedCategory, requestCategory] = useState<string | null>(null);
   const [requestedOrder, requestOrder] = useState<number | null>(null);
@@ -45,7 +48,7 @@ export function CustomerHomeRouter({
   const c = useTheme();
   const { config, profile } = rib;
   const food = config.tabs.includes('Order');
-  const day = rib.clock().day;
+  const { day, time } = rib.clock();
   const home = useQuery({
     queryKey: ['portal', profile.person_id, 'home'],
     queryFn: rib.home,
@@ -61,14 +64,16 @@ export function CustomerHomeRouter({
     queryFn: rib.menu,
     enabled: active && food && (tab === 'Home' || tab === 'Order' || tab === 'Orders'),
   });
+  const notifications = useCustomerNotifications(rib, home.data, home.dataUpdatedAt, active, notificationsTab);
   const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60000));
   useEffect(() => {
-    if (!active || (!food && !config.liveClock)) return;
-    // A live clock (hotel check-out countdown) ticks every minute; other food layouts only need the day change.
-    const delay = config.liveClock || !food ? 60000 - (Date.now() % 60000) : rib.nextMidnight(day) - Date.now();
-    const timer = setTimeout(() => setMinute(Math.floor(Date.now() / 60000)), delay);
+    if (!active) return;
+    const needsMinute = config.liveClock || tab === 'Home' || notificationsTab !== null;
+    const now = Date.now();
+    const delay = needsMinute ? 60000 - (now % 60000) : rib.nextMidnight(day) - now;
+    const timer = setTimeout(() => setMinute(Math.floor(Date.now() / 60000)), Math.max(1, delay));
     return () => clearTimeout(timer);
-  }, [minute, config.liveClock, active, food, rib, day]);
+  }, [minute, config.liveClock, active, tab, notificationsTab, rib, day]);
   const previousDay = useRef(day);
   const refetchHome = home.refetch;
   useEffect(() => {
@@ -113,6 +118,7 @@ export function CustomerHomeRouter({
       await Promise.all([
         tab !== 'Order' && home.refetch(),
         food && (tab === 'Order' || tab === 'Home' || tab === 'Orders') && menu.refetch(),
+        notifications.requests.refetch(),
       ]);
     } finally {
       setRefreshing(false);
@@ -191,13 +197,14 @@ export function CustomerHomeRouter({
   );
   let body: ReactNode;
   if (tab === 'Profile') {
-    body = <CustomerProfileRouter rib={rib} busy={busy} className={data?.class_name} orderHistory={config.tabs.includes('Orders') ? () => select('Orders') : undefined} figures={food && <>
-      {home.error && <View>
+    body = <CustomerProfileRouter rib={rib} busy={busy} home={data} className={data?.class_name}
+      openRequests={() => selectNotifications('requests')} orderHistory={config.tabs.includes('Orders') ? () => select('Orders') : undefined} figures={<>
+      {home.error ? <View>
         <Notice text={message(home.error)} />
         <Action compact label="Retry" loading={refreshing} onPress={refresh} />
-      </View>}
-      {data ? <FoodFigures rib={rib} home={data} orders={orders} outlet={selectedOutlet} hotel={config.layout === 'hotel'} orderHistory={() => select('Orders')} />
-        : !home.error && <Skeleton />}
+      </View> : null}
+      {data && food ? <FoodFigures rib={rib} home={data} orders={orders} outlet={selectedOutlet} hotel={config.layout === 'hotel'} orderHistory={() => select('Orders')} />
+        : !data && !home.error ? <Skeleton /> : null}
     </>} />;
   } else if (tab === 'Order') {
     body = menu.data ? (
@@ -295,17 +302,19 @@ export function CustomerHomeRouter({
   const errors = error && (
     <View style={{ paddingHorizontal: 16 }}>
       <Notice text={message(error)} />
-      <Action label="Retry" onPress={refresh} />
+      <Action label="Retry" loading={refreshing} onPress={refresh} />
     </View>
   );
   const firstName = profile.name.trim().split(/\s+/)[0] ?? '';
+  const greeting = time < '12:00' ? 'Good morning' : time < '17:00' ? 'Good afternoon' : 'Good evening';
   const initials = profile.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
   const hasProfile = config.tabs.includes('Profile');
   const prompt = config.prompt;
   const avatarStyle = {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: c.buttonRadius,
+    borderCurve: 'continuous' as const,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     backgroundColor: c.dark ? config.accent : config.tint,
@@ -320,17 +329,14 @@ export function CustomerHomeRouter({
       <View style={{ flex: 1, backgroundColor: c.dark ? config.darkPage : config.page }}>
         <View
           style={{
-            height: 56,
+            minHeight: 60,
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 12,
-            paddingHorizontal: 16,
+            gap: space.md,
+            paddingHorizontal: space.lg,
           }}
         >
-          <Text numberOfLines={1} style={{ flex: 1, fontSize: 16, lineHeight: 22, fontWeight: '600', color: c.ink }}>
-            {profile.business}
-          </Text>
-          {hasProfile ? (
+          {tab === 'Home' && hasProfile ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Profile"
@@ -340,36 +346,27 @@ export function CustomerHomeRouter({
             >
               {avatarText}
             </Pressable>
-          ) : (
-            <View accessible={false} style={avatarStyle}>
-              {avatarText}
-            </View>
-          )}
+          ) : <VerticalMark config={config} />}
+          {tab === 'Home' ? <View style={{ flex: 1 }}>
+            <Text accessibilityRole="header" numberOfLines={1} style={[type.text, { fontWeight: '700', color: c.ink }]}>
+              {firstName ? greeting + ', ' + firstName : greeting}
+            </Text>
+            <Text numberOfLines={1} style={[type.label, { color: c.muted }]}>{profile.business}</Text>
+          </View> : <Text accessibilityRole="header" numberOfLines={1} style={[c.heading, { flex: 1, color: c.ink }]}>
+            {tabLabel(tab)}
+          </Text>}
+          <BadgeIconButton icon={Bell} badge={notifications.unread}
+            accessibilityLabel={notifications.unread ? 'Notifications, unread updates' : 'Notifications'}
+            onPress={() => selectNotifications('updates')} />
         </View>
-        {tab === 'Home' ? (
-          (firstName || prompt) ? (
-            <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 6, gap: 2 }}>
-              {firstName ? (
-                <Text style={[type.label, { color: c.muted }]}>{'Hi ' + firstName}</Text>
-              ) : null}
-              {prompt ? (
-                <Text
-                  accessibilityRole="header"
-                  style={{ fontSize: 24, lineHeight: 30, fontWeight: '600', letterSpacing: -0.5, color: c.ink }}
-                >
-                  {prompt[0] + ' '}
-                  <Text style={{ color: c.dark ? config.tint : config.accent }}>{prompt[1]}</Text>
-                </Text>
-              ) : null}
-            </View>
-          ) : null
-        ) : (
-          <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 6 }}>
-            <Text accessibilityRole="header" style={[type.heading, { color: c.ink }]}>
-              {tabLabel(tab)}
+        {tab === 'Home' && prompt ? (
+          <View style={{ paddingHorizontal: space.lg, paddingVertical: space.xs }}>
+            <Text accessibilityRole="header" style={[c.heading, { color: c.ink }]}>
+              {prompt[0] + ' '}
+              <Text style={{ color: c.dark ? config.tint : config.accent }}>{prompt[1]}</Text>
             </Text>
           </View>
-        )}
+        ) : null}
         <TabContent active={tab}>
           {tab === 'Order' && menu.data ? (
             <>
@@ -388,6 +385,9 @@ export function CustomerHomeRouter({
           )}
         </TabContent>
         <PillTabBar tabs={config.tabs} active={tab} select={select} />
+        {notificationsTab !== null ? <CustomerNotificationsSheet rib={rib} tab={notificationsTab} change={selectNotifications}
+          close={() => selectNotifications(null)} notifications={notifications} refreshHome={home.refetch}
+          homeLoading={home.isPending} homeError={home.error ? message(home.error) : ''} /> : null}
       </View>
     </BusinessStyle.Provider>
   );
