@@ -1,18 +1,20 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Animated, StyleSheet, ScrollView, View } from 'react-native';
-import { Text, AnimatedText } from '../../text';
-import { Check } from 'lucide-react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../text';
 import { showToast } from '../../toast';
 import type { GymClass, Home } from '../../lib/portal';
 import { message } from '../../lib/api';
-import { Card, EmptyState, Pressable, Copy, Notice } from '../../ui';
+import { Action, Card, EmptyState, Pressable, Copy, Notice } from '../../ui';
 import type { Portal } from '../customer-home/interactor';
-import { Section } from '../customer-home/view';
 
-import { Entrance, useTransition } from '../../motion';
-import { inkOn, type, useTheme } from '../../theme';
+import { Entrance, RefreshRow } from '../../motion';
+import { inkOn, space, type, useTheme } from '../../theme';
 
 const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' });
+const dayMs = 86400000;
+const classKey = (item: GymClass) => item.class_id + '/' + item.on_date;
+const hasStarted = (item: GymClass, clock: ReturnType<Portal['clock']>) =>
+  item.on_date < clock.day || (item.on_date === clock.day && item.starts_at.slice(0, 5) <= clock.time);
 
 function spotsOf(item: GymClass, bookedByMe: boolean) {
   if (typeof item.booked !== 'number') return null;
@@ -31,46 +33,11 @@ function SpotsText({ spots, accent }: { spots: NonNullable<ReturnType<typeof spo
 }
 
 function FullPill() {
-  const c = useTheme();
-  return (
-    <Pressable
-      disabled
-      accessibilityRole="button"
-      accessibilityLabel="Full"
-      accessibilityState={{ disabled: true }}
-      style={{
-        minHeight: 48,
-        minWidth: 72,
-        paddingHorizontal: 16,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: 24,
-        backgroundColor: c.tile,
-        ...c.edge,
-      }}
-    >
-      <Text style={[type.label, { color: c.muted }]}>Full</Text>
-    </Pressable>
-  );
+  return <Action compact label="Full" disabled onPress={() => {}} />;
 }
 
-function BookingButton({ booked, busy, change, loading = false }: { booked: boolean; busy: boolean; change: () => void; loading?: boolean }) {
-  const c = useTheme();
-  const progress = useTransition(booked ? 1 : 0, false);
-  return <Pressable accessibilityRole="button" accessibilityLabel={booked ? 'Cancel booking' : 'Book class'}
-    accessibilityState={{ disabled: busy, busy: loading }} disabled={busy} onPress={change}>
-    <Animated.View style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 24,
-      width: progress.interpolate({ inputRange: [0, 1], outputRange: [72, 104] }),
-      backgroundColor: progress.interpolate({ inputRange: [0, 1], outputRange: [c.primary, c.tile] }),
-      borderWidth: c.dark ? 0 : 1, borderColor: progress.interpolate({ inputRange: [0, 1], outputRange: [c.primary, c.line] }) }}>
-      {loading ? <ActivityIndicator size="small" color={booked ? c.ink : inkOn(c.primary)} style={{ position: 'absolute' }} /> : null}
-      <AnimatedText aria-hidden style={[type.label, { color: inkOn(c.primary), opacity: loading ? 0 : Animated.subtract(1, progress) }]}>Book</AnimatedText>
-      <Animated.View aria-hidden style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', opacity: loading ? 0 : progress }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Check size={14} color={c.success} strokeWidth={3} /><Text style={[type.label, { color: c.ink }]}>Booked</Text></View>
-        <Text style={{ fontSize: 12, color: c.muted }}>Cancel</Text>
-      </Animated.View>
-    </Animated.View>
-  </Pressable>;
+function BookingButton({ booked, busy, change, loading }: { booked: boolean; busy: boolean; change: () => void; loading: boolean }) {
+  return <Action compact primary={!booked} label={booked ? 'Cancel booking' : 'Book class'} disabled={busy} loading={loading} onPress={change} />;
 }
 
 export function CustomerClassesRouter({
@@ -94,35 +61,35 @@ export function CustomerClassesRouter({
     [error, setError] = useState(''),
     [picked, setPicked] = useState<string | null>(null);
   const bookings = home.class_bookings ?? [];
+  const bookingsByClass = new Map(bookings.map((booking) => [classKey(booking), booking]));
   const clock = rib.clock();
-  const end = new Date(Date.parse(clock.day) + 7 * 86400000).toISOString().slice(0, 10);
-  const key = (item: GymClass) => item.class_id + '/' + item.on_date;
+  const firstDay = Date.parse(clock.day);
+  const end = new Date(firstDay + 7 * dayMs).toISOString().slice(0, 10);
   const occurrences = new Map(
     [...bookings, ...(home.classes ?? [])]
       .filter((x) => x.on_date >= clock.day && x.on_date <= end)
-      .map((x) => [key(x), x]),
+      .map((x) => [classKey(x), x]),
   );
   const sorted = [...occurrences.values()].sort((a, b) =>
     (a.on_date + a.starts_at).localeCompare(b.on_date + b.starts_at),
   );
   async function change(item: GymClass, id?: string) {
     if (lock.current) return;
-    const now = rib.clock();
-    if (item.on_date < now.day || (item.on_date === now.day && item.starts_at.slice(0, 5) <= now.time)) {
+    if (hasStarted(item, rib.clock())) {
       setError('This class has started.');
-      await refresh();
+      await refresh().catch(() => undefined);
       return;
     }
     lock.current = true;
     setBusy(true);
-    setPending(key(item));
+    setPending(classKey(item));
     setError('');
     try {
       const path = rib.base + '/class-bookings';
       if (id) await rib.deps.api.request(path + '/' + encodeURIComponent(id), 'DELETE');
       else await rib.deps.api.request(path, 'POST', { class_id: item.class_id, on_date: item.on_date });
-      await refresh();
       showToast(id ? 'Booking cancelled · ' + item.name : 'Booked · ' + item.name);
+      await refresh();
     } catch (e) {
       setError(message(e));
     } finally {
@@ -132,43 +99,39 @@ export function CustomerClassesRouter({
     }
   }
   if (preview) {
-    const future = sorted.filter((x) => x.on_date > clock.day || x.starts_at.slice(0, 5) > clock.time);
-    const next = future.find((x) => bookings.some((b) => key(x) === key(b))) ?? future[0];
+    const future = sorted.filter((item) => !hasStarted(item, clock));
+    const next = future.find((x) => bookingsByClass.has(classKey(x))) ?? future[0];
     if (!next) return null;
-    const booking = bookings.find((b) => key(b) === key(next));
+    const booking = bookingsByClass.get(classKey(next));
     const nextSpots = spotsOf(next, !!booking);
     const nextMeta = [next.trainer, next.site].filter(Boolean).join(' · ');
-    const soon = future.filter((x) => Date.parse(x.on_date) - Date.parse(clock.day) < 3 * 86400000);
+    const soon = future.filter((x) => Date.parse(x.on_date) - firstDay < 3 * dayMs);
     return (
       <>
-        <Section
-          title={booking ? 'Next booked class' : 'Next class'}
-          revisions={[next]}
-          rows={[
-            <View key={key(next)} style={{ gap: 4 }}>
+        <Entrance><Card>
+          <View style={styles.header}>
+            <View style={styles.body}><Copy heading>{booking ? 'Next booked class' : 'Next class'}</Copy></View>
+            {open ? <Action compact label="See all ›" onPress={open} /> : null}
+          </View>
+          <RefreshRow revision={JSON.stringify([next, booking?.id])}>
+            <View style={styles.details}>
               <Copy heading>{next.name}</Copy>
-              <Copy>
-                {rib.date(next.on_date)} · {next.starts_at.slice(0, 5)} · {next.minutes} min
-              </Copy>
-              {!!nextMeta && <Copy muted>{nextMeta}</Copy>}
-              {nextSpots && <SpotsText spots={nextSpots} accent={accent} />}
-              {!booking && (
-                <View style={{ alignItems: 'flex-start', paddingTop: 4 }}>
-                  {nextSpots?.full ? (
-                    <FullPill />
-                  ) : (
-                    <BookingButton busy={busy} loading={pending === key(next)} booked={false} change={() => void change(next)} />
-                  )}
-                </View>
-              )}
-              <Notice text={error} />
-            </View>,
-          ]}
-        />
-        {!!soon.length && (
+              <Copy muted>{rib.date(next.on_date)} · {next.starts_at.slice(0, 5)} · {next.minutes} min</Copy>
+              {nextMeta ? <Copy muted>{nextMeta}</Copy> : null}
+              {nextSpots && !nextSpots.full ? <SpotsText spots={nextSpots} accent={accent} /> : null}
+            </View>
+          </RefreshRow>
+          <View style={styles.leading}>
+            {nextSpots?.full ? <FullPill /> : (
+              <BookingButton booked={!!booking} busy={busy} loading={pending === classKey(next)} change={() => void change(next, booking?.id)} />
+            )}
+          </View>
+          <Notice text={error} />
+        </Card></Entrance>
+        {soon.length > 0 && (
           <Entrance>
             <Copy heading>Next three days</Copy>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 8 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.previewStrip}>
               {soon.map((x) => {
                 const card = (
                   <Card>
@@ -180,7 +143,7 @@ export function CustomerClassesRouter({
                 );
                 return open ? (
                   <Pressable
-                    key={key(x)}
+                    key={classKey(x)}
                     accessibilityRole="button"
                     accessibilityLabel={x.name + ', ' + rib.date(x.on_date) + ' ' + x.starts_at.slice(0, 5)}
                     onPress={open}
@@ -188,7 +151,7 @@ export function CustomerClassesRouter({
                     {card}
                   </Pressable>
                 ) : (
-                  <View key={key(x)}>{card}</View>
+                  <View key={classKey(x)}>{card}</View>
                 );
               })}
             </ScrollView>
@@ -198,11 +161,11 @@ export function CustomerClassesRouter({
     );
   }
   const days = Array.from({ length: 8 }, (_, i) =>
-    new Date(Date.parse(clock.day) + i * 86400000).toISOString().slice(0, 10),
+    new Date(firstDay + i * dayMs).toISOString().slice(0, 10),
   );
   const bookedDays = new Set(bookings.map((b) => b.on_date));
   const defaultDay =
-    days.find((d) => sorted.some((x) => x.on_date === d && (x.on_date > clock.day || (x.on_date === clock.day && x.starts_at.slice(0, 5) > clock.time)))) ??
+    sorted.find((item) => !hasStarted(item, clock))?.on_date ??
     days.find((d) => sorted.some((x) => x.on_date === d)) ??
     clock.day;
   const selectedDay = picked && days.includes(picked) ? picked : defaultDay;
@@ -211,43 +174,33 @@ export function CustomerClassesRouter({
     <>
       <Notice text={error} />
       <Entrance>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayStrip}>
           {days.map((day) => {
             const selected = day === selectedDay;
             const hasBooking = bookedDays.has(day);
             const weekday = weekdayFormat.format(new Date(day));
             const dateNum = Number(day.slice(8));
             const fg = selected ? inkOn(c.primary) : c.ink;
-            const sub = selected ? inkOn(c.primary) : c.muted;
             return (
-              <View key={day} style={{ alignItems: 'center', gap: 4 }}>
+              <View key={day} style={styles.daySlot}>
                 <Pressable
                   accessibilityRole="button"
                   aria-selected={selected}
                   accessibilityState={{ selected }}
                   accessibilityLabel={weekday + ', ' + rib.date(day) + (hasBooking ? ', booked' : '')}
                   onPress={() => setPicked(day)}
-                  style={[
-                    {
-                      minWidth: 52,
-                      minHeight: 60,
-                      paddingHorizontal: 12,
-                      paddingVertical: 10,
-                      borderRadius: 999,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 2,
-                      backgroundColor: selected ? c.primary : c.paper,
-                    },
-                    !selected && { borderWidth: 1, borderColor: c.line },
-                  ]}
+                  style={[styles.dayPill, {
+                    borderRadius: c.buttonRadius,
+                    backgroundColor: selected ? c.primary : c.paper,
+                    borderColor: selected ? c.primary : c.line,
+                  }]}
                 >
-                  <Text style={[type.label, { color: sub }]}>{weekday}</Text>
-                  <Text style={[type.mono, { fontSize: 16, lineHeight: 20, fontWeight: '600', color: fg }]}>{dateNum}</Text>
+                  <Text style={[type.label, { color: selected ? fg : c.muted }]}>{weekday}</Text>
+                  <Text style={[type.text, type.mono, { fontWeight: '600', color: fg }]}>{dateNum}</Text>
                 </Pressable>
                 <View
                   accessible={false}
-                  style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: hasBooking ? accent : 'transparent' }}
+                  style={[styles.bookingDot, { backgroundColor: hasBooking ? accent : 'transparent' }]}
                 />
               </View>
             );
@@ -255,45 +208,54 @@ export function CustomerClassesRouter({
         </ScrollView>
       </Entrance>
       {dayClasses.length ? (
-        <Section
-          key={selectedDay}
-          title={rib.date(selectedDay)}
-          revisions={dayClasses.map((x) => JSON.stringify([x, bookings.find((b) => key(b) === key(x))?.id]))}
-          rows={dayClasses.map((item) => {
-            const booking = bookings.find((b) => key(b) === key(item));
-            const started = selectedDay === clock.day && item.starts_at.slice(0, 5) <= clock.time;
+        <>
+          <Entrance key={selectedDay}><Copy heading>{rib.date(selectedDay)}</Copy></Entrance>
+          {dayClasses.map((item) => {
+            const id = classKey(item);
+            const booking = bookingsByClass.get(id);
+            const started = hasStarted(item, clock);
             const spots = spotsOf(item, !!booking);
             return (
-              <View key={key(item)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Copy heading>
-                    {item.starts_at.slice(0, 5)} · {item.name}
-                  </Copy>
-                  <Copy muted>
-                    {[item.trainer, item.site, item.minutes + ' min', booking ? 'Booked' : null]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Copy>
-                  {spots && <SpotsText spots={spots} accent={accent} />}
-                </View>
-                {!started &&
-                  (spots?.full ? (
-                    <FullPill />
-                  ) : (
-                    <BookingButton
-                      booked={!!booking}
-                      busy={busy}
-                      loading={pending === key(item)}
-                      change={() => void change(item, booking?.id)}
-                    />
-                  ))}
-              </View>
+              <Entrance key={id}>
+                <RefreshRow revision={JSON.stringify([item, booking?.id])}>
+                  <Card>
+                    <View style={styles.details}>
+                      <Copy heading>{item.name}</Copy>
+                      <Copy muted>
+                        {[item.starts_at.slice(0, 5), item.minutes + ' min', item.trainer, item.site].filter(Boolean).join(' · ')}
+                      </Copy>
+                      {booking ? <Text style={[type.label, { color: c.success }]}>✓ Booked</Text> : null}
+                      {spots && (started || !spots.full) ? <SpotsText spots={spots} accent={accent} /> : null}
+                    </View>
+                    {!started ? (
+                      <View style={styles.leading}>
+                        {spots?.full ? <FullPill /> : (
+                          <BookingButton booked={!!booking} busy={busy} loading={pending === id} change={() => void change(item, booking?.id)} />
+                        )}
+                      </View>
+                    ) : null}
+                  </Card>
+                </RefreshRow>
+              </Entrance>
             );
           })}
-        />
+        </>
       ) : (
         <EmptyState text="No classes on this day." />
       )}
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  body: { flex: 1 },
+  details: { gap: space.xs },
+  leading: { alignSelf: 'flex-start' },
+  dayStrip: { gap: space.sm, paddingVertical: space.xs },
+  previewStrip: { gap: space.sm, paddingVertical: space.sm },
+  daySlot: { alignItems: 'center', gap: space.xs },
+  dayPill: { minWidth: 52, minHeight: 60, paddingHorizontal: space.md, paddingVertical: space.sm,
+    alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderCurve: 'continuous' },
+  bookingDot: { width: space.sm, height: space.sm, borderRadius: space.xs },
+});

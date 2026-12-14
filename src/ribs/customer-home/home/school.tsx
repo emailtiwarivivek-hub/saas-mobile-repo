@@ -1,17 +1,19 @@
 /** School: Home, timetable and fees. */
 import { useRef, useState } from 'react';
-import { Download } from 'lucide-react-native';
+import { CalendarDays } from 'lucide-react-native';
 import { Entrance, CountUp, RefreshRow } from '../../../motion';
-import { ActivityIndicator, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Svg, { Line } from 'react-native-svg';
 import { Text } from '../../../text';
 import type { Due, Home, Lesson } from '../../../lib/portal';
 import { buildReceiptHtml, shareReceipt } from '../../../lib/receipt';
-import { Action, EmptyState, Pressable, Card, Copy, Notice } from '../../../ui';
-import { inkOn, type, useTheme } from '../../../theme';
-import { Banner, Figures, Section } from '../view';
+import { Action, EmptyState, Pressable, Card, Copy, HeroFigure, LedgerRow, Notice, PeriodPill } from '../../../ui';
+import { inkOn, space, type, useTheme } from '../../../theme';
+import { Figures, Section } from '../view';
 import { pastels, verticalConfig } from '../../../verticals';
 import { type Portal } from '../interactor';
-import { total } from './shared';
+import { dayDiff, total } from './shared';
+import { SoftBarChart, TrendAreaChart } from './chart';
 
 const percent = (value: number) => Number(value.toFixed(1)) + '%';
 const school = verticalConfig('school');
@@ -25,10 +27,12 @@ const subjectTint = (subject: string, dark: boolean) => {
 };
 function LessonRow({ lesson, highlight }: { lesson: Lesson; highlight: boolean }) {
   const c = useTheme();
-  if (highlight) return <Card band style={{ padding: 16, gap: 4 }}><LessonText lesson={lesson} highlight /></Card>;
   return (
-    <View style={{ borderRadius: 8, backgroundColor: subjectTint(lesson.subject, c.dark), paddingHorizontal: 12, paddingVertical: 8, gap: 4 }}>
-      <LessonText lesson={lesson} highlight={false} />
+    <View style={[styles.lesson, {
+      backgroundColor: subjectTint(lesson.subject, c.dark),
+      borderColor: highlight ? (c.dark ? school.tint : school.accent) : c.line,
+    }]}>
+      <LessonText lesson={lesson} highlight={highlight} />
     </View>
   );
 }
@@ -55,12 +59,12 @@ export function TimetableRouter({ rib, home }: { rib: Portal; home: Home }) {
   const today = new Date(clock.day).getUTCDay() || 7;
   const [picked, setPicked] = useState<number | null>(null);
   const week = home.timetable_week ?? [];
-  if (!week.length) return <EmptyState text="No timetable available." />;
+  if (!week.length && !home.timetable_today?.length) return <EmptyState text="No timetable available." />;
   const days = weekdays
     .map((name, i) => ({
       weekday: i + 1,
       name,
-      lessons: week.filter((l) => l.weekday === i + 1).sort(byTime),
+      lessons: [...(i + 1 === today && home.timetable_today?.length ? home.timetable_today : week.filter((l) => l.weekday === i + 1))].sort(byTime),
     }))
     .filter((d) => d.weekday <= 5 || d.lessons.length > 0);
   const defaultDay =
@@ -73,45 +77,39 @@ export function TimetableRouter({ rib, home }: { rib: Portal; home: Home }) {
   return (
     <>
       <Entrance>
-        <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 4 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayStrip}>
           {days.map((d) => {
             const isSelected = d.weekday === active.weekday;
             const fg = isSelected ? inkOn(c.primary) : c.ink;
             return (
-              <View key={d.weekday} style={{ flex: 1 }}>
+              <View key={d.weekday} style={styles.daySlot}>
                 <Pressable
                   accessibilityRole="tab"
                   aria-selected={isSelected}
                   accessibilityState={{ selected: isSelected }}
                   accessibilityLabel={`${d.name}, ${d.lessons.length} ${d.lessons.length === 1 ? 'lesson' : 'lessons'}`}
                   onPress={() => setPicked(d.weekday)}
-                  style={[
-                    {
-                      minHeight: 48,
-                      paddingVertical: 8,
-                      paddingHorizontal: 4,
-                      borderRadius: c.buttonRadius,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: isSelected ? c.primary : c.paper,
-                    },
-                    { borderWidth: isSelected ? 0 : 1, borderColor: c.line },
-                  ]}
+                  style={[styles.dayPill, {
+                    borderRadius: c.buttonRadius,
+                    backgroundColor: isSelected ? c.primary : c.paper,
+                    borderColor: isSelected ? c.primary : c.line,
+                  }]}
                 >
                   <Text numberOfLines={1} style={[type.label, { color: fg, fontWeight: isSelected ? '600' : '500' }]}>
                     {d.name.slice(0, 3)}
                   </Text>
-                  <Text style={[type.mono, { fontSize: 11, lineHeight: 14, fontWeight: '500', color: isSelected ? fg : c.muted }]}>
+                  <Text style={[type.label, type.mono, { color: isSelected ? fg : c.muted }]}>
                     {d.lessons.length}
                   </Text>
                 </Pressable>
               </View>
             );
           })}
-        </View>
+        </ScrollView>
       </Entrance>
       <Section
         title={`${active.name} · ${countLabel}`}
+        key={active.weekday}
         revisions={active.lessons}
         rows={active.lessons.length ? lessonRows(active.lessons, next) : [<Copy key="empty" muted>No lessons scheduled.</Copy>]}
       />
@@ -122,15 +120,18 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
   const c = useTheme();
   const today = rib.clock().day;
   const dues = home.fees_due ?? [];
+  const amount = total(dues);
   const busyRef = useRef(false);
   const [busyNumber, setBusyNumber] = useState<number | null>(null);
   const [pdfError, setPdfError] = useState('');
+  const [readyNumber, setReadyNumber] = useState<number | null>(null);
 
   async function shareFee(d: Due) {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusyNumber(d.number);
     setPdfError('');
+    setReadyNumber(null);
     try {
       const html = buildReceiptHtml({
         business: rib.profile.business,
@@ -139,9 +140,10 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
         date: 'Due ' + rib.date(d.due_on),
         lines: [{ label: d.title, amount: rib.money(d.amount) }],
         total: rib.money(d.amount),
-        footer: [rib.profile.name, d.due_on < today ? 'Overdue' : undefined].filter(Boolean).join(' · ') || undefined,
+        footer: [rib.profile.name, d.amount > 0 && d.due_on < today ? 'Overdue' : undefined].filter(Boolean).join(' · ') || undefined,
       });
       await shareReceipt(html, `fee-${d.number}.pdf`);
+      setReadyNumber(d.number);
     } catch (e) {
       setPdfError(e instanceof Error && e.message ? e.message : 'Could not share fee statement.');
     } finally {
@@ -153,67 +155,31 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
   return (
     <>
       {!dues.length && !home.fee_schedules?.length && <EmptyState text="No fees to show." />}
-      {!!dues.length && (
+      {dues.length > 0 && (
         <Entrance>
           <Card>
             <Copy heading>Fees due</Copy>
-            <Text style={[type.mono, { fontSize: 16, lineHeight: 22, fontWeight: '600', color: c.dark ? school.tint : school.accent }]}>
-              {rib.money(total(dues))} due
-            </Text>
-            {dues.map((d) => {
-              const overdue = d.due_on < today;
-              const busy = busyNumber === d.number;
-              return (
-                <Entrance key={d.number}>
-                  <RefreshRow revision={d}>
-                    <View style={{ paddingTop: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                      <View style={{ flex: 1, gap: 2 }}>
-                        <Copy>
-                          {d.title} · {rib.money(d.amount)}
-                        </Copy>
-                        <Copy muted>
-                          #{d.number} · Due {rib.date(d.due_on)}
-                          {overdue && (
-                            <>
-                              {' · '}
-                              <Text style={{ color: c.danger, fontWeight: '600' }}>Overdue</Text>
-                            </>
-                          )}
-                        </Copy>
-                      </View>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={'Share PDF statement for ' + d.title + ', #' + d.number}
-                        accessibilityState={{ busy, disabled: busyNumber !== null }}
-                        disabled={busyNumber !== null}
-                        hitSlop={6}
-                        onPress={() => void shareFee(d)}
-                        style={{
-                          minHeight: 32,
-                          paddingHorizontal: 10,
-                          borderRadius: c.buttonRadius,
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: 4,
-                          backgroundColor: c.tile,
-                          borderWidth: 1,
-                          borderColor: c.line,
-                          opacity: busy ? 0.7 : 1,
-                        }}
-                      >
-                        {busy ? (
-                          <ActivityIndicator size="small" color={c.ink} />
-                        ) : (
-                          <Download size={13} color={c.ink} strokeWidth={2.2} />
-                        )}
-                        <Text style={[type.label, { fontSize: 12, lineHeight: 16, fontWeight: '600', color: c.ink }]}>PDF</Text>
-                      </Pressable>
+            <HeroFigure value={<CountUp amount={amount} format={rib.money} />} accessibilityLabel={rib.money(amount) + ' due'} />
+            <Copy muted>Pay at school office</Copy>
+            {dues.map((d) => (
+              <Entrance key={d.number}>
+                <RefreshRow revision={d}>
+                  <View style={[styles.feeRow, { borderTopColor: c.line }]}>
+                    <LedgerRow
+                      title={d.title}
+                      meta={'#' + d.number + ' · Due ' + rib.date(d.due_on)}
+                      amount={rib.money(d.amount)}
+                      chip={d.amount > 0 && d.due_on < today ? 'Overdue' : undefined}
+                      chipColor={c.danger}
+                    />
+                    <View style={styles.inline}>
+                      <Action compact label="Share PDF" loading={busyNumber === d.number} disabled={busyNumber !== null} onPress={() => void shareFee(d)} />
+                      {readyNumber === d.number ? <Text accessibilityLiveRegion="polite" style={[type.label, { color: c.success }]}>✓ PDF ready</Text> : null}
                     </View>
-                  </RefreshRow>
-                </Entrance>
-              );
-            })}
+                  </View>
+                </RefreshRow>
+              </Entrance>
+            ))}
             <Notice text={pdfError} />
           </Card>
         </Entrance>
@@ -222,124 +188,225 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
         title="Fee schedules"
         revisions={home.fee_schedules}
         rows={home.fee_schedules?.map((f) => (
-          <>
-            <Copy>
-              {f.title} · {rib.money(f.amount)}
-            </Copy>
-            <Copy muted>
-              Next due {rib.date(f.next_due_on)} · Every {f.every_months} month(s)
-            </Copy>
-          </>
+          <View key={f.title + '/' + f.next_due_on}>
+            <Copy>{f.title} · {rib.money(f.amount)}</Copy>
+            <Copy muted>Next due {rib.date(f.next_due_on)} · Every {f.every_months === 1 ? 'month' : f.every_months + ' months'}</Copy>
+          </View>
         ))}
       />
     </>
   );
 }
-export function SchoolHome({ rib, home, timetable, fees }: { rib: Portal; home: Home; fees: () => void; timetable: () => void }) {
-  const c = useTheme(),
-    clock = rib.clock();
-  const today = new Date(clock.day).getUTCDay() || 7;
-  let weekday = today;
-  let lessons = [...(home.timetable_today ?? [])];
-  for (let offset = 0; !lessons.length && offset < 7; offset++) {
-    weekday = ((today - 1 + offset) % 7) + 1;
-    lessons = (home.timetable_week ?? []).filter((lesson) => lesson.weekday === weekday);
-  }
-  lessons.sort(byTime);
-  const next = weekday === today ? lessons.find((l) => l.starts_at.slice(0, 5) >= clock.time) : lessons[0];
-  const dayLabel = weekday === today ? 'Today' : weekdays[weekday - 1];
-  const recorded = new Set(home.attendance?.days.map((day) => day.on_date)).size;
+
+const dayMs = 86400000;
+const weekDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+type Attendance = NonNullable<Home['attendance']>;
+type ExamMark = NonNullable<Home['exam_marks']>[number];
+
+function AttendanceCard({ rib, attendance, today }: { rib: Portal; attendance: Attendance; today: string }) {
+  const c = useTheme();
+  const [calendar, setCalendar] = useState(false);
+  const start = new Date(Date.parse(today) - 29 * dayMs).toISOString().slice(0, 10);
+  const records = new Map(attendance.days.filter((d) => d.on_date >= start && d.on_date <= today).map((d) => [d.on_date, d.status]));
   const colors = {
     present: c.dark ? school.tint : school.accent,
     late: pastels[c.dark ? 'dark' : 'light'].ink[5],
     absent: c.danger,
     leave: c.muted,
   };
+  const weeks = new Map<string, { attended: number; recorded: number }>();
+  for (const [day, status] of records) {
+    const monday = new Date(Date.parse(day) - ((new Date(day).getUTCDay() + 6) % 7) * dayMs).toISOString().slice(0, 10);
+    const week = weeks.get(monday) ?? { attended: 0, recorded: 0 };
+    week.recorded++;
+    if (status === 'present' || status === 'late') week.attended++;
+    weeks.set(monday, week);
+  }
+  const points = [...weeks].sort(([a], [b]) => a.localeCompare(b)).map(([day, week]) => ({
+    label: weekDate.format(new Date(day)),
+    value: 100 * week.attended / week.recorded,
+  }));
   return (
-    <>
-      {next && <Banner rib={rib} title={(dayLabel === 'Today' ? 'Next lesson · ' : dayLabel + ' · ') + next.starts_at.slice(0, 5)}
-        value={next.subject} detail={[next.teacher, next.room && 'Room ' + next.room].filter(Boolean).join(' · ') || undefined} />}
-      <Figures items={[
-        home.attendance && { label: recorded >= 5 ? 'Attendance' : 'Days recorded',
-          value: recorded >= 5 ? <CountUp amount={home.attendance.pct} format={percent}/> : recorded,
-          a11yValue: recorded >= 5 ? percent(home.attendance.pct) : undefined,
-          detail: home.attendance.days.map(d => <Copy key={d.on_date}>{rib.date(d.on_date)} · {d.status}</Copy>) },
-        home.fees_due && { label: 'Fees due', value: <CountUp amount={total(home.fees_due)} format={rib.shortMoney}/>, a11yValue: rib.money(total(home.fees_due)), open: fees },
-        !!lessons.length && { label: weekday === today ? 'Lessons today' : 'Lessons ' + weekdays[weekday - 1], value: lessons.length, open: timetable },
-      ]} />
-      {!!lessons.length && (
-        <Section
-          title={dayLabel + '’s lessons'}
-          revisions={lessons} rows={lessonRows(lessons, next)}
-        />
-      )}
-      <Section
-        title="Latest marks"
-        revisions={home.exam_marks}
-        rows={home.exam_marks?.map((m) => {
-          const scored = !m.absent && m.marks !== null;
-          const passed = scored && m.marks! >= m.pass_marks;
-          return <View key={m.exam + '/' + m.subject} style={{gap: 4}}>
-            <Copy heading>{m.subject}</Copy><Copy muted>{m.exam} · {m.absent ? 'Absent' : !scored ? 'Unmarked' :
-              m.marks + ' / ' + m.max_marks + (passed ? ' · Pass' : ' · Below pass mark')}</Copy>
-            {scored && <View style={{height: 4, borderRadius: 2, backgroundColor: c.line}}>
-              <View style={{height: 4, borderRadius: 2, width: `${Math.min(100, 100*m.marks!/m.max_marks)}%`,
-                backgroundColor: passed ? (c.dark ? school.tint : school.accent) : c.muted}} />
-            </View>}
-          </View>;
-        })}
-      />
-      {(!!home.fees_due?.length || !!home.fee_schedules?.length) && <FeesRouter rib={rib} home={home} />}
-      {home.attendance && (
-        <Entrance><Card>
-          <Copy heading>Attendance{recorded >= 5 && <> · <CountUp amount={home.attendance.pct} format={percent} /></>}</Copy>
-          <Copy muted>Last 30 days · {recorded} recorded {recorded === 1 ? 'day' : 'days'}</Copy>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 }}>
+    <Entrance><Card>
+      <View style={styles.inline}>
+        <View style={styles.body}><Copy heading>Attendance trend</Copy></View>
+        <PeriodPill label={calendar ? '30-Day Calendar' : 'Weekly %'}
+          accessibilityLabel={calendar ? 'Show weekly attendance' : 'Show 30-day attendance calendar'}
+          onPress={() => setCalendar((show) => !show)} />
+      </View>
+      {calendar ? (
+        <>
+          <Copy muted>Last 30 days · {records.size} recorded {records.size === 1 ? 'day' : 'days'}</Copy>
+          <View style={styles.calendar}>
             {Array.from({ length: 30 }, (_, i) => {
-              const day = new Date(Date.parse(clock.day) - (29 - i) * 86400000).toISOString().slice(0, 10);
-              const record = home.attendance!.days.find((d) => d.on_date === day);
-              const isToday = day === clock.day;
+              const day = new Date(Date.parse(start) + i * dayMs).toISOString().slice(0, 10);
+              const status = records.get(day);
               return (
-                <View key={day} style={{ width: '10%', alignItems: 'center' }}
-                  accessible accessibilityLabel={day + ' ' + (record?.status ?? 'unrecorded')}>
-                  <View style={{
-                    width: 16,
-                    height: 16,
-                    borderRadius: 8,
-                    justifyContent: 'center', alignItems: 'center',
-                    borderWidth: isToday ? 2 : 1,
-                    borderColor: isToday ? c.ink : c.line,
-                    backgroundColor: record && !isToday ? colors[record.status] : 'transparent',
-                  }}
-                >{isToday && record && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors[record.status] }} />}</View>
+                <View key={day} style={styles.dayDot} accessible accessibilityLabel={rib.date(day) + ', ' + (status ?? 'unrecorded')}>
+                  <View style={[styles.dot, {
+                    backgroundColor: status ? colors[status] : c.tile,
+                    borderColor: day === today ? c.ink : c.line,
+                    borderWidth: day === today ? 2 : 1,
+                  }]} />
                 </View>
               );
             })}
           </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <View style={styles.legend}>
             {Object.entries(colors).map(([status, color]) => (
-              <View key={status} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <View style={{ backgroundColor: color, width: 10, height: 10, borderRadius: 5 }} />
+              <View key={status} style={styles.inline}>
+                <View style={[styles.legendDot, { backgroundColor: color }]} />
                 <Copy muted>{status}</Copy>
               </View>
             ))}
           </View>
+        </>
+      ) : points.length ? (
+        <>
+          <Copy muted>Weeks with recorded attendance</Copy>
+          <TrendAreaChart bare points={points} formatValue={percent} />
+        </>
+      ) : <Copy muted>No weekly attendance recorded.</Copy>}
+    </Card></Entrance>
+  );
+}
+
+function markDetails(mark: ExamMark) {
+  if (mark.absent) return 'Absent';
+  if (mark.marks === null) return 'Unmarked';
+  return mark.marks + ' / ' + mark.max_marks;
+}
+
+function markResult({ absent, marks, max_marks, pass_marks }: ExamMark) {
+  if (absent || marks === null || max_marks <= 0) return undefined;
+  return marks >= pass_marks ? 'Pass' : 'Below pass mark';
+}
+
+function ExamMarks({ marks }: { marks: ExamMark[] }) {
+  const c = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const [plotWidth, setPlotWidth] = useState(0);
+  const exam = marks[0].exam;
+  const latest = marks.filter((mark) => mark.exam === exam);
+  const bars = latest.map((mark, index) => {
+    const { marks: earned, max_marks: max, absent } = mark;
+    const scored = !absent && earned !== null && max > 0;
+    const value = scored ? Math.min(1, Math.max(0, earned / max)) : 0;
+    const figure = markDetails(mark);
+    const caption = [mark.subject, scored ? percent(value * 100) : undefined, markResult(mark), 'Pass mark ' + mark.pass_marks].filter(Boolean).join(' · ');
+    return { key: String(index), label: mark.subject, value, figure, caption, accessibilityLabel: figure + ', ' + caption };
+  });
+  const column = Math.max(0, (plotWidth - (bars.length - 1) * space.sm) / bars.length);
+  const lineWidth = Math.min(column, 36);
+  const edge = c.dark ? 1 : 0;
+  return (
+    <>
+      <View>
+        <SoftBarChart title={'Latest exam · ' + exam} bars={bars} />
+        {/* Match SoftBarChart's plot area and use its scale floor of 1 for score ratios. */}
+        <View pointerEvents="none" aria-hidden style={[styles.passPlot, {
+          left: space.lg + edge, right: space.lg + edge, bottom: space.lg + edge + 6 + 14 * fontScale,
+        }]}
+          onLayout={(event) => setPlotWidth(event.nativeEvent.layout.width)}>
+          {column > 0 ? (
+            <Svg width={plotWidth} height={96}>
+              {latest.map((mark, i) => {
+                if (mark.max_marks <= 0) return null;
+                const y = Math.min(95.5, 96 - Math.min(92, Math.max(0, 92 * mark.pass_marks / mark.max_marks)));
+                const x = i * (column + space.sm) + (column - lineWidth) / 2;
+                return <Line key={i} x1={x} x2={x + lineWidth} y1={y} y2={y} stroke={c.muted} strokeWidth={1} strokeDasharray="3 3" />;
+              })}
+            </Svg>
+          ) : null}
+        </View>
+      </View>
+      <Section title="Earlier marks" rows={marks.filter((mark) => mark.exam !== exam).map((mark, i) => (
+        <View key={mark.exam + '/' + mark.subject + '/' + i}>
+          <Copy heading>{mark.subject}</Copy>
+        <Copy muted>{[mark.exam, markDetails(mark), markResult(mark)].filter(Boolean).join(' · ')}</Copy>
+        </View>
+      ))} />
+    </>
+  );
+}
+
+export function SchoolHome({ rib, home, timetable, fees }: { rib: Portal; home: Home; fees: () => void; timetable: () => void }) {
+  const clock = rib.clock();
+  const today = new Date(clock.day).getUTCDay() || 7;
+  const week = home.timetable_week ?? [];
+  const lessons = [...(home.timetable_today?.length ? home.timetable_today : week.filter((lesson) => lesson.weekday === today))].sort(byTime);
+  const nextToday = lessons.find((lesson) => lesson.starts_at.slice(0, 5) >= clock.time);
+  let next = nextToday;
+  for (let offset = 1; !next && offset <= 7; offset++) {
+    const weekday = ((today - 1 + offset) % 7) + 1;
+    next = week.filter((lesson) => lesson.weekday === weekday).sort(byTime)[0];
+  }
+  const attendance = home.attendance;
+  const recorded = new Set(attendance?.days.filter((day) => day.on_date <= clock.day && dayDiff(clock.day, day.on_date) < 30).map((day) => day.on_date)).size;
+  const amount = total(home.fees_due ?? []);
+  return (
+    <>
+      {next ? (
+        <Entrance><Card band>
+          <Copy muted>{nextToday ? 'Next lesson · Today' : 'Next lesson · ' + weekdays[next.weekday - 1]}</Copy>
+          <Copy heading>{next.subject}</Copy>
+          <Copy>{next.starts_at.slice(0, 5)}–{next.ends_at.slice(0, 5)}</Copy>
+          {next.teacher || next.room ? <Copy muted>{[next.teacher, next.room && 'Room ' + next.room].filter(Boolean).join(' · ')}</Copy> : null}
+          <Action primary label="Full timetable" onPress={timetable} />
         </Card></Entrance>
+      ) : null}
+      <Figures items={[
+        { label: 'Attendance', icon: CalendarDays,
+          value: recorded > 0 && attendance ? <CountUp amount={attendance.pct} format={percent} /> : '—',
+          a11yValue: recorded > 0 && attendance ? percent(attendance.pct) : 'No attendance recorded',
+          caption: recorded + (recorded === 1 ? ' recorded day' : ' recorded days'),
+          detail: recorded > 0 && attendance ? attendance.days.map((day) => <Copy key={day.on_date}>{rib.date(day.on_date)} · {day.status}</Copy>) : undefined },
+        { label: 'Fees due', value: <CountUp amount={amount} format={rib.shortMoney} />, a11yValue: rib.money(amount),
+          caption: 'Pay at school office', open: fees },
+      ]} />
+      {attendance ? <AttendanceCard rib={rib} attendance={attendance} today={clock.day} /> : null}
+      {home.exam_marks?.length ? <ExamMarks key={home.exam_marks[0].exam} marks={home.exam_marks} /> : null}
+      <Section title="Today’s lessons" revisions={lessons}
+        rows={next && !lessons.length ? [<Copy key="empty" muted>No lessons scheduled today.</Copy>] : lessonRows(lessons, nextToday)} />
+      {home.fees_due?.length || home.fee_schedules?.length ? <FeesRouter rib={rib} home={home} /> : null}
+      {week.length > 0 && (
+        <Entrance><Pressable onPress={timetable} accessibilityRole="button"><Card>
+          <Copy heading>Week at a glance</Copy>
+          <View style={styles.inline}>
+            {weekdays.map((name, i) => {
+              const count = week.filter((lesson) => lesson.weekday === i + 1).length;
+              return i >= 5 && count === 0 ? null : (
+                <View key={name} style={styles.daySummary}>
+                  <Copy muted>{name.slice(0, 3)}</Copy><Copy heading>{count}</Copy>
+                </View>
+              );
+            })}
+          </View>
+          <Copy muted>Lessons per day</Copy>
+        </Card></Pressable></Entrance>
       )}
-      {!!home.timetable_week?.length && <Entrance><Pressable onPress={timetable} accessibilityRole="button"><Card>
-        <Copy heading>Week at a glance</Copy><View style={{flexDirection: 'row', gap: 4}}>
-          {weekdays.map((name, i) => {
-            const count = home.timetable_week!.filter(l => l.weekday === i + 1).length;
-            if (i >= 5 && count === 0) return null;
-            return <View key={name} style={{flex: 1, alignItems: 'center', gap: 4}}>
-              <Copy muted>{name.slice(0,3)}</Copy><Copy heading>{count}</Copy>
-            </View>;
-          })}
-        </View><Copy muted>Lessons per day</Copy>
-      </Card></Pressable></Entrance>}
-      {!lessons.length && !home.fee_schedules?.length && !home.attendance && !home.fees_due?.length && !home.exam_marks?.length && (
+      {!next && !lessons.length && !home.fee_schedules?.length && !attendance && !home.fees_due?.length && !home.exam_marks?.length && (
         <EmptyState text="No school updates today." action={<Action compact label="View timetable" onPress={timetable} />} />
       )}
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  body: { flex: 1 },
+  inline: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
+  lesson: { borderRadius: space.sm, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.xs },
+  feeRow: { borderTopWidth: StyleSheet.hairlineWidth, paddingBottom: space.sm },
+  dayStrip: { flexGrow: 1, gap: space.xs },
+  daySlot: { flex: 1, minWidth: 44 },
+  dayPill: { minHeight: 48, paddingVertical: space.sm, paddingHorizontal: space.xs, alignItems: 'center',
+    justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderCurve: 'continuous' },
+  daySummary: { flex: 1, alignItems: 'center', gap: space.xs },
+  calendar: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.sm },
+  dayDot: { width: '10%', alignItems: 'center' },
+  dot: { width: 16, height: 16, borderRadius: 8 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  legendDot: { width: 8, height: 8, borderRadius: 4 },
+  passPlot: { position: 'absolute', height: 96 },
+});

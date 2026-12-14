@@ -1,29 +1,64 @@
 /** Gym: Home. */
 import { useRef, useState } from 'react';
-import { Download } from 'lucide-react-native';
-import { CountUp } from '../../../motion';
-import { ActivityIndicator, View } from 'react-native';
-import { Text } from '../../../text';
+import { Activity, Check } from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
+import { CountUp, Entrance, RefreshRow } from '../../../motion';
 import type { Due, Home } from '../../../lib/portal';
 import { buildReceiptHtml, shareReceipt } from '../../../lib/receipt';
-import { Action, EmptyState, Pressable, Copy, Notice } from '../../../ui';
-import { type, useTheme } from '../../../theme';
-import { Banner, Figures, Section } from '../view';
+import { Action, Card, Copy, DateGroupCard, EmptyState, HeroFigure, LedgerRow, Notice, Pill } from '../../../ui';
+import { space, type, useTheme } from '../../../theme';
+import { Text } from '../../../text';
+import { Figures, Section } from '../view';
 import { CustomerClassesRouter } from '../../customer-classes/router';
-import { type Portal } from '../interactor';
-import { dayDiff, bounded, total } from './shared';
-import { VisitsChart } from './chart';
+import type { Portal } from '../interactor';
+import { dayDiff, bounded, groupByDay, total } from './shared';
+import { DonutRing, SoftBarChart } from './chart';
+
+const weekLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const activityPeriods = ['8 Weeks', 'This week'] as const;
+const dayMs = 86400000;
+const checkInLimit = 20;
+const visitLabel = (count: number) => count + (count === 1 ? ' visit' : ' visits');
+
+function MembershipBand({ rib, membership, today, classes }: {
+  rib: Portal;
+  membership: NonNullable<Home['membership']>;
+  today: string;
+  classes: () => void;
+}) {
+  const c = useTheme();
+  const days = dayDiff(membership.ends_on, today);
+  const duration = Math.max(1, dayDiff(membership.ends_on, membership.starts_on));
+  const status = membership.status.charAt(0).toUpperCase() + membership.status.slice(1);
+  return (
+    <>
+      <View style={styles.row}>
+        <View style={styles.body}>
+          <View style={styles.badge}><Pill text={status} accent={c.ink} /></View>
+          <Copy heading>{membership.plan_name}</Copy>
+          <HeroFigure value={days} unit={days === 1 ? 'day left' : 'days left'} />
+          <Copy muted>{rib.date(membership.starts_on)} – {rib.date(membership.ends_on)}</Copy>
+        </View>
+        <DonutRing progress={days / duration} accent={c.ink} trackColor={c.line} accessibilityLabel="Membership time remaining" />
+      </View>
+      <Action primary label="Book a class" onPress={classes} />
+    </>
+  );
+}
 
 function GymDueRow({ rib, due, today }: { rib: Portal; due: Due; today: string }) {
   const c = useTheme();
   const busyRef = useRef(false);
   const [busy, setBusy] = useState(false);
+  const [shared, setShared] = useState(false);
   const [error, setError] = useState('');
+  const overdue = due.amount > 0 && due.due_on < today;
 
   async function onShare() {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
+    setShared(false);
     setError('');
     try {
       const html = buildReceiptHtml({
@@ -33,9 +68,10 @@ function GymDueRow({ rib, due, today }: { rib: Portal; due: Due; today: string }
         date: 'Due ' + rib.date(due.due_on),
         lines: [{ label: due.title, amount: rib.money(due.amount) }],
         total: rib.money(due.amount),
-        footer: [rib.profile.name, due.due_on < today ? 'Overdue' : undefined].filter(Boolean).join(' · ') || undefined,
+        footer: [rib.profile.name, overdue ? 'Overdue' : undefined].filter(Boolean).join(' · ') || undefined,
       });
       await shareReceipt(html, `due-${due.number}.pdf`);
+      setShared(true);
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'Could not share due statement.');
     } finally {
@@ -45,88 +81,122 @@ function GymDueRow({ rib, due, today }: { rib: Portal; due: Due; today: string }
   }
 
   return (
-    <View style={{ gap: 6 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <Copy>
-            {due.title} · {rib.money(due.amount)}
-          </Copy>
-          <Copy muted>
-            #{due.number} · Due {rib.date(due.due_on)}
-          </Copy>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={'Share PDF statement for ' + due.title + ', #' + due.number}
-          accessibilityState={{ busy, disabled: busy }}
-          disabled={busy}
-          hitSlop={6}
-          onPress={() => void onShare()}
-          style={{
-            minHeight: 32,
-            paddingHorizontal: 10,
-            borderRadius: c.buttonRadius,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 4,
-            backgroundColor: c.tile,
-            borderWidth: 1,
-            borderColor: c.line,
-            opacity: busy ? 0.7 : 1,
-          }}
-        >
-          {busy ? <ActivityIndicator size="small" color={c.ink} /> : <Download size={13} color={c.ink} strokeWidth={2.2} />}
-          <Text style={[type.label, { fontSize: 12, lineHeight: 16, fontWeight: '600', color: c.ink }]}>PDF</Text>
-        </Pressable>
+    <View>
+      <LedgerRow
+        title={due.title}
+        meta={`#${due.number} · Due ${rib.date(due.due_on)}`}
+        amount={rib.money(due.amount)}
+        chip={overdue ? 'Overdue' : undefined}
+        chipColor={c.danger}
+      />
+      <View style={styles.row}>
+        <Action compact label="Share PDF" loading={busy} onPress={() => void onShare()} />
+        {shared ? <Text accessibilityLiveRegion="polite" style={[type.label, { color: c.success }]}>✓ PDF ready</Text> : null}
       </View>
       <Notice text={error} />
     </View>
   );
 }
 
+function GymActivity({ rib, weeks, days, today, checkInCount }: {
+  rib: Portal;
+  weeks: Home['visits_by_week'];
+  days: ReadonlyMap<string, number>;
+  today: string;
+  checkInCount: number;
+}) {
+  const [period, setPeriod] = useState<string>(activityPeriods[0]);
+  const monday = Date.parse(today) - ((new Date(today).getUTCDay() + 6) % 7) * dayMs;
+  const weekStart = new Date(monday).toISOString().slice(0, 10);
+  const weekTotal = weeks?.find((week) => week.week === weekStart)?.visits;
+  const daily = Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(monday + i * dayMs).toISOString().slice(0, 10);
+    const value = day > today ? 0 : days.get(day) ?? 0;
+    return { key: day, label: weekLabels[i], value, figure: day > today ? 'Upcoming' : visitLabel(value), caption: rib.date(day) };
+  });
+  const limited = weekTotal === undefined ? checkInCount >= checkInLimit : weekTotal > daily.reduce((sum, bar) => sum + bar.value, 0);
+  const dailyBars = limited ? daily.map((bar) => ({ ...bar, caption: bar.caption + ' · Recent check-ins only' })) : daily;
+  const weekly = weeks?.slice(-8).map(({ week, visits }) => ({
+    key: week, label: week.slice(5).replace('-', '/'), value: visits, figure: visitLabel(visits), caption: 'Week of ' + rib.date(week),
+  })) ?? [];
+  const active = weekly.length ? period : activityPeriods[1];
+  const selectedDay = Math.round((Date.parse(today) - monday) / dayMs);
+  return (
+    <SoftBarChart
+      key={active}
+      title="Gym activity"
+      bars={active === activityPeriods[0] ? weekly : dailyBars}
+      selectedIndex={active === activityPeriods[1] ? selectedDay : undefined}
+      period={active}
+      periods={activityPeriods}
+      onPeriod={weekly.length ? setPeriod : undefined}
+    />
+  );
+}
+
 export function GymHome({ rib, home, classes, refresh }: { rib: Portal; home: Home; refresh: () => Promise<unknown>; classes: () => void }) {
-  const m = home.membership;
-  const days = m ? Math.max(0, (Date.parse(m.ends_on) - Date.parse(rib.clock().day)) / 86400000) : 0;
+  const c = useTheme();
   const today = rib.clock().day;
-  const visits = home.checkins?.filter(v => dayDiff(today, rib.clock(Date.parse(v.at)).day) < 30);
-  const duration = m ? Math.max(1, (Date.parse(m.ends_on) - Date.parse(m.starts_on)) / 86400000) : 1;
+  const dues = home.dues ?? [];
+  const owing = total(dues);
+  const checkIns = groupByDay(home.checkins ?? [], (visit) => visit.at, rib)
+    .sort((a, b) => b.day.localeCompare(a.day));
+  const visitCounts = new Map(checkIns.map(({ day, items }) => [day, items.length]));
+  const visits = checkIns.filter(({ day }) => day <= today && dayDiff(today, day) < 30).flatMap(({ items }) => items);
+  const visitsLabel = bounded(visits.length, checkInLimit);
+  const hasActivity = home.checkins !== undefined || !!home.visits_by_week?.length;
   return (
     <>
-      {m && (
-        <Banner
-          rib={rib}
-          title={m.plan_name}
-          value={m.status.charAt(0).toUpperCase() + m.status.slice(1)}
-          detail={'Ends ' + rib.date(m.ends_on) + ' · ' + days + ' days left'}
-          progress={Math.min(1, days / duration)}
-        />
-      )}
+      {home.membership ? (
+        <Entrance><Card band>
+          <MembershipBand rib={rib} membership={home.membership} today={today} classes={classes} />
+        </Card></Entrance>
+      ) : null}
       <Figures items={[
-        m && { label: 'Membership', value: days, unit: days === 1 ? 'day left' : 'days left', detail: <Copy>{m.plan_name} · {rib.date(m.starts_on)} – {rib.date(m.ends_on)}</Copy> },
-        home.dues && { label: 'Dues', value: <CountUp amount={total(home.dues)} format={rib.shortMoney}/>, a11yValue: rib.money(total(home.dues)), detail: <Section title="Outstanding" rows={home.dues.map((d) => <GymDueRow key={d.number} rib={rib} due={d} today={today} />)} /> },
-        visits && { label: 'Last 30 days', value: bounded(visits.length,20), unit: 'visits', detail: visits.map(v => <Copy key={v.id}>{rib.timestamp(v.at)} {v.site}</Copy>) },
+        { label: 'Visits (30d)', icon: Activity, value: <CountUp amount={visits.length} format={(count) => String(bounded(Math.round(count), checkInLimit))} />,
+          a11yValue: String(visitsLabel), detail: visits.length ? visits.map((v) => <Copy key={v.id}>{rib.timestamp(v.at)} {v.site}</Copy>) : undefined },
+        { label: 'Dues', value: <CountUp amount={owing} format={rib.shortMoney} />, a11yValue: rib.money(owing),
+          caption: owing === 0 ? 'All clear' : 'Pay at front desk',
+          icon: owing === 0 ? <Check size={16} color={c.success} /> : undefined,
+          detail: dues.length ? <Section title="Outstanding" rows={dues.map((due) => <GymDueRow key={due.number} rib={rib} due={due} today={today} />)} /> : undefined },
       ]} />
+      {hasActivity ? <GymActivity rib={rib} weeks={home.visits_by_week} days={visitCounts} today={today} checkInCount={home.checkins?.length ?? 0} /> : null}
       <CustomerClassesRouter rib={rib} home={home} refresh={refresh} preview open={classes} />
-      <VisitsChart rib={rib} weeks={home.visits_by_week} />
-      {!!home.dues?.length && (
-        <Section
-          title={<>Dues · <CountUp amount={total(home.dues)} format={rib.money} /></>}
-          revisions={home.dues}
-          rows={home.dues.map((d) => <GymDueRow key={d.number} rib={rib} due={d} today={today} />)}
-        />
-      )}
       <Section
-        title="Recent check-ins"
-        revisions={home.checkins}
-        rows={home.checkins?.map((c) => (
-          <Copy key={c.at}>
-            {rib.timestamp(c.at)}
-            {c.site ? ' · ' + c.site : ''}
-          </Copy>
-        ))}
+        title={<>Dues · <CountUp amount={owing} format={rib.money} /></>}
+        revisions={dues}
+        rows={dues.map((due) => <GymDueRow key={due.number} rib={rib} due={due} today={today} />)}
       />
-      {!m && !home.dues?.length && !home.checkins?.length && !home.class_bookings?.length && !home.classes?.length && <EmptyState text="No membership activity yet." action={<Action compact label="View classes" onPress={classes} />} />}
+      {checkIns.length ? (
+        <Entrance>
+          <View style={styles.stack}>
+            <Copy heading>Recent check-ins</Copy>
+            {checkIns.map(({ day, items }) => (
+              <Entrance key={day}>
+                <DateGroupCard date={rib.date(day)} total={items.length} totalLabel="Visits">
+                  {items.map((visit) => (
+                    <Entrance key={visit.id}>
+                      <RefreshRow revision={visit}>
+                        <LedgerRow icon={Activity} title={visit.site || 'Gym check-in'} meta={rib.clock(Date.parse(visit.at)).time} />
+                      </RefreshRow>
+                    </Entrance>
+                  ))}
+                </DateGroupCard>
+              </Entrance>
+            ))}
+          </View>
+        </Entrance>
+      ) : null}
+      {!home.membership && !dues.length && !checkIns.length && !home.class_bookings?.length && !home.classes?.length && (
+        <EmptyState text="No membership activity yet." action={<Action compact label="View classes" onPress={classes} />} />
+      )}
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  body: { flex: 1, gap: space.sm },
+  badge: { alignSelf: 'flex-start' },
+  stack: { gap: space.md },
+});
