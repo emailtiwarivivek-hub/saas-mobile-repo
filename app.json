@@ -4,20 +4,20 @@
     "slug": "blade-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/razorbill.png",
+    "icon": "./assets/razorbill-black.png",
     "ios": {
       "userInterfaceStyle": "automatic",
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/razorbill.png",
+        "foregroundImage": "./assets/razorbill-black.png",
         "backgroundColor": "#ffffff"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/razorbill.png"
+      "favicon": "./assets/razorbill-black.png"
     },
     "plugins": [
       "expo-secure-store",
