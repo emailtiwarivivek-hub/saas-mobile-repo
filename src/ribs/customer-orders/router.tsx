@@ -1,6 +1,8 @@
 import { createElement, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronsRight, Star, X } from 'lucide-react-native';
 import { SolidChat, SolidReceipt } from '../../solid-icons';
+import { parcelTones, statusFill } from '../../verticals';
+import { StatusPill } from '../customer-home/home/parcels';
 import Svg, { Path } from 'react-native-svg';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../text';
@@ -82,7 +84,7 @@ const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const headlines = { placed: 'Order placed', preparing: 'Being prepared', ready: 'Ready to collect', delivered: 'Delivered', cancelled: 'Order cancelled' };
 const stageLabels = { placed: 'Received', preparing: 'Preparing', ready: 'Ready', delivered: 'Done' };
 
-function TrackingBar({ status, accent }: { status: keyof typeof stageLabels; accent: string }) {
+function TrackingBar({ status }: { status: keyof typeof stageLabels }) {
   const c = useTheme();
   const current = stages.indexOf(status);
   const progress = useTransition(current);
@@ -90,7 +92,7 @@ function TrackingBar({ status, accent }: { status: keyof typeof stageLabels; acc
     style={{ flexDirection: 'row', gap: 6 }}>
     {stages.map((stage, i) => <View key={stage} style={{ flex: 1, gap: 4 }}>
       <View style={{ height: 6, borderRadius: 3, backgroundColor: c.line }}>
-        <Animated.View style={{ flex: 1, borderRadius: 3, backgroundColor: accent,
+        <Animated.View style={{ flex: 1, borderRadius: 3, backgroundColor: parcelTones.green,
           opacity: progress.interpolate({ inputRange: [i - 1, i], outputRange: [0, 1], extrapolate: 'clamp' }) }} />
       </View>
       <Text style={[type.label, { textAlign: 'center', fontSize: 12, color: i === current ? c.ink : c.muted,
@@ -107,11 +109,9 @@ function Badge({ rib, size = 48 }: { rib: Portal; size?: number }) {
     </Svg>
   </View>;
 }
-const statusInk = (status: OrderSummary['status'], c: ReturnType<typeof useTheme>, accent: string) =>
-  status === 'delivered' ? c.success : status === 'cancelled' ? c.danger : accent;
 function Round({ color, icon }: { color: string; icon: typeof Check }) {
-  return <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: color + '22' }}>
-    {createElement(icon, { size: 20, color, strokeWidth: 2.5 })}</View>;
+  return <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: color }}>
+    {createElement(icon, { size: 20, color: parcelTones.ink, strokeWidth: 2.5 })}</View>;
 }
 function Line({ name, value, strong, color }: { name: string; value: string; strong?: boolean; color?: string }) {
   const c = useTheme();
@@ -134,8 +134,7 @@ function Ticket({
   const c = useTheme();
   const open = openOrder(order);
   const cancelled = order.status === 'cancelled';
-  const accent = c.dark ? rib.config.tint : rib.config.accent;
-  const ink = statusInk(order.status, c, accent);
+  const fill = statusFill(order.status) ?? c.tile;
   const when = rib.timestamp(order.created_at);
   if (!open) {
     const card = <Card style={{ paddingVertical: 12, gap: 12 }}>
@@ -148,8 +147,8 @@ function Ticket({
         <Text style={[type.label, type.mono, { fontWeight: '400', color: cancelled ? c.muted : c.ink, alignSelf: 'flex-start' }]}>{rib.money(order.total)}</Text>
       </View>
       <View style={[row, { justifyContent: 'space-between' }]}>
-        <Text style={[type.text, { color: ink, fontWeight: '500' }]}>{headlines[order.status]}</Text>
-        <Round color={ink} icon={cancelled ? X : Check} />
+        <Text style={[type.text, { color: c.ink, fontWeight: '500' }]}>{headlines[order.status]}</Text>
+        <Round color={fill} icon={cancelled ? X : Check} />
       </View>
     </Card>;
     return <Entrance><RefreshRow revision={order}>{onPress
@@ -170,14 +169,14 @@ function Ticket({
         </View>
         <View style={[row, { justifyContent: 'space-between', minHeight: 52, borderTopWidth: 1, borderColor: c.line }]}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text accessibilityLiveRegion="polite" style={[type.text, { color: ink, fontWeight: '600' }]}>{headlines[order.status]}</Text>
+            <Text accessibilityLiveRegion="polite" style={[type.text, { color: c.ink, fontWeight: '600' }]}>{headlines[order.status]}</Text>
             {open && <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>{descriptions[order.status]}</Text>}
           </View>
-          <Round color={ink} icon={ChevronsRight} />
+          <Round color={fill} icon={ChevronsRight} />
         </View>
         {open && <View style={row} accessible accessibilityLabel={'Order progress: ' + label(order.status)}>
           {stages.map((stage, index) => <View key={stage} style={{ flex: 1, gap: 4 }}>
-            <View style={{ height: 4, borderRadius: 2, backgroundColor: index <= currentStage ? accent : c.line }} />
+            <View style={{ height: 4, borderRadius: 2, backgroundColor: index <= currentStage ? parcelTones.green : c.line }} />
             <Text style={[type.label, { fontSize: 12, color: stage === order.status ? c.ink : c.muted }]}>{label(stage)}</Text>
           </View>)}
         </View>}
@@ -233,18 +232,18 @@ const OrderLedgerRow = memo(function OrderLedgerRow({
         meta={time}
         amount={amount}
         chip={cancelled ? 'Cancelled' : 'Delivered'}
-        chipColor={cancelled ? c.danger : c.success}
+        chipTone={statusFill(cancelled ? 'cancelled' : 'delivered')}
         onPress={viewOrder}
         footer={!cancelled && (reorder || canRate || rating != null) ? (
         <>
-          {reorder ? <FilterChip label="Reorder" accessibilityLabel={'Reorder order ' + number} onPress={reorderOrder} /> : null}
+          {reorder ? <FilterChip outlined label="Reorder" accessibilityLabel={'Reorder order ' + number} onPress={reorderOrder} /> : null}
           {rating != null ? (
             <View style={row} accessible accessibilityLabel={'You rated ' + rating + ' out of 5'}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <Star key={n} size={14} color={n <= rating ? color : c.muted} fill={n <= rating ? color : 'none'} />
               ))}
             </View>
-          ) : canRate ? <FilterChip label="Rate" accessibilityLabel={'Rate order ' + number} onPress={rateOrder} /> : null}
+          ) : canRate ? <FilterChip outlined label="Rate" accessibilityLabel={'Rate order ' + number} onPress={rateOrder} /> : null}
         </>
       ) : undefined}
       />
@@ -302,9 +301,9 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
         <Text style={mutedText}>{rib.money(order.total)} · {rib.timestamp(order.created_at)}</Text>
       </View>
       {order.status === 'cancelled' ? <View style={{ gap: 2 }}>
-        <Text accessibilityLiveRegion="polite" style={[type.text, { fontWeight: '600', color: statusInk(order.status, c, accent) }]}>Order cancelled</Text>
+        <View accessibilityLiveRegion="polite"><StatusPill status={order.status} /></View>
         {!!order.cancel_reason && <Text style={mutedText}>{order.cancel_reason}</Text>}
-      </View> : <TrackingBar status={order.status} accent={accent} />}
+      </View> : <TrackingBar status={order.status} />}
       {openOrder(order) && <Text style={[type.label, { textAlign: 'center', fontWeight: '400', color: c.muted }]}>{"We'll update this as your order moves along."}</Text>}
     </Card>
     <Card style={{ gap: 14 }}>
@@ -399,7 +398,7 @@ function RateSheet({ rib, order, refresh, close }: { rib: Portal; order: OrderSu
       <ListPage>
         {done ? (
           <Card style={{ alignItems: 'center', paddingVertical: 24, gap: 12 }}>
-            <Round color={c.success} icon={Check} />
+            <Round color={parcelTones.green} icon={Check} />
             <Text accessibilityLiveRegion="polite" style={[c.heading, { color: c.ink }]}>Thanks for rating</Text>
             <View style={{ width: '100%', paddingTop: 4 }}>
               <Action label="Done" onPress={close} />

@@ -704,6 +704,8 @@ export function SectionLink({ label, onPress }: { label: string; onPress: () => 
 
 export type FilterChipProps = {
   label: string;
+  /** For a chip on a card, where its fill would not show. */
+  outlined?: boolean;
   /** Secondary text shown after the label with a gap, e.g. a price. */
   detail?: string;
   selected?: boolean;
@@ -715,7 +717,7 @@ export type FilterChipProps = {
 };
 
 /** Filter pill: selected becomes charcoal (cta/ctaInk) with an optional trailing ×. */
-export function FilterChip({ label, detail, selected = false, onPress, onClear, dismissible = false, dropdown = false, accessibilityLabel, minHeight }: FilterChipProps & { minHeight?: number }) {
+export function FilterChip({ label, outlined = false, detail, selected = false, onPress, onClear, dismissible = false, dropdown = false, accessibilityLabel, minHeight }: FilterChipProps & { minHeight?: number }) {
   const c = useTheme();
   const showClear = selected && (dismissible || !!onClear);
   const handlePress = onPress ?? onClear;
@@ -733,7 +735,7 @@ export function FilterChip({ label, detail, selected = false, onPress, onClear, 
         minHeight ? { minHeight } : undefined,
         selected
           ? { backgroundColor: c.flat && c.dark ? labelledTabColors.fill : c.cta }
-          : { backgroundColor: c.paper, borderWidth: c.flat ? 0 : 1, borderColor: c.line },
+          : { backgroundColor: c.paper, borderWidth: c.flat && !outlined ? 0 : 1, borderColor: c.line },
         { opacity: pressed ? 0.85 : 1 },
       ]}
     >
@@ -794,8 +796,8 @@ export type LedgerRowProps = {
   amountColor?: string;
   trend?: Trend;
   chip?: ReactNode;
-  chipBg?: string;
-  chipColor?: string;
+  /** Fill of the chip for a status (statusFill); its text is then dark. */
+  chipTone?: string;
   onPress?: () => void;
   accessibilityLabel?: string;
   /** Buttons for this row, shown inside the same box under it. */
@@ -814,8 +816,7 @@ export const LedgerRow = memo(function LedgerRow({
   amountColor,
   trend,
   chip,
-  chipBg,
-  chipColor,
+  chipTone,
   onPress,
   accessibilityLabel,
   footer,
@@ -853,8 +854,8 @@ export const LedgerRow = memo(function LedgerRow({
           ) : null}
           {chip !== undefined && chip !== null && chip !== '' ? (
             typeof chip === 'string' || typeof chip === 'number' ? (
-              <View style={[uiStyles.ledgerChip, { backgroundColor: chipBg ?? c.tile }]}>
-                <Text numberOfLines={1} style={[type.mono, { fontSize: 11, lineHeight: 14, fontWeight: '600', color: chipColor ?? c.muted }]}>
+              <View style={[uiStyles.ledgerChip, { backgroundColor: chipTone ?? c.tile }]}>
+                <Text numberOfLines={1} style={[type.mono, { fontSize: 11, lineHeight: 14, fontWeight: '600', color: chipTone ? parcelTones.ink : c.muted }]}>
                   {chip}
                 </Text>
               </View>

@@ -36,7 +36,7 @@ const tabs = [
   { value: 'requests', label: 'Requests' },
 ] satisfies { value: NotificationsTab; label: string }[];
 
-type Update = { id: string; at: number; title: string; detail?: string; icon: typeof ReceiptText; parcel?: { number: number; status: string } };
+type Update = { id: string; at: number; title: string; status?: string; detail?: string; icon: typeof ReceiptText; parcel?: { number: number; status: string } };
 type Seen = { update: number; reminderDay: string };
 const emptyUpdates: Update[] = [];
 const noTiles: ParcelTile[] = [];
@@ -105,7 +105,7 @@ export function useCustomerNotifications(rib: Portal, home: Home | undefined, ho
       const old = previous.get(id);
       if (old?.status === order.status) return old;
       return { id, at: old ? homeUpdatedAt : Date.parse(order.created_at), status: order.status,
-        title: 'Order #' + order.number + ' · ' + shipmentLabel(order.status), icon: ReceiptText };
+        title: 'Order #' + order.number, icon: ReceiptText };
     }) });
   }
   const updates = useMemo<Update[]>(() => {
@@ -341,7 +341,10 @@ export function CustomerNotificationsSheet({ rib, tab, change, close, notificati
     <Entrance><DateGroupCard date={rib.date(item.day)}>
       {item.items.map(row => row.parcel && openParcel
         ? <ParcelUpdate key={row.id} parcel={row.parcel} time={rib.clock(row.at).time} open={followParcel} />
-        : <InfoRow key={row.id} icon={row.icon} label={row.title} subtitle={rib.clock(row.at).time} value={row.detail} />)}
+        : <Card key={row.id} style={{ paddingVertical: space.sm }}>
+          <InfoRow icon={row.icon} label={row.title} subtitle={rib.clock(row.at).time} value={row.detail}
+            trailing={row.status ? <StatusPill status={row.status} /> : undefined} />
+        </Card>)}
     </DateGroupCard></Entrance>, [rib, openParcel, followParcel]);
   const renderRequest = useCallback(({ item }: { item: HelpRequest }) => <RequestRow item={item} rib={rib} />, [rib]);
   const error = requests.error ? message(requests.error) : tab === 'updates' ? homeError : '';
@@ -402,9 +405,11 @@ const RequestRow = memo(function RequestRow({ item, rib }: { item: HelpRequest; 
   const revision = `${item.status}|${item.replied_at ?? ''}|${item.reply ?? ''}`;
   const category = requestCategories.get(item.category);
   return <Entrance><RefreshRow revision={revision}><Card>
-    <InfoRow icon={category?.icon ?? ClipboardList} label={'#' + item.number + ' · ' + (category?.label ?? item.category) + ' · ' + shipmentLabel(item.status)}
+    <InfoRow icon={category?.icon ?? ClipboardList} label={'#' + item.number + ' · ' + (category?.label ?? item.category)}
       value={item.subject} />
-    <Copy muted>{rib.timestamp(item.created_at)}</Copy>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
+      <Copy muted>{rib.timestamp(item.created_at)}</Copy><StatusPill status={item.status} />
+    </View>
     <Copy>{item.body}</Copy>
     {item.ref_number ? <Copy muted>Reference {item.ref_number}</Copy> : null}
     {item.date_from && item.date_to ? <Copy muted>{rib.date(item.date_from)} – {rib.date(item.date_to)}</Copy> : null}

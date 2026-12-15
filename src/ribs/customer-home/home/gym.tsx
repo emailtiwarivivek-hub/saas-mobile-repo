@@ -13,6 +13,7 @@ import { RequestActions } from '../../customer-notifications/router';
 import { Figures, Section } from '../view';
 import { byClassTime, CustomerClassesRouter, hasStarted } from '../../customer-classes/router';
 import { MyWorkouts } from '../../customer-fitness/router';
+import { statusFill } from '../../../verticals';
 import type { Portal } from '../interactor';
 import { dayDiff, bounded, groupByDay, total } from './shared';
 import { SoftBarChart } from './chart';
@@ -68,7 +69,7 @@ function GymDueRow({ rib, due, today }: { rib: Portal; due: Due; today: string }
         meta={`#${due.number} · Due ${rib.date(due.due_on)}`}
         amount={hidden ? hiddenFigure : rib.money(due.amount)}
         chip={overdue ? 'Overdue' : undefined}
-        chipColor={c.danger}
+        chipTone={statusFill('overdue')}
       />
       <View style={styles.row}>
         <Action compact label="Share PDF" loading={busy} onPress={() => void onShare()} />

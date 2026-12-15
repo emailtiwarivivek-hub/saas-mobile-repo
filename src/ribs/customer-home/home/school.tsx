@@ -15,7 +15,7 @@ import { hiddenFigure, inkOn, space, type, useBalanceHidden, useTheme } from '..
 import { showToast } from '../../../toast';
 import { RequestActions } from '../../customer-notifications/router';
 import { Figures, Section } from '../view';
-import { pastels, verticalConfig } from '../../../verticals';
+import { parcelTones, statusFill, verticalConfig } from '../../../verticals';
 import { type Portal } from '../interactor';
 import { lessonsOn, total } from './shared';
 import { SoftBarChart, TrendAreaChart } from './chart';
@@ -166,7 +166,7 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
                       meta={'#' + d.number + ' · Due ' + rib.date(d.due_on)}
                       amount={hidden ? hiddenFigure : rib.money(d.amount)}
                       chip={d.amount > 0 && d.due_on < today ? 'Overdue' : undefined}
-                      chipColor={c.danger}
+                      chipTone={statusFill('overdue')}
                     />
                     <View style={styles.inline}>
                       <Action compact label="Share PDF" loading={busyNumber === d.number} disabled={busyNumber !== null} onPress={() => void shareFee(d)} />
@@ -206,10 +206,10 @@ function AttendanceCard({ rib, attendance, today }: { rib: Portal; attendance: A
   const records = new Map(attendance.days.filter((d) => d.on_date <= today).map((d) => [d.on_date, d.status]));
   const recentDays = [...records.keys()].filter(day => day >= start).length;
   const colors = {
-    present: c.dark ? school.tint : school.accent,
-    late: pastels[c.dark ? 'dark' : 'light'].ink[5],
-    absent: c.danger,
-    leave: c.muted,
+    present: parcelTones.green,
+    late: parcelTones.yellow,
+    absent: parcelTones.coral,
+    leave: parcelTones.violet,
   };
   const weeks = new Map<string, { attended: number; recorded: number }>();
   for (const [day, status] of records) {

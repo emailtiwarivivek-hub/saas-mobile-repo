@@ -14,11 +14,12 @@ import { RequestActions } from '../../customer-notifications/router';
 import { Figures, Section } from '../view';
 import type { Item } from '../../customer-menu/interactor';
 import { iconFor } from '../../customer-menu/router';
+import { statusFill } from '../../../verticals';
 import { openOrder, shipmentLabel, type Portal } from '../interactor';
 import { BusinessArt } from './art';
 import { CounterPass } from './barcode';
 import { Deck, DeckPill, type DeckCard } from './deck';
-import type { ParcelIcon } from './parcels';
+import { StatusPill, type ParcelIcon } from './parcels';
 import { dayDiff, bounded, groupByDay } from './shared';
 import { TrendAreaChart } from './chart';
 import { popularDishes, spending, SpendingInsightsSheet, type SpendPeriod } from './insights';
@@ -380,7 +381,7 @@ function RecentOrders({ rib, orders, orderHistory, orderFood, openDetail }: {
               <RefreshRow key={order.number} revision={order}>
                 <LedgerRow icon={<SolidReceipt size={18} color={c.muted} />} title={'Order #' + order.number}
                   meta={[order.outlet, rib.clock(Date.parse(order.created_at)).time].filter(Boolean).join(' · ')}
-                  amount={hidden ? hiddenFigure : rib.money(order.total)} chip={shipmentLabel(order.status)}
+                  amount={hidden ? hiddenFigure : rib.money(order.total)} chip={shipmentLabel(order.status)} chipTone={statusFill(order.status)}
                   onPress={() => openDetail(order.number)} />
               </RefreshRow>
             ))}
@@ -473,7 +474,7 @@ export function FoodHome({
       title: 'Order #' + order.number,
       icon: SolidReceipt,
       status,
-      pill: <DeckPill label={status} />,
+      pill: <StatusPill status={order.status} variant="outline" />,
       stops: [
         { caption: order.outlet || undefined, place: !at ? '—' : at.day === today ? at.time : rib.date(at.day) },
         { caption: count + (count === 1 ? ' item' : ' items'), place: hidden ? hiddenFigure : rib.money(order.total) },

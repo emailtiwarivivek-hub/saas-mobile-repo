@@ -1,30 +1,34 @@
 import type { ComponentType } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Check, CircleAlert, X } from 'lucide-react-native';
-import { SolidBox, SolidTruck } from '../../../solid-icons';
+import { SolidBox, SolidChat, SolidFood, SolidReceipt, SolidTruck } from '../../../solid-icons';
 import type { Home } from '../../../lib/portal';
 import { Text } from '../../../text';
 import { useTheme } from '../../../theme';
 import { Pressable } from '../../../ui';
-import { parcelTones } from '../../../verticals';
+import { parcelTones, statusFill } from '../../../verticals';
 import { shipmentLabel, type Portal } from '../interactor';
 
 export type Shipment = NonNullable<Home['shipments']>[number];
 type Status = { status: string };
-type Tone = Exclude<keyof typeof parcelTones, 'ink'>;
 export type ParcelIcon = ComponentType<{ size?: number; color?: string }>;
-type StatusInfo = { label: string; icon: ParcelIcon; tone?: Tone; progress?: number; update?: string };
+type StatusInfo = { label: string; icon: ParcelIcon; progress?: number; update?: string };
 
 const statuses = new Map<string, StatusInfo>([
-  ['booked', { label: 'Booked', tone: 'yellow', icon: SolidBox, progress: .1, update: 'We have your booking.' }],
+  ['booked', { label: 'Booked', icon: SolidBox, progress: .1, update: 'We have your booking.' }],
   ['assigned', { label: 'Driver assigned', icon: SolidTruck, update: 'A driver has been given this parcel.' }],
-  ['picked_up', { label: 'Picked up', tone: 'violet', icon: SolidTruck, progress: .3, update: 'Picked up and on its way to our hub.' }],
-  ['in_transit', { label: 'In transit', tone: 'violet', icon: SolidTruck, progress: .55, update: 'Moving through our delivery network.' }],
-  ['out_for_delivery', { label: 'Out for delivery', tone: 'mint', icon: SolidTruck, progress: .8, update: 'Left our hub for delivery.' }],
-  ['failed', { label: 'Delivery attempted', tone: 'coral', icon: CircleAlert, progress: .8, update: "We tried to deliver but couldn't." }],
-  ['delivered', { label: 'Delivered', tone: 'green', icon: Check, progress: 1, update: 'Your parcel was delivered.' }],
+  ['picked_up', { label: 'Picked up', icon: SolidTruck, progress: .3, update: 'Picked up and on its way to our hub.' }],
+  ['in_transit', { label: 'In transit', icon: SolidTruck, progress: .55, update: 'Moving through our delivery network.' }],
+  ['out_for_delivery', { label: 'Out for delivery', icon: SolidTruck, progress: .8, update: 'Left our hub for delivery.' }],
+  ['failed', { label: 'Delivery attempted', icon: CircleAlert, progress: .8, update: "We tried to deliver but couldn't." }],
+  ['delivered', { label: 'Delivered', icon: Check, progress: 1, update: 'Your parcel was delivered.' }],
   ['returned', { label: 'Returned', icon: SolidBox, update: 'Returned to the sender.' }],
   ['cancelled', { label: 'Cancelled', icon: X, update: 'This booking was cancelled.' }],
+  ['placed', { label: 'Placed', icon: SolidReceipt }],
+  ['preparing', { label: 'Preparing', icon: SolidFood }],
+  ['ready', { label: 'Ready', icon: Check }],
+  ['open', { label: 'Open', icon: SolidChat }],
+  ['resolved', { label: 'Resolved', icon: Check }],
 ]);
 
 export const emptyShipments: Shipment[] = [];
@@ -96,11 +100,12 @@ export function parcelDate(rib: Portal, value?: string | null) {
 
 export function StatusPill({ status, variant }: { status: string; variant?: 'outline' }) {
   const c = useTheme();
-  const { icon: Icon, tone, label } = statusInfo({ status });
+  const { icon: Icon, label } = statusInfo({ status });
+  const fill = statusFill(statusOf({ status }));
   const outline = variant === 'outline';
-  const ink = outline || tone ? parcelTones.ink : c.ink;
+  const ink = outline || fill ? parcelTones.ink : c.ink;
   return <View style={[parcelStyles.pill, {
-    backgroundColor: outline ? undefined : tone ? parcelTones[tone] : c.tile,
+    backgroundColor: outline ? undefined : fill ?? c.tile,
     borderWidth: outline ? 1 : 0, borderColor: ink,
   }]}>
     <Icon size={17} color={ink} />

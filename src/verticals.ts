@@ -85,9 +85,20 @@ export const pastels = {
   light: { fill: ['#ffedd5', '#fce7f3', '#dcfce7', '#ede9fe', '#e0f2fe', '#fef9c3'], ink: ['#c2410c', '#be185d', '#15803d', '#6d28d9', '#0369a1', '#a16207'] },
   dark: { fill: ['#3a2a1c', '#3a2230', '#1c3326', '#2b2642', '#1c2f3d', '#3a3520'], ink: ['#fdba74', '#f9a8d4', '#86efac', '#c4b5fd', '#7dd3fc', '#fde047'] },
 };
+/** Status colours and the courier's palette; text on them is always `ink`. */
 export const parcelTones = {
   yellow: '#F9CD61', violet: '#7679FE', coral: '#F66554', mint: '#C6D6C8', green: '#2FB865', ink: '#1b1b1b',
 } as const;
+/** One colour per status everywhere: yellow waiting, violet under way, mint nearly there, green done, coral went wrong. */
+const statusTones: Record<string, Exclude<keyof typeof parcelTones, 'ink'>> = {
+  placed: 'yellow', booked: 'yellow', open: 'yellow',
+  preparing: 'violet', picked_up: 'violet', in_transit: 'violet',
+  ready: 'mint', out_for_delivery: 'mint',
+  delivered: 'green', resolved: 'green',
+  cancelled: 'coral', failed: 'coral', overdue: 'coral',
+};
+export const statusFill = (status: string): string | undefined =>
+  Object.hasOwn(statusTones, status) ? parcelTones[statusTones[status]] : undefined;
 /** Card colours of Home's deck, in order. */
 export const deckTones: Record<Layout, string[]> = {
   logistics: [parcelTones.yellow, parcelTones.violet, parcelTones.coral],

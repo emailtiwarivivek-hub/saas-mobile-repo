@@ -38,6 +38,10 @@ We copy no brand: no names, logos, colours or artwork from any other app.
   swiped or tapped through, each with the business's drawing cut off in its corner (`home/art.tsx`: box, burger, suitcase,
   dumbbell, books, medicine). Then the customer number as a barcode (`CounterPass`), the figure tiles, graphs and lists.
   The drawings are our own and carry no brand marks; the medicine has a green cross because the red one is protected.
+- **Statuses:** one colour each, from `statusFill` in `src/verticals.ts`, as a filled pill with dark text: yellow waiting (placed,
+  booked, open), violet under way (preparing, in transit), mint nearly there (ready, out for delivery), green done (delivered,
+  resolved), coral went wrong (cancelled, failed, overdue). On a deck card the pill is only outlined, as the card is coloured.
+  Progress bars are green. Always with the word, never colour alone.
 - **Barcode:** Code 39, always dark bars on white, because scanners can't read it inverted. Staff scan it into the web app's
   search; "Check pass" takes only the QR pass.
 - **Figure tiles:** figure big, label small and muted, each with an icon on its own soft colour from `pastels`
