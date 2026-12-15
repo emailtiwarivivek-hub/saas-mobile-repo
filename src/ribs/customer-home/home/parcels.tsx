@@ -128,8 +128,8 @@ export const parcelStyles = StyleSheet.create({
   disc: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   pill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', minHeight: 32,
     paddingHorizontal: 12, paddingVertical: 4, gap: 6, borderRadius: 999, maxWidth: '100%' },
-  tiles: { flexDirection: 'row', gap: 8 },
-  tileSlot: { flex: 1, minWidth: 0 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tileSlot: { flexGrow: 1, flexBasis: '45%', minWidth: 0 },
   tile: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 12, gap: 10,
     minHeight: 72, borderRadius: 22, borderCurve: 'continuous' },
 });

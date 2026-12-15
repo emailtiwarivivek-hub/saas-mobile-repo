@@ -1,12 +1,12 @@
-import { createElement, isValidElement, memo, useContext, useId, useLayoutEffect, useState, useEffect, useRef, type ComponentRef, type ComponentType, type ReactElement, type ReactNode } from 'react';
+import { createElement, isValidElement, memo, useContext, useLayoutEffect, useState, useEffect, useRef, type ComponentRef, type ComponentType, type ReactElement, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Platform, ScrollView, RefreshControl, StyleSheet, Image, Pressable as NativePressable, type PressableProps, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Text, TextInput, AnimatedText } from './text';
-import { ArrowDownRight, ArrowUpRight, CalendarDays, Check, ChevronDown, ChevronRight, Minus, Package, Plus, Utensils, Wallet, House, ReceiptText, Search, Trash2, UserRound, X, type LucideIcon } from 'lucide-react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { ArrowDownRight, ArrowUpRight, Check, ChevronDown, ChevronRight, Minus, Plus, Search, Trash2, X, type LucideIcon } from 'lucide-react-native';
+import Svg, { Path } from 'react-native-svg';
 import { BusinessStyle, OnBand, inkOn, isDark, labelledTabColors, shadow, size, space, type, useTheme } from './theme';
 import { Entrance, Refreshing, useBump, useTransition, usePressScale, useShimmer, Sheet, SheetNavigation, animate, useReducedMotion, useCloseSheet } from './motion';
 import { parcelTones, tabLabel, type Tab, type VerticalConfig } from './verticals';
-import { SolidBox, SolidHome, SolidUser } from './solid-icons';
+import { SolidBox, SolidCalendar, SolidFood, SolidHome, SolidReceipt, SolidUser, SolidWallet } from './solid-icons';
 
 const row = { flexDirection: 'row', alignItems: 'center', gap: space.sm } as const;
 const center = { alignItems: 'center', justifyContent: 'center' } as const;
@@ -48,35 +48,16 @@ export function Brand({ onPaper = false }: { onPaper?: boolean }) {
     <Text style={[type.brand, { color: onPaper ? c.ink : '#fff' }]}>Blade</Text></View>;
 }
 
-/** A content card. `band` makes it the business's dark focal block (text inside turns light). */
-/** The business's gradient behind a focal card: deep band colour into the accent, with two soft light circles. */
-export function Glow({ config }: { config: VerticalConfig }) {
-  // Drawn at the card's measured size: a percentage-sized Svg doesn't fill the card on iOS, and stretching would make the circles ovals.
-  const [box, setBox] = useState({ w: 0, h: 0 });
-  const id = 'glow' + useId().replace(/[^a-zA-Z0-9]/g, '');
-  const { w, h } = box;
-  return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-    onLayout={e => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-    {w > 0 && <Svg width={w} height={h}>
-      <Defs><LinearGradient id={id} x1="0" y1={h} x2={w} y2="0" gradientUnits="userSpaceOnUse">
-        <Stop offset="0" stopColor={config.band} /><Stop offset="1" stopColor={config.accent} />
-      </LinearGradient></Defs>
-      <Rect x="0" y="0" width={w} height={h} fill={'url(#' + id + ')'} />
-      <Circle cx={w - h * 0.15} cy={-h * 0.05} r={h * 0.55} fill="#ffffff" opacity={0.1} />
-      <Circle cx={w + h * 0.1} cy={h * 0.45} r={h * 0.4} fill="#ffffff" opacity={0.08} />
-    </Svg>}
-  </View>;
-}
+/** A content card. `band` fills it with the business's colour, with dark text. */
 export function Card({ children, style, band = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; band?: boolean }) {
   const c = useTheme();
   const config = useContext(BusinessStyle);
   const focal = band && config;
-  // White cards on a white page: a 1px line keeps them apart (no shadows).
   const card = <View style={[{
     backgroundColor: focal ? config.band : c.paper, borderRadius: c.cardRadius + (focal ? 4 : 0), borderCurve: 'continuous',
     overflow: focal ? 'hidden' : 'visible', padding: focal ? 18 : 16, gap: space.sm },
     { borderWidth: focal || c.flat ? 0 : 1, borderColor: c.line }, !c.dark && !focal && shadow, style]}>
-    {focal && <Glow config={config} />}{children}</View>;
+    {children}</View>;
   return band ? <OnBand.Provider value>{card}</OnBand.Provider> : card;
 }
 
@@ -184,7 +165,7 @@ export function BadgeIconButton({ icon: Icon, badge = false, onPress, accessibil
       : { width: 38, height: 38, borderRadius: 19, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line }]}>
     <Icon size={outlined ? 22 : dark ? 19 : 18} color={dark ? '#ffffff' : c.ink} strokeWidth={2} />
     {badge ? <View pointerEvents="none" accessible={false}
-      style={{ position: 'absolute', top: outlined ? 4 : 7, right: outlined ? 4 : dark ? 7 : 5, width: 8, height: 8, borderRadius: 4,
+      style={{ position: 'absolute', top: outlined ? 5 : 7, right: outlined ? 5 : dark ? 7 : 5, width: 8, height: 8, borderRadius: 4,
         backgroundColor: outlined ? parcelTones.coral : accent }} /> : null}
   </Pressable>;
 }
@@ -311,15 +292,11 @@ export function SearchField({ value, change, label }: { value: string; change: (
   </View>;
 }
 
-const icons = { Home: House, Order: Utensils, Orders: ReceiptText, Classes: CalendarDays, Timetable: CalendarDays, Fees: Wallet, Parcels: Package, Profile: UserRound };
-const solidIcons = { Home: SolidHome, Parcels: SolidBox, Profile: SolidUser };
+const tabIcons = { Home: SolidHome, Order: SolidFood, Orders: SolidReceipt, Classes: SolidCalendar, Timetable: SolidCalendar, Fees: SolidWallet, Parcels: SolidBox, Profile: SolidUser };
 const tabSlot = 56;
 const labelledSlot = 72;
+/** Full-width black bar; the open tab is a light pill that slides and carries its name. */
 export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab; select: (tab: Tab) => void }) {
-  const c = useTheme();
-  const config = useContext(BusinessStyle);
-  const accent = config ? (c.dark && config.accent === '#111214' ? c.cta : config.accent) : c.primary;
-  const activeInk = inkOn(accent);
   const reduced = useReducedMotion();
   const index = Math.max(0, tabs.indexOf(active));
   const position = useRef(new Animated.Value(index)).current;
@@ -327,30 +304,10 @@ export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab;
     if (reduced === false) animate(position, index, 160); else position.setValue(index);
     return () => position.stopAnimation();
   }, [index, position, reduced]);
-  if (config?.labelledTabs) return <LabelledTabs tabs={tabs} active={active} select={select} position={position} />;
-  return <View accessibilityRole="tablist" style={[uiStyles.tabBar, c.dark && { borderColor: c.line }]}>
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, uiStyles.tabCircles]}>
-      {tabs.map(tab => <View key={tab} style={[uiStyles.tabCircle, c.dark && { backgroundColor: c.line }]} />)}
-    </View>
-    <Animated.View pointerEvents="none" style={[uiStyles.activeTabCircle, { backgroundColor: accent,
-      transform: [{ translateX: Animated.multiply(position, tabSlot) }] }]} />
-    {tabs.map(tab => {
-      const Icon = icons[tab];
-      const selected = tab === active;
-      return <Pressable key={tab} accessibilityRole="tab" aria-selected={selected} accessibilityState={{ selected }} accessibilityLabel={tabLabel(tab)} onPress={() => select(tab)}
-        style={uiStyles.tabButton}>
-        <Icon size={21} color={selected ? activeInk : '#fff'} strokeWidth={selected ? 2.1 : 1.8} />
-      </Pressable>;
-    })}
-  </View>;
-}
-
-function LabelledTabs({ tabs, active, select, position }: {
-  tabs: Tab[]; active: Tab; select: (tab: Tab) => void; position: Animated.Value;
-}) {
   const { width } = useWindowDimensions();
   const barWidth = Math.min(420, width - 32);
-  const slot = width < 350 ? tabSlot : labelledSlot;
+  // Keep room for the open tab's name.
+  const slot = width < 350 || (tabs.length > 3 && width < 420) ? tabSlot : labelledSlot;
   const selectedWidth = barWidth - 14 - (tabs.length - 1) * slot;
   return <View accessibilityRole="tablist" style={[uiStyles.tabBar, { width: barWidth, padding: 6, backgroundColor: '#111111', borderColor: '#111111' }]}>
     <Animated.View pointerEvents="none" style={{
@@ -358,7 +315,7 @@ function LabelledTabs({ tabs, active, select, position }: {
       backgroundColor: labelledTabColors.fill, transform: [{ translateX: Animated.multiply(position, slot) }],
     }} />
     {tabs.map(tab => {
-      const Icon = solidIcons[tab as keyof typeof solidIcons] ?? icons[tab];
+      const Icon = tabIcons[tab];
       const selected = tab === active;
       const label = tabLabel(tab);
       return <Pressable key={tab} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }}
@@ -487,7 +444,7 @@ export function Segmented<T extends string>({ options, value, change, label }: {
 }
 
 const uiStyles = StyleSheet.create({
-  outlinedButton: { width: 52, height: 52, borderRadius: 26, borderWidth: 1, borderColor: '#5c5c5c' },
+  outlinedButton: { width: 56, height: 56, borderRadius: 28, borderWidth: 1, borderColor: '#5c5c5c' },
   statCard: {
     minHeight: 96,
     padding: space.md,

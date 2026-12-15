@@ -8,7 +8,7 @@ import {
   Beef, CakeSlice, ChevronRight, Coffee, Cookie, Croissant, CupSoda, Drumstick, Egg, Fish, Heart, IceCreamCone, LayoutGrid,
   Leaf, Percent, Pizza, Salad, Sandwich, ReceiptText, ShoppingBag, Soup, Star, Tag, Utensils, Wallet, Wine, type LucideIcon,
 } from 'lucide-react-native';
-import { AddStepper, Checkbox, EmptyState, Glow, Pressable, Action, Card, Chip, Copy, DetailSheet, FilterChip, HeroFigure, ListPage, Notice, SearchField } from '../../ui';
+import { AddStepper, Checkbox, EmptyState, Pressable, Action, Card, Chip, Copy, DetailSheet, FilterChip, HeroFigure, ListPage, Notice, SearchField } from '../../ui';
 import { hiddenFigure, inkOn, shadow, space, type, useBalanceHidden, useTheme } from '../../theme';
 import type { Home, Menu, PlaceOrderResponse } from '../../lib/portal';
 import type { Portal } from '../customer-home/interactor';
@@ -326,7 +326,7 @@ function ItemSheet({
         ))}
         <Notice text={error} />
         <View style={[rowStyle, { gap: 16 }]}>
-          <AddStepper wide qty={qty} label={item.name} accent={rib.config.accent} disabled={!orderable || qty >= 100}
+          <AddStepper wide qty={qty} label={item.name} accent={accentInk} disabled={!orderable || qty >= 100}
             add={() => setQty(Math.min(100, qty + 1))} remove={() => setQty(Math.max(1, qty - 1))} />
           <View style={{ flex: 1 }}>
             <Action
@@ -458,7 +458,7 @@ function CartSheet({
                           <Text numberOfLines={2} style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>{options || rib.money(unit(line)) + ' each'}</Text>
                           <Text style={[type.mono, { fontSize: 13, lineHeight: 17, fontWeight: '700', color: c.ink }]}>{rib.money(lineTotal(line))}</Text>
                         </View>
-                        <AddStepper qty={line.qty} label={line.item.name} accent={rib.config.accent} disabled={busy || line.qty >= 100}
+                        <AddStepper qty={line.qty} label={line.item.name} accent={c.dark ? rib.config.tint : rib.config.accent} disabled={busy || line.qty >= 100}
                           add={() => flow.quantity(i, line.qty + 1)} remove={() => !busy && flow.quantity(i, line.qty - 1)} />
                       </View>
                     </Entrance>
@@ -677,7 +677,7 @@ export function CustomerMenuRouter({
   const itemCount = state.cart.lines.reduce((count, line) => count + line.qty, 0);
   const { tax, total } = cartTotals(state.cart.lines);
   const c = useTheme();
-  const accent = rib.config.accent;
+  const accent = c.dark ? rib.config.tint : rib.config.accent;
   const cartVisibility = useTransition(itemCount > 0 ? 1 : 0);
   const cartScale = useBump(itemCount + '/' + total, true);
   const categories = [...new Set(outlet?.items.map((i) => i.category))];
@@ -1007,7 +1007,7 @@ export function CustomerMenuRouter({
             style={[
               {
                 height: 58,
-                borderRadius: 18, borderCurve: 'continuous',
+                borderRadius: 29, borderCurve: 'continuous',
                 paddingHorizontal: 12,
                 gap: 10,
                 backgroundColor: rib.config.band,
@@ -1018,9 +1018,8 @@ export function CustomerMenuRouter({
               !c.dark && shadow,
             ]}
           >
-            <Glow config={rib.config} />
             {(() => {
-              const fg = inkOn(rib.config.band);
+              const fg = rib.config.bandInk;
               return (
                 <>
                   <View
@@ -1055,7 +1054,7 @@ export function CustomerMenuRouter({
                       backgroundColor: fg,
                     }}
                   >
-                    <Text style={{ fontSize: 13, lineHeight: 16, fontWeight: '700', color: rib.config.band }}>View cart</Text>
+                    <Text style={{ fontSize: 13, lineHeight: 16, fontWeight: '600', color: rib.config.band }}>View cart</Text>
                     <ChevronRight size={15} color={rib.config.band} strokeWidth={2.5} />
                   </View>
                 </>

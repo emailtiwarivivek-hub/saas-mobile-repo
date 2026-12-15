@@ -11,8 +11,8 @@ import { Text, TextInput } from '../../text';
 import { radius, space, type, useTheme } from '../../theme';
 import { Action, Card, Copy, DateGroupCard, DetailSheet, EmptyState, IconButton, InfoRow, Notice, Pressable, Segmented, Skeleton } from '../../ui';
 import { groupByDay } from '../customer-home/home/shared';
-import { SolidBox, SolidTruck } from '../../solid-icons';
-import { ParcelTiles, StatusPill, parcelStyles, statusInfo } from '../customer-home/home/parcels';
+import { SolidBed, SolidBox, SolidCalendar, SolidChat, SolidDumbbell, SolidTruck } from '../../solid-icons';
+import { ParcelTiles, type ParcelIcon, type ParcelTile, StatusPill, parcelStyles, statusInfo } from '../customer-home/home/parcels';
 import { ordersOf, shipmentLabel, type Portal } from '../customer-home/interactor';
 
 type RequestCategory = { label: string; icon: typeof ClipboardList; subject?: string; dates?: boolean };
@@ -39,6 +39,7 @@ const tabs = [
 type Update = { id: string; at: number; title: string; detail?: string; icon: typeof ReceiptText; parcel?: { number: number; status: string } };
 type Seen = { update: number; reminderDay: string };
 const emptyUpdates: Update[] = [];
+const noTiles: ParcelTile[] = [];
 const byTime = (a: Update, b: Update) => b.at - a.at;
 
 function timeOf(value: string) {
@@ -411,20 +412,20 @@ const RequestRow = memo(function RequestRow({ item, rib }: { item: HelpRequest; 
   </Card></RefreshRow></Entrance>;
 });
 
-const shortcuts = ['appointment', 'late_checkout', 'extend_stay', 'trainer_question', 'teacher_message', 'pickup', 'delivery_change'];
 
 /** Buttons on Home for the requests this business takes, so they aren't only behind the bell. */
-export function RequestActions({ rib, tiles = false }: { rib: Portal; tiles?: boolean }) {
-  // Read the categories the front desk accepts for this profile, using the notifications cache.
+const requestIcons: Record<string, ParcelIcon> = {
+  appointment: SolidCalendar, late_checkout: SolidCalendar, extend_stay: SolidBed, trainer_question: SolidDumbbell, teacher_message: SolidChat,
+  pickup: SolidTruck, delivery_change: SolidBox,
+};
+/** Home's shortcut tiles: the business's own first, then the requests its front desk accepts for this profile. */
+export function RequestActions({ rib, first = noTiles }: { rib: Portal; first?: ParcelTile[] }) {
   const categories = useQuery({ queryKey: rib.requestsKey, queryFn: rib.listRequests, select: data => data.categories, retry: false });
   const [category, setCategory] = useState<string | null>(null);
-  const available = (tiles ? ['pickup', 'delivery_change'] : shortcuts).filter(key => categories.data?.includes(key));
+  const items = [...first, ...Object.keys(requestIcons).filter(key => categories.data?.includes(key))
+    .map(key => ({ label: requestCategories.get(key)!.subject!, icon: requestIcons[key], onPress: () => setCategory(key) }))];
   return <>
-    {available.length ? <Entrance>{tiles ? <ParcelTiles items={available.map(key => {
-      return { label: requestCategories.get(key)!.subject!, icon: key === 'pickup' ? SolidTruck : SolidBox, onPress: () => setCategory(key) };
-    })} /> : <Card>
-      {available.map(key => <Action key={key} label={requestCategories.get(key)!.subject!} onPress={() => setCategory(key)} />)}
-    </Card>}</Entrance> : null}
+    {items.length ? <Entrance><ParcelTiles items={items} /></Entrance> : null}
     {category ? <RequestSheet rib={rib} category={category} close={() => setCategory(null)} /> : null}
   </>;
 }

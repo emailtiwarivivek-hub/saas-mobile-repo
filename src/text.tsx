@@ -17,9 +17,9 @@ const jakarta: Record<string, string> = {
 };
 
 // Fonts loaded at runtime (Expo Go) are one family per weight, so fontWeight must become fontFamily.
-// A business may have its own typeface (verticals.ts `font`); everything else is Plus Jakarta Sans.
+// Poppins inside a business, Plus Jakarta Sans on the screens before it (get started, sign in, profiles).
 function useFont<P extends { style?: unknown }>(props: P): P {
-  const byWeight = useContext(BusinessStyle)?.font === 'poppins' ? poppins : jakarta;
+  const byWeight = useContext(BusinessStyle) ? poppins : jakarta;
   const flat = StyleSheet.flatten(props.style as never) as { fontWeight?: string | number; fontFamily?: string } | undefined;
   if (flat?.fontFamily) return props;
   return { ...props, style: [props.style, { fontFamily: byWeight[String(flat?.fontWeight ?? '400')] ?? byWeight['400'], fontWeight: 'normal' }] };

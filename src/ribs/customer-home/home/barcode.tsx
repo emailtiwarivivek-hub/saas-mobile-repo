@@ -1,6 +1,14 @@
 /** The customer's account number as a real Code 39 barcode, which the desk's scanner types into its search box. */
 import { useMemo } from 'react';
+import { ChevronRight } from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { Entrance } from '../../../motion';
+import { Text } from '../../../text';
+import { useTheme, white } from '../../../theme';
+import { Pressable } from '../../../ui';
+import { parcelTones } from '../../../verticals';
+import { parcelStyles } from './parcels';
 
 // Nine elements per character (bar, space, bar, …): 1 is wide.
 const codes: Record<string, string> = {
@@ -35,3 +43,24 @@ export function Barcode({ text, color, height }: { text: string; color: string; 
     <Path d={bars.path} fill={color} />
   </Svg> : null;
 }
+
+/** The customer number as a barcode with their pass behind it. Dark bars on white in both modes: scanners can't read them the other way round. */
+export function CounterPass({ code, open }: { code?: string | null; open: () => void }) {
+  const c = useTheme();
+  const scannable = !!code && !!code39(code);
+  return <Entrance><Pressable accessibilityRole="button" accessibilityLabel={['Show my pass', code && 'customer number ' + code].filter(Boolean).join(', ')}
+    onPress={open} style={styles.pass}>
+    {scannable ? <View style={styles.barcode}><Barcode text={code} color={parcelTones.ink} height={52} /></View> : null}
+    <View style={[parcelStyles.row, { justifyContent: 'center' }]}>
+      <Text style={{ color: c.ink, fontSize: 13, lineHeight: 18, textAlign: 'center' }}>
+        {scannable ? code + '. Scan me at the counter' : 'Show my pass at the counter'}
+      </Text>
+      <ChevronRight size={16} color={c.ink} />
+    </View>
+  </Pressable></Entrance>;
+}
+
+const styles = StyleSheet.create({
+  pass: { gap: 8, paddingVertical: 16 },
+  barcode: { backgroundColor: white, borderRadius: 22, borderCurve: 'continuous', paddingVertical: 12, paddingHorizontal: 8 },
+});

@@ -4,10 +4,10 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../text';
 import { useQuery } from '@tanstack/react-query';
-import { Bell, QrCode } from 'lucide-react-native';
-import { Action, BadgeIconButton, EmptyState, Pressable, SuccessMoment, Card, Copy, ListPage, Notice, PillTabBar, Skeleton, VerticalMark } from '../../ui';
+import { QrCode } from 'lucide-react-native';
+import { Action, BadgeIconButton, EmptyState, SuccessMoment, Card, Copy, ListPage, Notice, PillTabBar, Skeleton } from '../../ui';
 import { SolidBell } from '../../solid-icons';
-import { BusinessStyle, space, type, useTheme } from '../../theme';
+import { BusinessStyle, space, useTheme } from '../../theme';
 import { EntranceGroup, Entrance, TabContent } from '../../motion';
 import { message } from '../../lib/api';
 import type { OrderSummary } from '../../lib/portal';
@@ -59,7 +59,7 @@ export function CustomerHomeRouter({
   const insets = useSafeAreaInsets();
   const { config, profile } = rib;
   const food = config.tabs.includes('Order');
-  const { day, time } = rib.clock();
+  const { day } = rib.clock();
   const home = useQuery({
     queryKey: ['portal', profile.person_id, 'home'],
     queryFn: rib.home,
@@ -333,29 +333,10 @@ export function CustomerHomeRouter({
       <Action label="Retry" loading={refreshing} onPress={refresh} />
     </View>
   );
-  const firstName = profile.name.trim().split(/\s+/)[0] ?? '';
-  const greeting = time < '12:00' ? 'Good morning' : time < '17:00' ? 'Good afternoon' : 'Good evening';
-  const initials = profile.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
-  const hasProfile = config.tabs.includes('Profile');
-  const prompt = config.prompt;
-  const avatarStyle = {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderCurve: 'continuous' as const,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    backgroundColor: config.tint,
-  };
-  const avatarText = (
-    <Text style={[type.label, { fontWeight: '600', color: config.accent }]}>
-      {initials || '·'}
-    </Text>
-  );
   return (
     <BusinessStyle.Provider value={config}>
       <ReminderSync rib={rib} home={data} />
-      <View style={{ flex: 1, backgroundColor: config.largeTitle ? config.darkPage : '#0b0b0c' }}>
+      <View style={{ flex: 1, backgroundColor: config.darkPage }}>
         <StatusBar style="light" />
         <View
           style={{
@@ -367,77 +348,31 @@ export function CustomerHomeRouter({
             gap: space.md,
           }}
         >
-          {config.largeTitle ? (
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: '#a3a3a3' }}>{profile.business}</Text>
-              <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit
-                style={{ fontSize: 32, lineHeight: 40, fontWeight: '600', letterSpacing: -0.3, color: '#ffffff' }}>{tabLabel(tab)}</Text>
-            </View>
-          ) : <VerticalMark config={config} dark />}
-          {config.largeTitle ? null : tab === 'Home' ? (
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text
-                accessibilityRole="header"
-                numberOfLines={1}
-                style={[type.text, { fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: -0.2, color: '#ffffff' }]}
-              >
-                {profile.business}
-              </Text>
-              <Text numberOfLines={1} style={[type.label, { fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.75)' }]}>
-                {firstName ? greeting + ', ' + firstName : greeting}
-              </Text>
-            </View>
-          ) : (
-            <Text accessibilityRole="header" numberOfLines={1} style={[c.heading, { flex: 1, color: '#ffffff' }]}>
-              {tabLabel(tab)}
-            </Text>
-          )}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            {config.layout !== 'empty' ? <BadgeIconButton dark outlined={config.largeTitle} icon={QrCode} accessibilityLabel="My pass"
+          <Text accessibilityRole="header" numberOfLines={1}
+            style={{ flex: 1, fontSize: 28, lineHeight: 36, fontWeight: '500', color: '#ffffff' }}>{tabLabel(tab)}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            {config.layout !== 'empty' ? <BadgeIconButton dark outlined icon={QrCode} accessibilityLabel="My pass"
               onPress={() => setPassOpen(true)} /> : null}
             <BadgeIconButton
               dark
-              outlined={config.largeTitle}
-              icon={config.largeTitle ? SolidBell : Bell}
+              outlined
+              icon={SolidBell}
               badge={notifications.unread}
               accessibilityLabel={notifications.unread ? 'Notifications, unread updates' : 'Notifications'}
               onPress={() => selectNotifications('updates')}
             />
-            {config.largeTitle ? null : hasProfile ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Profile"
-                hitSlop={4}
-                onPress={() => select('Profile')}
-                style={avatarStyle}
-              >
-                {avatarText}
-              </Pressable>
-            ) : (
-              <View accessible={false} style={avatarStyle}>
-                {avatarText}
-              </View>
-            )}
           </View>
         </View>
         <View
           style={{
             flex: 1,
             backgroundColor: c.dark ? config.darkPage : config.page,
-            borderTopLeftRadius: config.largeTitle && c.dark ? 0 : 24,
-            borderTopRightRadius: config.largeTitle && c.dark ? 0 : 24,
+            borderTopLeftRadius: c.dark ? 0 : 24,
+            borderTopRightRadius: c.dark ? 0 : 24,
             borderCurve: 'continuous',
             overflow: 'hidden',
           }}
         >
-          {tab === 'Home' && prompt ? (
-            <View style={{ paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.xs }}>
-              <Text accessibilityRole="header" style={[c.heading, { color: c.ink }]}>
-                {prompt[0] + ' '}
-                <Text style={{ color: c.dark ? config.tint : config.accent }}>{prompt[1]}</Text>
-              </Text>
-            </View>
-          ) : null}
           <TabContent active={tab}>
             {tab === 'Order' && menu.data ? (
               <View style={{ flex: 1, paddingTop: space.md }}>
@@ -453,9 +388,8 @@ export function CustomerHomeRouter({
                 {tab === 'Home' && receipt !== null ? <SuccessMoment title={'Order #' + receipt + ' placed'} detail="We will show its progress here" accent={c.dark ? config.tint : config.accent} done={() => setReceipt(null)} /> :
                 <EntranceGroup key={data ? 'content' : 'loading'}>
                 {tab === 'Home' && pendingCard}
-                {tab === 'Home' && data && !config.homeNoticesLast ? <NoticesCard rib={rib} notices={data.notices} /> : null}
                 {body}
-                {tab === 'Home' && data && config.homeNoticesLast ? <NoticesCard rib={rib} notices={data.notices} /> : null}
+                {tab === 'Home' && data ? <NoticesCard rib={rib} notices={data.notices} /> : null}
                 </EntranceGroup>}
               </ListPage>
             )}

@@ -77,12 +77,11 @@ export function useTheme() {
     ...base,
     ...design?.palette?.[base.dark ? 'dark' : 'light'],
     /** Cards are plain fills without a border, and sheets use the page colour so the cards show on them. */
-    flat: !!design?.flat,
+    flat: !!design,
     page: design ? base.dark ? design.darkPage : design.page : base.page,
     paper: design ? base.dark ? design.darkSurface : design.surface : base.paper,
     cardRadius: design?.radius ?? radius,
     buttonRadius: design?.buttonRadius ?? 999,
-    elevation: design?.elevation ?? 'soft',
     display: design?.display,
     heading: { ...type.heading, ...design?.heading } as TextStyle,
     bodySize: design?.bodySize ?? 16,
@@ -93,7 +92,7 @@ export function useTheme() {
     edge: {} as ViewStyle,
   };
   if (!onBand || !design) return theme;
-  return { ...theme, edge: {} as ViewStyle, ink: design.bandInk, muted: design.bandInk + 'b8', subtle: design.bandInk + '8f', line: design.bandInk + '2e', paper: design.band, tile: design.bandInk + '1f' };
+  return { ...theme, edge: {} as ViewStyle, ink: design.bandInk, muted: design.bandInk, subtle: design.bandInk + 'bf', line: design.bandInk + '2e', paper: design.band, tile: design.bandInk + '1f' };
 }
 /** Readable text colour on a filled background. */
 export function inkOn(fill: string) {

@@ -175,7 +175,7 @@ export function SoftBarChart({
   const activeBar = bars[activeIndex];
   const max = scaleMax ?? Math.max(1, ...bars.map((b) => Math.max(0, b.value)));
   const height = (value: number) => Math.max(0, Math.min(92, (value / max) * 92));
-  const color = accent ?? (config ? (c.dark ? config.tint : config.accent) : c.primary);
+  const color = accent ?? config?.graph ?? c.primary;
   const inactiveOpacity = c.dark ? 0.24 : 0.18;
 
   const shownFigure = activeBar.figure !== undefined ? activeBar.figure : figure;
@@ -333,7 +333,7 @@ export function TrendAreaChart({
 
   if (!points.length) return null;
 
-  const color = accent ?? (config ? (c.dark ? config.tint : config.accent) : c.primary);
+  const color = accent ?? config?.graph ?? c.primary;
   const padX = 12;
   const padTop = 14;
   const padBottom = 14;
@@ -483,7 +483,7 @@ export function DonutRing({
   const config = useContext(BusinessStyle);
   const clamped = Math.min(1, Math.max(0, Number.isFinite(progress) ? progress : 0));
   const animated = useTransition(clamped, false, 0);
-  const color = accent ?? (config ? (c.dark ? config.tint : config.accent) : c.primary);
+  const color = accent ?? config?.graph ?? c.primary;
   const r = (diameter - strokeWidth) / 2;
   const center = diameter / 2;
   const circumference = 2 * Math.PI * r;
@@ -529,7 +529,6 @@ const compare = (now: number, before: number, show: (n: number) => string, prev:
 
 /** Spending per month for the last six months; hidden until at least two months have orders. */
 export function SpendChart({ rib, months }: { rib: Portal; months: Home['spend_by_month'] }) {
-  const c = useTheme();
   const hidden = useBalanceHidden();
   if (hidden || !months || months.filter((m) => m.amount > 0).length < 2) return null;
   const points: TrendPoint[] = months.map((m, n) => {
@@ -550,14 +549,12 @@ export function SpendChart({ rib, months }: { rib: Portal; months: Home['spend_b
       lowerIsBetter
       followSelection
       formatValue={rib.money}
-      accent={c.dark ? rib.config.tint : rib.config.accent}
     />
   );
 }
 
 /** Visits per week for the last eight weeks; hidden until at least two weeks have visits. */
 export function VisitsChart({ rib, weeks }: { rib: Portal; weeks: Home['visits_by_week'] }) {
-  const c = useTheme();
   if (!weeks || weeks.filter((w) => w.visits > 0).length < 2) return null;
   const visits = (n: number) => n + (n === 1 ? ' visit' : ' visits');
   const points: TrendPoint[] = weeks.map((w, n) => {
@@ -579,7 +576,6 @@ export function VisitsChart({ rib, weeks }: { rib: Portal; weeks: Home['visits_b
       lowerIsBetter={false}
       followSelection
       formatValue={visits}
-      accent={c.dark ? rib.config.tint : rib.config.accent}
     />
   );
 }

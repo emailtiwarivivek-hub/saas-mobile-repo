@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Animated, PanResponder, Platform, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Check, ChevronLeft, ChevronRight, Clock, MapPin, PackageCheck, Search, Share2, Truck } from 'lucide-react-native';
+import { useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Platform, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Check, ChevronLeft, Clock, MapPin, PackageCheck, Search, Share2, Truck } from 'lucide-react-native';
 import Svg, { Line } from 'react-native-svg';
 import type { Home } from '../../../lib/portal';
 import { openWebPage, webPageUrl } from '../../../lib/web';
-import { animate, Entrance, EntranceGroup, RefreshRow, useCloseSheet, useReducedMotion } from '../../../motion';
+import { Entrance, EntranceGroup, RefreshRow, useCloseSheet } from '../../../motion';
 import { Text, TextInput } from '../../../text';
 import { useTheme, white } from '../../../theme';
 import { Action, Card, Copy, EmptyState, FilterChip, ListPage, Notice, Pressable } from '../../../ui';
@@ -13,7 +13,8 @@ import { RequestActions, RequestSheet } from '../../customer-notifications/route
 import { shipmentLabel, type Portal } from '../interactor';
 import { Figures } from '../view';
 import { SoftBarChart } from './chart';
-import { Barcode, code39 } from './barcode';
+import { CounterPass } from './barcode';
+import { DashedLine, Deck } from './deck';
 import { ParcelArt } from './parcel-art';
 import { SolidBox } from '../../../solid-icons';
 import {
@@ -31,7 +32,6 @@ const statusGroups = [
 ];
 const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'short', timeZone: 'UTC' });
 const monthHeading = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const deckTones = [parcelTones.yellow, parcelTones.violet, parcelTones.coral];
 const ink = parcelTones.ink;
 const mutedInk = ink + 'bf';
 const trackRoute = (token: string) => 't/' + encodeURIComponent(token);
@@ -107,122 +107,12 @@ function deckStops(shipment: Shipment, rib: Portal, today: string) {
   return [{ place: shipment.hub?.trim() || origin, caption: booked }, { place: destination, caption: expected }].filter(stop => stop.place || stop.caption);
 }
 
-function DashedLine({ color }: { color: string }) {
-  return <View style={{ flex: 1, width: 2, marginBottom: -4 }}>
-    <Svg width={2} height="100%" style={StyleSheet.absoluteFill}><Line x1={1} y1={0} x2={1} y2="100%" stroke={color} strokeDasharray="3 3" /></Svg>
-  </View>;
-}
-
-function DeckRoute({ stops }: { stops: ReturnType<typeof deckStops> }) {
-  return <View>
-    {stops.map(({ place, caption }, index) => <View key={index} style={{ flexDirection: 'row', gap: 12 }}>
-      <View style={{ alignItems: 'center', width: 14, paddingTop: 4 }}>
-        <View style={[styles.deckDot, { backgroundColor: index ? white : ink }]}>
-          {index ? <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: ink }} /> : null}
-        </View>
-        {index < stops.length - 1 ? <DashedLine color={ink} /> : null}
-      </View>
-      <View style={{ flex: 1, paddingBottom: index < stops.length - 1 ? 16 : 0 }}>
-        {caption ? <Text style={{ color: ink, fontSize: 13, lineHeight: 18 }}>{caption}</Text> : null}
-        {place ? <Text numberOfLines={1} style={{ color: ink, fontSize: 15, lineHeight: 20, fontWeight: '500' }}>{place}</Text> : null}
-      </View>
-    </View>)}
-  </View>;
-}
-
 function ParcelDeck({ shipments, rib, today, open }: { shipments: Shipment[]; rib: Portal; today: string; open: (number: number) => void }) {
-  const c = useTheme();
-  const reduced = useReducedMotion();
-  const { width } = useWindowDimensions();
-  const [chosen, choose] = useState(shipments[0].number);
-  const found = shipments.findIndex(item => item.number === chosen);
-  const index = Math.max(found, 0);
-  const shipment = shipments[index];
-  const stops = deckStops(shipment, rib, today);
-  if (found < 0) choose(shipment.number);
-  const size = width < 380 ? 120 : 168;
-  const edges = Math.min(shipments.length - 1, 2);
-  const [offset] = useState(() => new Animated.Value(0));
-  const [opacity] = useState(() => new Animated.Value(1));
-  const [rise] = useState(() => new Animated.Value(0));
-  const switching = useRef(false);
-  const nextIndex = (index + 1) % shipments.length;
-  useEffect(() => {
-    offset.setValue(0);
-    opacity.setValue(1);
-    rise.setValue(0);
-    switching.current = false;
-    return () => { offset.stopAnimation(); opacity.stopAnimation(); rise.stopAnimation(); };
-  }, [offset, opacity, rise, reduced]);
-  const next = (direction: number) => {
-    if (!edges || switching.current) return;
-    const number = shipments[nextIndex].number;
-    if (reduced !== false) {
-      choose(number);
-      return;
-    }
-    switching.current = true;
-    animate(opacity, 0, 160);
-    animate(offset, width * .35 * direction, 160, () => {
-      choose(number);
-      offset.setValue(0);
-      rise.setValue(16);
-      animate(opacity, 1, 160);
-      animate(rise, 0, 160, () => { switching.current = false; });
-    });
-  };
-  return <View style={{ gap: 12 }}>
-    <View style={{ paddingBottom: edges * 16 }}>
-      {Array.from({ length: edges }, (_, n) => edges - n).map(edge => (
-        <View key={edge} pointerEvents="none" style={[styles.edge, { left: 14 * edge, right: 14 * edge,
-          bottom: (edges - edge) * 16, backgroundColor: deckTones[((index + edge) % shipments.length) % deckTones.length] }]} />
-      ))}
-      <DeckGesture enabled={edges > 0} onSwipe={next}>
-        <Animated.View style={{ opacity, transform: [{ translateX: offset }, { translateY: rise }] }}>
-          <RefreshRow revision={shipment}>
-            <Pressable accessibilityRole="button" accessibilityLabel={[
-              `Parcel #${shipment.number}`, statusInfo(shipment).label, ...stops.flatMap(stop => [stop.caption, stop.place]),
-            ].filter(Boolean).join(', ')}
-              onPress={() => { if (!switching.current) open(shipment.number); }} style={[styles.deckCard, { backgroundColor: deckTones[index % deckTones.length] }]}>
-              <View style={parcelStyles.row}>
-                <View style={[parcelStyles.row, { flex: 1, minWidth: 0 }]}>
-                  <View style={[parcelStyles.disc, { backgroundColor: white }]}><SolidBox size={22} color={ink} /></View>
-                  <Text style={{ flexShrink: 1, color: ink, fontSize: 18, lineHeight: 24, fontWeight: '600' }}>#{shipment.number}</Text>
-                </View>
-                <View style={styles.deckStatus}><StatusPill status={shipment.status} variant="outline" /></View>
-              </View>
-              <View style={{ position: 'absolute', right: 0, bottom: -8 }} pointerEvents="none"><ParcelArt width={size} /></View>
-              <View style={{ flexGrow: 1, justifyContent: 'flex-end', marginRight: size - 12 }}>
-                <DeckRoute stops={stops} />
-              </View>
-            </Pressable>
-          </RefreshRow>
-        </Animated.View>
-      </DeckGesture>
-      {edges > 0 ? <View style={{ position: 'absolute', bottom: -20, left: 14, right: 14 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Show next parcel, ${nextIndex + 1} of ${shipments.length}`}
-          style={{ height: Math.max(44, edges * 16 + 20) }} onPress={() => next(-1)} />
-      </View> : null}
-    </View>
-    {edges > 0 ? <View accessible accessibilityLabel={`${index + 1} of ${shipments.length}`} style={styles.deckIndicator}>
-      {shipments.length > 6 ? <Text style={{ color: c.muted, fontSize: 12 }}>{index + 1} of {shipments.length}</Text>
-        : shipments.map((item, n) => <View key={item.number} style={{ height: 8, width: 8, borderRadius: 4,
-          backgroundColor: index === n ? c.ink : c.subtle }} />)}
-    </View> : null}
-  </View>;
-}
-
-function DeckGesture({ enabled, onSwipe, children }: { enabled: boolean; onSwipe: (direction: number) => void; children: ReactNode }) {
-  // One responder for the deck's lifetime: a refresh in the middle of a swipe must not lose it.
-  const latest = useRef({ enabled, onSwipe });
-  useEffect(() => { latest.current = { enabled, onSwipe }; });
-  // eslint-disable-next-line react-hooks/refs -- read only inside the touch handlers, never while rendering
-  const [pan] = useState(() => PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_, g) => latest.current.enabled && Math.abs(g.dx) >= 16 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
-    // dx starts over on grant, so this measures travel beyond the capture threshold.
-    onPanResponderRelease: (_, g) => { if (Math.abs(g.dx) >= 8) latest.current.onSwipe(g.dx < 0 ? -1 : 1); },
-  }));
-  return <View {...pan.panHandlers}>{children}</View>;
+  return <Deck layout="logistics" noun="parcel" cards={shipments.map(shipment => ({
+    id: String(shipment.number), revision: shipment, icon: SolidBox, title: '#' + shipment.number, label: `Parcel #${shipment.number}`,
+    pill: <StatusPill status={shipment.status} variant="outline" />, status: statusInfo(shipment).label,
+    stops: deckStops(shipment, rib, today), open: () => open(shipment.number),
+  }))} />;
 }
 
 export function ShipmentsHome({ rib, home, openParcel, showParcels, openPass, code }: {
@@ -246,7 +136,7 @@ export function ShipmentsHome({ rib, home, openParcel, showParcels, openPass, co
   }), [shipments]);
   return <>
     <Entrance><ParcelSearch shipments={shipments} open={openParcel} /></Entrance>
-    <RequestActions rib={rib} tiles />
+    <RequestActions rib={rib} />
     {active.length ? <Entrance>
       <View style={[parcelStyles.row, styles.wrap, { justifyContent: 'space-between' }]}>
         <Text accessibilityRole="header" style={[c.heading, { color: c.ink }]}>Active parcels ({active.length})</Text>
@@ -260,25 +150,14 @@ export function ShipmentsHome({ rib, home, openParcel, showParcels, openPass, co
         <View style={{ flex: 1 }}><Copy heading>Nothing on the way</Copy><Copy muted>Parcels you book will show up here.</Copy></View>
       </Card>
     </Entrance> : <EmptyState text="No parcels yet." />}
-    <Entrance><Pressable accessibilityRole="button" accessibilityLabel={['Show my pass', code && 'customer number ' + code].filter(Boolean).join(', ')}
-      onPress={openPass} style={styles.pass}>
-      {/* Dark bars on white in both modes: scanners can't read them the other way round. */}
-      {code && code39(code) ? <View style={styles.barcode}><Barcode text={code} color={ink} height={52} /></View> : null}
-      <View style={[parcelStyles.row, { justifyContent: 'center' }]}>
-        <Text style={{ color: c.ink, fontSize: 13, lineHeight: 18, textAlign: 'center' }}>
-          {code && code39(code) ? code + '. Scan me at the counter' : 'Show my pass at the counter'}
-        </Text>
-        <ChevronRight size={16} color={c.ink} />
-      </View>
-    </Pressable></Entrance>
+    <CounterPass code={code} open={openPass} />
     <Figures items={[
       { label: 'In delivery', value: active.length, caption: recentOnly, icon: Truck, open: () => showParcels('In delivery') },
       { label: 'Delivered', value: delivered, caption: recentOnly, icon: PackageCheck, open: () => showParcels('Delivered') },
     ]} />
     <SoftBarChart key={period} title={period === 'Monthly' ? 'Deliveries per month' : 'Recent shipments by status'}
       bars={period === 'Monthly' ? monthBars : statusBars} selectedIndex={period === 'Monthly' ? 5 : 0}
-      period={period} periods={periods} onPeriod={setPeriod} unit={period === 'Monthly' ? 'delivered' : 'parcels'}
-      accent={parcelTones.violet} />
+      period={period} periods={periods} onPeriod={setPeriod} unit={period === 'Monthly' ? 'delivered' : 'parcels'} />
   </>;
 }
 
@@ -522,17 +401,10 @@ export function ShipmentDetail({ shipment, rib, close, deliveryChange }: {
 const styles = StyleSheet.create({
   stack: { gap: 8 },
   search: { minHeight: 58, borderRadius: 999, paddingLeft: 22, paddingRight: 7 },
-  pass: { gap: 8, paddingVertical: 16 },
-  barcode: { backgroundColor: white, borderRadius: 22, borderCurve: 'continuous', paddingVertical: 12, paddingHorizontal: 8 },
   back: { width: 52, height: 52, borderRadius: 26, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   searchButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   wrap: { flexWrap: 'wrap' },
   viewAll: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
-  edge: { position: 'absolute', height: 80, borderRadius: 30, borderCurve: 'continuous' },
-  deckCard: { borderRadius: 30, borderCurve: 'continuous', padding: 16, minHeight: 200, gap: 12, overflow: 'hidden' },
-  deckStatus: { flexShrink: 1, maxWidth: '58%' },
-  deckDot: { width: 13, height: 13, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
-  deckIndicator: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
   ends: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   place: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '500' },
   date: { fontSize: 14, lineHeight: 20 },
