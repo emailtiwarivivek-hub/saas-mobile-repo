@@ -30,7 +30,7 @@ import { GymHome } from './home/gym';
 import { FeesRouter, SchoolHome, TimetableRouter } from './home/school';
 import { HospitalHome } from './home/hospital';
 import { ParcelsPage, ShipmentDetail, ShipmentsHome } from './home/logistics';
-import type { ParcelFilter } from './home/parcels';
+import type { ParcelFilter, Shipment } from './home/parcels';
 
 
 export function CustomerHomeRouter({
@@ -48,7 +48,7 @@ export function CustomerHomeRouter({
   const [requestedItem, requestItem] = useState<Item | null>(null);
   const [requestedCategory, requestCategory] = useState<string | null>(null);
   const [requestedOrder, requestOrder] = useState<number | null>(null);
-  const [requestedParcel, requestParcel] = useState<number | null>(null);
+  const [requestedParcel, setRequestedParcel] = useState<Shipment | null>(null);
   const [parcelFilter, setParcelFilter] = useState<ParcelFilter>('All');
   const [receipt, setReceipt] = useState<number | null>(null);
   const [trackingError, setTrackingError] = useState('');
@@ -189,8 +189,9 @@ export function CustomerHomeRouter({
     if (skipped) showToast(skipped === 1 ? "1 item isn't available right now" : `${skipped} items aren't available right now`);
   };
   const data = home.data;
-  const parcel = requestedParcel === null ? undefined : data?.shipments?.find(item => item.number === requestedParcel);
-  if (data && requestedParcel !== null && !parcel) requestParcel(null);
+  // A refresh may push the open parcel out of the latest 20: keep showing what we last knew, so a typed request isn't lost.
+  const parcel = data?.shipments?.find(item => item.number === requestedParcel?.number) ?? requestedParcel;
+  const requestParcel = (number: number) => setRequestedParcel(data?.shipments?.find(item => item.number === number) ?? null);
   const showParcels = (filter: ParcelFilter) => { setParcelFilter(filter); select('Parcels'); };
   const followParcel = (number: number) => {
     selectNotifications(null);
@@ -458,7 +459,7 @@ export function CustomerHomeRouter({
           close={() => selectNotifications(null)} notifications={notifications} refreshHome={home.refetch}
           openParcel={config.tabs.includes('Parcels') ? followParcel : undefined}
           homeLoading={home.isPending} homeError={home.error ? message(home.error) : ''} /> : null}
-        {parcel ? <ShipmentDetail key={parcel.number} shipment={parcel} rib={rib} close={() => requestParcel(null)}
+        {parcel ? <ShipmentDetail key={parcel.number} shipment={parcel} rib={rib} close={() => setRequestedParcel(null)}
           deliveryChange={notifications.requests.data?.categories?.includes('delivery_change') ?? false} /> : null}
       </View>
     </BusinessStyle.Provider>

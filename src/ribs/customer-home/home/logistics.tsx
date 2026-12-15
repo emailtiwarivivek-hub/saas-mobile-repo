@@ -15,7 +15,7 @@ import { Figures } from '../view';
 import { SoftBarChart } from './chart';
 import { ParcelArt } from './parcel-art';
 import {
-  activeParcels, bookedAt, deliveredAt, emptyShipments, eventsOf, isActive, isLate, isMoving, latestUpdate, matchesFilter,
+  activeParcels, bookedAt, deliveredAt, emptyShipments, eventsOf, isActive, isLate, latestUpdate, matchesFilter,
   newestParcels, parcelDate, parcelFilters, parcelPlaces, parcelStyles, ParcelTiles, parseParcelNumber, StatusPill, statusInfo,
   statusOf, timestampOf, type ParcelFilter, type Shipment,
 } from './parcels';
@@ -182,7 +182,7 @@ function ParcelDeck({ shipments, rib, today, open }: { shipments: Shipment[]; ri
             <Pressable accessibilityRole="button" accessibilityLabel={[
               `Parcel #${shipment.number}`, statusInfo(shipment).label, ...stops.flatMap(stop => [stop.caption, stop.place]),
             ].filter(Boolean).join(', ')}
-              onPress={() => open(shipment.number)} style={[styles.deckCard, { backgroundColor: deckTones[index % deckTones.length] }]}>
+              onPress={() => { if (!switching.current) open(shipment.number); }} style={[styles.deckCard, { backgroundColor: deckTones[index % deckTones.length] }]}>
               <View style={parcelStyles.row}>
                 <View style={[parcelStyles.row, { flex: 1, minWidth: 0 }]}>
                   <View style={[parcelStyles.disc, { backgroundColor: white }]}><Package size={20} color={ink} /></View>
@@ -198,9 +198,9 @@ function ParcelDeck({ shipments, rib, today, open }: { shipments: Shipment[]; ri
           </RefreshRow>
         </Animated.View>
       </DeckGesture>
-      {edges > 0 ? <View style={{ position: 'absolute', bottom: 0, left: 14, right: 14 }}>
+      {edges > 0 ? <View style={{ position: 'absolute', bottom: -20, left: 14, right: 14 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Show next parcel, ${nextIndex + 1} of ${shipments.length}`}
-          style={{ height: 44 }} onPress={() => next(-1)} />
+          style={{ height: Math.max(44, edges * 16 + 20) }} onPress={() => next(-1)} />
       </View> : null}
     </View>
     {edges > 0 ? <View accessible accessibilityLabel={`${index + 1} of ${shipments.length}`} style={styles.deckIndicator}>
@@ -212,11 +212,15 @@ function ParcelDeck({ shipments, rib, today, open }: { shipments: Shipment[]; ri
 }
 
 function DeckGesture({ enabled, onSwipe, children }: { enabled: boolean; onSwipe: (direction: number) => void; children: ReactNode }) {
-  const pan = PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_, g) => enabled && Math.abs(g.dx) >= 16 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+  // One responder for the deck's lifetime: a refresh in the middle of a swipe must not lose it.
+  const latest = useRef({ enabled, onSwipe });
+  useEffect(() => { latest.current = { enabled, onSwipe }; });
+  // eslint-disable-next-line react-hooks/refs -- read only inside the touch handlers, never while rendering
+  const [pan] = useState(() => PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_, g) => latest.current.enabled && Math.abs(g.dx) >= 16 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
     // dx starts over on grant, so this measures travel beyond the capture threshold.
-    onPanResponderRelease: (_, g) => { if (Math.abs(g.dx) >= 8) onSwipe(g.dx < 0 ? -1 : 1); },
-  });
+    onPanResponderRelease: (_, g) => { if (Math.abs(g.dx) >= 8) latest.current.onSwipe(g.dx < 0 ? -1 : 1); },
+  }));
   return <View {...pan.panHandlers}>{children}</View>;
 }
 
@@ -228,14 +232,7 @@ export function ShipmentsHome({ rib, home, openParcel, showParcels, openPass }: 
   const shipments = home.shipments ?? emptyShipments;
   const today = rib.clock().day;
   const active = useMemo(() => activeParcels(shipments), [shipments]);
-  const moving = active.filter(isMoving).length;
-  const delivered = shipments.filter(shipment => {
-    if (statusOf(shipment) !== 'delivered') return false;
-    const at = timestampOf(deliveredAt(shipment));
-    if (!Number.isFinite(at)) return false;
-    const day = rib.clock(at).day;
-    return day <= today && (Date.parse(today) - Date.parse(day)) / 86400000 < 30;
-  }).length;
+  const delivered = shipments.filter(item => matchesFilter(item, 'Delivered')).length;
   const recentOnly = shipments.length >= 20 ? 'Latest 20 parcels' : undefined;
   const monthBars = useMemo(() => monthlyBars(rib, today, shipments, home.shipments_by_month),
     [rib, today, shipments, home.shipments_by_month]);
@@ -273,8 +270,8 @@ export function ShipmentsHome({ rib, home, openParcel, showParcels, openPass }: 
       </Card>
     </Pressable></Entrance>
     <Figures items={[
-      { label: 'On the way', value: moving, caption: recentOnly, icon: Truck, open: () => showParcels('In delivery') },
-      { label: 'Delivered (30d)', value: delivered, caption: recentOnly, icon: PackageCheck, open: () => showParcels('Delivered') },
+      { label: 'In delivery', value: active.length, caption: recentOnly, icon: Truck, open: () => showParcels('In delivery') },
+      { label: 'Delivered', value: delivered, caption: recentOnly, icon: PackageCheck, open: () => showParcels('Delivered') },
     ]} />
     <SoftBarChart key={period} title={period === 'Monthly' ? 'Deliveries per month' : 'Recent shipments by status'}
       bars={period === 'Monthly' ? monthBars : statusBars} selectedIndex={period === 'Monthly' ? 5 : 0}
@@ -307,7 +304,7 @@ function ParcelCard({ shipment, rib, today, open }: { shipment: Shipment; rib: P
   const address = [receiver, destination].filter(Boolean).join(' · ');
   const late = isLate(shipment, today);
   const delivered = statusOf(shipment) === 'delivered' ? parcelDate(rib, deliveredAt(shipment)) : '';
-  const due = parcelDate(rib, shipment.due_on);
+  const due = isActive(shipment) ? parcelDate(rib, shipment.due_on) : '';
   const booked = parcelDate(rib, bookedAt(shipment));
   const date = delivered || due || booked;
   const dateLabel = delivered ? 'Delivered' : due ? (late ? 'Was due' : 'Expected') : 'Booked';

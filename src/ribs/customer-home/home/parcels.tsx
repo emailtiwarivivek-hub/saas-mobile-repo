@@ -17,8 +17,8 @@ const statuses = new Map<string, StatusInfo>([
   ['assigned', { label: 'Driver assigned', icon: Truck, update: 'A driver has been given this parcel.' }],
   ['picked_up', { label: 'Picked up', tone: 'violet', icon: Truck, progress: .3, update: 'Picked up and on its way to our hub.' }],
   ['in_transit', { label: 'In transit', tone: 'violet', icon: Truck, progress: .55, update: 'Moving through our delivery network.' }],
-  ['out_for_delivery', { label: 'Out for delivery', tone: 'mint', icon: Truck, progress: .8, update: 'Out for delivery. It should arrive today.' }],
-  ['failed', { label: 'Delivery attempted', tone: 'coral', icon: CircleAlert, progress: .8, update: "We tried to deliver but couldn't. We'll try again." }],
+  ['out_for_delivery', { label: 'Out for delivery', tone: 'mint', icon: Truck, progress: .8, update: 'Left our hub for delivery.' }],
+  ['failed', { label: 'Delivery attempted', tone: 'coral', icon: CircleAlert, progress: .8, update: "We tried to deliver but couldn't." }],
   ['delivered', { label: 'Delivered', tone: 'green', icon: Check, progress: 1, update: 'Your parcel was delivered.' }],
   ['returned', { label: 'Returned', icon: Package, update: 'Returned to the sender.' }],
   ['cancelled', { label: 'Cancelled', icon: X, update: 'This booking was cancelled.' }],
@@ -32,7 +32,6 @@ export const statusOf = (item: Status) => item.status.trim().toLowerCase().repla
 export const statusInfo = (item: Status): StatusInfo =>
   statuses.get(statusOf(item)) ?? { label: shipmentLabel(statusOf(item)), icon: Package };
 export const isActive = (item: Status) => !['delivered', 'returned', 'cancelled'].includes(statusOf(item));
-export const isMoving = (item: Status) => isActive(item) && statusOf(item) !== 'booked';
 export const isLate = (item: Pick<Shipment, 'status' | 'due_on'>, today: string) =>
   isActive(item) && !!item.due_on && item.due_on < today;
 
