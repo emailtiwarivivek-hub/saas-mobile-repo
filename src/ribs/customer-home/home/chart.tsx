@@ -102,9 +102,11 @@ function ChartPeriod({ period, periods, onPeriod }: { period?: string; periods?:
   const current = period ?? periods?.[0];
   if (!current || !onPeriod) return null;
   if (periods && periods.length > 1) {
-    return <Segmented label="Period" options={periods.map(label => ({ label, value: label }))} value={current} change={onPeriod} />;
+    return <View style={{ marginBottom: space.md }}>
+      <Segmented label="Period" options={periods.map(label => ({ label, value: label }))} value={current} change={onPeriod} />
+    </View>;
   }
-  return <View style={{ alignSelf: 'flex-end' }}>
+  return <View style={{ alignSelf: 'flex-end', marginBottom: space.md }}>
     <PeriodPill label={current} onPress={() => onPeriod(current)} accessibilityLabel={`Period: ${current}`} />
   </View>;
 }
