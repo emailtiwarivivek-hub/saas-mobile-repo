@@ -3,7 +3,7 @@ import { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWi
 import * as SecureStore from 'expo-secure-store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BedDouble, CalendarDays, Check, ClipboardList, Clock, Dumbbell, GraduationCap, MessageSquare, Package, Pill, ReceiptText, Stethoscope, Truck, X } from 'lucide-react-native';
+import { BedDouble, CalendarDays, Check, ChevronRight, ClipboardList, Clock, Dumbbell, GraduationCap, MessageSquare, Package, Pill, ReceiptText, Stethoscope, Truck, X } from 'lucide-react-native';
 import { message } from '../../lib/api';
 import type { HelpRequest, Home, RequestInput, Requests } from '../../lib/portal';
 import { Entrance, EntranceGroup, Refreshing, RefreshRow, useCloseSheet } from '../../motion';
@@ -11,6 +11,7 @@ import { Text, TextInput } from '../../text';
 import { radius, space, type, useTheme } from '../../theme';
 import { Action, Card, Copy, DateGroupCard, DetailSheet, EmptyState, IconButton, InfoRow, Notice, Pressable, Segmented, Skeleton } from '../../ui';
 import { groupByDay } from '../customer-home/home/shared';
+import { ParcelTiles, StatusPill, parcelStyles, statusInfo } from '../customer-home/home/parcels';
 import { ordersOf, shipmentLabel, type Portal } from '../customer-home/interactor';
 
 type RequestCategory = { label: string; icon: typeof ClipboardList; subject?: string; dates?: boolean };
@@ -34,7 +35,7 @@ const tabs = [
   { value: 'requests', label: 'Requests' },
 ] satisfies { value: NotificationsTab; label: string }[];
 
-type Update = { id: string; at: number; title: string; detail?: string; icon: typeof ReceiptText };
+type Update = { id: string; at: number; title: string; detail?: string; icon: typeof ReceiptText; parcel?: { number: number; status: string } };
 type Seen = { update: number; reminderDay: string };
 const emptyUpdates: Update[] = [];
 const byTime = (a: Update, b: Update) => b.at - a.at;
@@ -113,6 +114,7 @@ export function useCustomerNotifications(rib: Portal, home: Home | undefined, ho
         at: Date.parse(event.at),
         title: 'Parcel #' + parcel.number + ' · ' + shipmentLabel(event.status),
         icon: Package,
+        parcel: { number: parcel.number, status: event.status },
       }));
     }) ?? emptyUpdates;
     const replies = requests.data?.requests?.flatMap(request => request.reply && request.replied_at ? [{
@@ -204,13 +206,13 @@ function DaySeparator() {
   return <View style={styles.dayGap} />;
 }
 
-function RequestForm({ rib, categories, submit, sending, error, cancel, preset }: {
+function RequestForm({ rib, categories, submit, sending, error, cancel, preset, initialSubject }: {
   rib: Portal; categories: string[]; submit: (input: RequestInput) => void; sending: boolean; error: string; cancel: () => void;
-  preset?: string;
+  preset?: string; initialSubject?: string;
 }) {
   const c = useTheme();
   const [category, setCategory] = useState(preset ?? categories[0] ?? 'general');
-  const [subject, setSubject] = useState(requestCategories.get(category)?.subject ?? '');
+  const [subject, setSubject] = useState(initialSubject ?? requestCategories.get(category)?.subject ?? '');
   const [body, setBody] = useState('');
   const [reference, setReference] = useState('');
   const [from, setFrom] = useState('');
@@ -310,15 +312,16 @@ function useSendRequest(rib: Portal, onSent: (number: number) => void) {
   return { mutation, submit };
 }
 
-export function CustomerNotificationsSheet({ rib, tab, change, close, notifications, refreshHome, homeLoading, homeError }: {
+export function CustomerNotificationsSheet({ rib, tab, change, close, notifications, refreshHome, homeLoading, homeError, openParcel }: {
   rib: Portal; tab: NotificationsTab; change: (tab: NotificationsTab) => void; close: () => void;
   notifications: ReturnType<typeof useCustomerNotifications>; refreshHome: () => Promise<unknown>;
-  homeLoading: boolean; homeError: string;
+  homeLoading: boolean; homeError: string; openParcel?: (number: number) => void;
 }) {
   const { requests, updates, upcoming } = notifications;
   const [compose, setCompose] = useState(false);
   const [sent, setSent] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [openingParcel, setOpeningParcel] = useState<number | null>(null);
   const { mutation, submit } = useSendRequest(rib, number => { setSent(number); setCompose(false); });
   const start = () => { mutation.reset(); setSent(null); setCompose(true); };
   const refresh = async () => {
@@ -327,17 +330,24 @@ export function CustomerNotificationsSheet({ rib, tab, change, close, notificati
     finally { setRefreshing(false); }
   };
   const groups = useMemo(() => groupByDay(updates, updateTime, rib), [updates, rib]);
+  const followParcel = useCallback((number: number) => {
+    // iOS must finish dismissing this native modal before it can present the detail.
+    if (Platform.OS === 'ios') setOpeningParcel(number);
+    else openParcel?.(number);
+  }, [openParcel]);
   const renderUpdates = useCallback(({ item }: { item: (typeof groups)[number] }) =>
     <Entrance><DateGroupCard date={rib.date(item.day)}>
-      {item.items.map(row => <InfoRow key={row.id} icon={row.icon} label={row.title}
-        subtitle={rib.clock(row.at).time} value={row.detail} />)}
-    </DateGroupCard></Entrance>, [rib]);
+      {item.items.map(row => row.parcel && openParcel
+        ? <ParcelUpdate key={row.id} parcel={row.parcel} time={rib.clock(row.at).time} open={followParcel} />
+        : <InfoRow key={row.id} icon={row.icon} label={row.title} subtitle={rib.clock(row.at).time} value={row.detail} />)}
+    </DateGroupCard></Entrance>, [rib, openParcel, followParcel]);
   const renderRequest = useCallback(({ item }: { item: HelpRequest }) => <RequestRow item={item} rib={rib} />, [rib]);
   const error = requests.error ? message(requests.error) : tab === 'updates' ? homeError : '';
   const loading = requests.isPending || (tab === 'updates' && homeLoading);
   const retry = error ? <View style={styles.field}><Notice text={error} /><Action compact label="Retry" onPress={refresh} loading={refreshing} /></View> : null;
   const categories = requests.data?.categories ?? [];
-  return <DetailSheet close={close} locked={mutation.isPending}>
+  return <DetailSheet close={close} locked={mutation.isPending} visible={openingParcel === null}
+    onDismiss={() => { if (openingParcel !== null) openParcel?.(openingParcel); }}>
     <NotificationsContent close={close} locked={mutation.isPending}>
       {!compose ? <View style={styles.controls}>
         <Segmented label="Notifications" options={tabs} value={tab} change={change} />
@@ -364,6 +374,28 @@ export function CustomerNotificationsSheet({ rib, tab, change, close, notificati
   </DetailSheet>;
 }
 
+function ParcelUpdate({ parcel, time, open }: { parcel: NonNullable<Update['parcel']>; time: string; open: (number: number) => void }) {
+  const c = useTheme();
+  const { label, update } = statusInfo(parcel);
+  const number = '#' + parcel.number;
+  return <Entrance><Pressable accessibilityRole="button"
+    accessibilityLabel={['Parcel ' + number, label, update, time].filter(Boolean).join(', ')} onPress={() => open(parcel.number)}>
+    <Card>
+      <View style={parcelStyles.row}>
+        <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <StatusPill status={parcel.status} />
+          <View style={[parcelStyles.pill, { borderWidth: 1, borderColor: c.line }]}>
+            <Text style={{ color: c.ink, fontSize: 13, fontWeight: '600' }}>{number}</Text>
+          </View>
+        </View>
+        <ChevronRight size={18} color={c.ink} />
+      </View>
+      {update ? <Copy>{update}</Copy> : null}
+      <Text style={[type.label, { color: c.muted }]}>{time}</Text>
+    </Card>
+  </Pressable></Entrance>;
+}
+
 const RequestRow = memo(function RequestRow({ item, rib }: { item: HelpRequest; rib: Portal }) {
   const revision = `${item.status}|${item.replied_at ?? ''}|${item.reply ?? ''}`;
   const category = requestCategories.get(item.category);
@@ -381,30 +413,36 @@ const RequestRow = memo(function RequestRow({ item, rib }: { item: HelpRequest; 
 const shortcuts = ['appointment', 'late_checkout', 'extend_stay', 'trainer_question', 'teacher_message', 'pickup', 'delivery_change'];
 
 /** Buttons on Home for the requests this business takes, so they aren't only behind the bell. */
-export function RequestActions({ rib }: { rib: Portal }) {
+export function RequestActions({ rib, tiles = false }: { rib: Portal; tiles?: boolean }) {
   // Read the categories the front desk accepts for this profile, using the notifications cache.
   const categories = useQuery({ queryKey: rib.requestsKey, queryFn: rib.listRequests, select: data => data.categories, retry: false });
   const [category, setCategory] = useState<string | null>(null);
-  const available = shortcuts.filter(key => categories.data?.includes(key));
+  const available = (tiles ? ['pickup', 'delivery_change'] : shortcuts).filter(key => categories.data?.includes(key));
   return <>
-    {available.length ? <Entrance><Card>
+    {available.length ? <Entrance>{tiles ? <ParcelTiles items={available.map(key => {
+      const { subject, icon } = requestCategories.get(key)!;
+      return { label: subject!, icon, onPress: () => setCategory(key) };
+    })} /> : <Card>
       {available.map(key => <Action key={key} label={requestCategories.get(key)!.subject!} onPress={() => setCategory(key)} />)}
-    </Card></Entrance> : null}
+    </Card>}</Entrance> : null}
     {category ? <RequestSheet rib={rib} category={category} close={() => setCategory(null)} /> : null}
   </>;
 }
 
-function RequestSheet({ rib, category, close }: { rib: Portal; category: string; close: () => void }) {
+export function RequestSheet({ rib, category, close, subject, back, children }: {
+  rib: Portal; category: string | null; close: () => void; subject?: string; back?: () => void; children?: ReactNode;
+}) {
   const [sent, setSent] = useState<number | null>(null);
   const { mutation, submit } = useSendRequest(rib, setSent);
-  return <DetailSheet close={close} locked={mutation.isPending}>
-    <NotificationsContent title="Request" close={close} locked={mutation.isPending}>
-      {sent === null ? <RequestForm rib={rib} categories={[category]} preset={category} sending={mutation.isPending}
-        submit={submit} cancel={close} error={mutation.error ? message(mutation.error) : ''} /> : <View style={styles.list}>
+  const dismiss = category && back ? () => { mutation.reset(); setSent(null); back(); } : close;
+  return <DetailSheet close={dismiss} locked={mutation.isPending} sheetKey={back ? category ?? 'detail' : undefined}>
+    {category ? <NotificationsContent title="Request" close={dismiss} locked={mutation.isPending}>
+      {sent === null ? <RequestForm rib={rib} categories={[category]} preset={category} initialSubject={subject} sending={mutation.isPending}
+        submit={submit} cancel={dismiss} error={mutation.error ? message(mutation.error) : ''} /> : <View style={styles.list}>
         <RequestSent number={sent} />
-        <Action primary label="Done" onPress={close} />
+        <Action primary label="Done" onPress={dismiss} />
       </View>}
-    </NotificationsContent>
+    </NotificationsContent> : children}
   </DetailSheet>;
 }
 

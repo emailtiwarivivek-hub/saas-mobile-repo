@@ -60,9 +60,11 @@ We copy no brand: no names, logos, colours or artwork from any other app.
   Rate order opens a sheet: five large stars, an optional note and "Send rating", confirmed inline.
 - **Day pickers:** Classes (gym) and Timetable (school) show one day at a time under a row of day pills; the chosen day is
   filled with the primary colour. Gym classes show spots left (accent at 3 or fewer) and a disabled "Full" pill.
-- **Timelines:** the dose schedule (hospital) and a parcel's events (courier) are a line of nodes: done ones muted, the
-  next or newest one filled with the accent. A parcel opens an in-app sheet with its full timeline, "Share tracking link"
-  and "Open full tracking".
+- **Timelines:** the dose schedule (hospital) is a line of nodes with muted past steps and an accent for the next dose.
+- **Courier:** Home leads with tracking search, pickup and delivery shortcuts, and a swipeable deck of active parcels
+  in yellow, violet and coral with original box art. The Parcels tab groups compact cards by booking month. Status
+  pills, progress markers and delivery estimates use the parcel tones with dark ink on coloured fills. Detail shows
+  the route and delivery information. The floating black tab bar labels the active tab in a light sliding pill.
 - **Profile:** name and business with initials, the figure tiles, then "Your information" rows (icon on a grey tile,
   label, chevron): Order history, Switch profile, Appearance, and Log out on its own.
 
@@ -85,7 +87,7 @@ Every business shares the type, layout and parts; only the accent, its tint, the
 | Gym | orange `#ea580c` | deep orange | membership card with days-left ring, class booking |
 | School | blue `#1d4ed8` | navy | next lesson band, pastel subject tints |
 | Hospital | teal `#0f766e` | deep teal | next dose band, dose schedule |
-| Courier | indigo `#4f46e5` | deep indigo | parcel arriving soonest with its route |
+| Courier | indigo `#4f46e5` | yellow, violet and coral | active parcel deck, tracking cards and labelled tabs |
 
 ### Where each business lives
 

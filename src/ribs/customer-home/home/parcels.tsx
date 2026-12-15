@@ -1,0 +1,133 @@
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Check, CircleAlert, Package, Truck, X, type LucideIcon } from 'lucide-react-native';
+import type { Home } from '../../../lib/portal';
+import { Text } from '../../../text';
+import { useTheme } from '../../../theme';
+import { Pressable } from '../../../ui';
+import { parcelTones } from '../../../verticals';
+import { shipmentLabel, type Portal } from '../interactor';
+
+export type Shipment = NonNullable<Home['shipments']>[number];
+type Status = { status: string };
+type Tone = Exclude<keyof typeof parcelTones, 'ink'>;
+type StatusInfo = { label: string; icon: LucideIcon; tone?: Tone; progress?: number; update?: string };
+
+const statuses = new Map<string, StatusInfo>([
+  ['booked', { label: 'Booked', tone: 'yellow', icon: Package, progress: .1, update: 'We have your booking.' }],
+  ['assigned', { label: 'Driver assigned', icon: Truck, update: 'A driver has been given this parcel.' }],
+  ['picked_up', { label: 'Picked up', tone: 'violet', icon: Truck, progress: .3, update: 'Picked up and on its way to our hub.' }],
+  ['in_transit', { label: 'In transit', tone: 'violet', icon: Truck, progress: .55, update: 'Moving through our delivery network.' }],
+  ['out_for_delivery', { label: 'Out for delivery', tone: 'mint', icon: Truck, progress: .8, update: 'Out for delivery. It should arrive today.' }],
+  ['failed', { label: 'Delivery attempted', tone: 'coral', icon: CircleAlert, progress: .8, update: "We tried to deliver but couldn't. We'll try again." }],
+  ['delivered', { label: 'Delivered', tone: 'green', icon: Check, progress: 1, update: 'Your parcel was delivered.' }],
+  ['returned', { label: 'Returned', icon: Package, update: 'Returned to the sender.' }],
+  ['cancelled', { label: 'Cancelled', icon: X, update: 'This booking was cancelled.' }],
+]);
+
+export const emptyShipments: Shipment[] = [];
+export const parcelFilters = ['All', 'In delivery', 'Delivered', 'Returned'] as const;
+export type ParcelFilter = typeof parcelFilters[number];
+
+export const statusOf = (item: Status) => item.status.trim().toLowerCase().replace(/[- ]/g, '_');
+export const statusInfo = (item: Status): StatusInfo =>
+  statuses.get(statusOf(item)) ?? { label: shipmentLabel(statusOf(item)), icon: Package };
+export const isActive = (item: Status) => !['delivered', 'returned', 'cancelled'].includes(statusOf(item));
+export const isMoving = (item: Status) => isActive(item) && statusOf(item) !== 'booked';
+export const isLate = (item: Pick<Shipment, 'status' | 'due_on'>, today: string) =>
+  isActive(item) && !!item.due_on && item.due_on < today;
+
+export function matchesFilter(item: Status, filter: ParcelFilter) {
+  switch (filter) {
+    case 'All': return true;
+    case 'In delivery': return isActive(item);
+    case 'Delivered': return statusOf(item) === 'delivered';
+    case 'Returned': return ['returned', 'cancelled'].includes(statusOf(item));
+  }
+}
+
+export function parcelPlaces(item: Pick<Shipment, 'hub' | 'hub_city' | 'drop_address' | 'drop_pincode' | 'receiver_name'>) {
+  const hub = item.hub?.trim();
+  const city = item.hub_city?.trim();
+  const address = item.drop_address?.trim();
+  const pin = item.drop_pincode?.trim();
+  const name = item.receiver_name?.trim();
+  const parts = address?.split(',').map(part => part.trim()).filter(Boolean) ?? [];
+  const withPin = (place?: string) => [place, pin && !place?.endsWith(pin) ? pin : undefined].filter(Boolean).join(' ');
+  return {
+    origin: [hub, city && !hub?.toLowerCase().includes(city.toLowerCase()) ? city : undefined].filter(Boolean).join(', '),
+    destination: address && !address.includes(',') ? address : withPin(parts.at(-1)),
+    receiver: name ? 'To ' + name : '',
+    delivery: [name, withPin(address)].filter(Boolean).join('\n'),
+  };
+}
+
+export const parseParcelNumber = (input: string) => input.trim().replace(/^#/, '').trim();
+export const timestampOf = (value?: string | null) => value ? Date.parse(value) : NaN;
+const sortableTime = (value?: string | null) => {
+  const time = timestampOf(value);
+  return Number.isFinite(time) ? time : Number.MIN_SAFE_INTEGER;
+};
+export const eventsOf = (item: Shipment) => item.events?.length
+  ? [...item.events].sort((a, b) => sortableTime(a.at) - sortableTime(b.at))
+  : item.latest_event ? [item.latest_event] : [];
+export const latestUpdate = (item: Shipment) => item.latest_event ?? eventsOf(item).at(-1);
+const lastMove = (item: Shipment) => {
+  const movement = Math.max(sortableTime(item.latest_event?.at), sortableTime(eventsOf(item).at(-1)?.at));
+  return movement === Number.MIN_SAFE_INTEGER ? sortableTime(item.created_at) : movement;
+};
+const deliveryPriority = (item: Status) => ({ out_for_delivery: 0, failed: 1 })[statusOf(item)] ?? 2;
+export const activeParcels = (shipments: Shipment[]) => shipments.filter(isActive)
+  .sort((a, b) => deliveryPriority(a) - deliveryPriority(b) || lastMove(b) - lastMove(a));
+export const newestParcels = (shipments: Shipment[]) => [...shipments]
+  .sort((a, b) => sortableTime(b.created_at) - sortableTime(a.created_at));
+export const bookedAt = (item: Shipment) => item.created_at || eventsOf(item).find(event => statusOf(event) === 'booked')?.at;
+export const deliveredAt = (item: Shipment) =>
+  item.delivered_at || eventsOf(item).findLast(event => statusOf(event) === 'delivered')?.at;
+
+const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+export function parcelDate(rib: Portal, value?: string | null) {
+  const at = timestampOf(value);
+  if (!Number.isFinite(at)) return '';
+  const day = value?.length === 10 ? value : rib.clock(at).day;
+  return shortDate.format(new Date(day));
+}
+
+export function StatusPill({ status, variant }: { status: string; variant?: 'outline' }) {
+  const c = useTheme();
+  const { icon: Icon, tone, label } = statusInfo({ status });
+  const outline = variant === 'outline';
+  const ink = outline || tone ? parcelTones.ink : c.ink;
+  return <View style={[parcelStyles.pill, {
+    backgroundColor: outline ? undefined : tone ? parcelTones[tone] : c.tile,
+    borderWidth: outline ? 1 : 0, borderColor: ink,
+  }]}>
+    <Icon size={14} color={ink} />
+    <Text style={{ flexShrink: 1, color: ink, fontSize: 13, fontWeight: '600' }}>{label}</Text>
+  </View>;
+}
+
+export type ParcelTile = { label: string; icon: LucideIcon; onPress: () => void; loading?: boolean };
+export function ParcelTiles({ items }: { items: ParcelTile[] }) {
+  const c = useTheme();
+  return <View style={parcelStyles.tiles}>
+    {items.map(({ label, icon: Icon, onPress, loading }) =>
+      <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy: loading, disabled: loading }}
+        disabled={loading} onPress={onPress} containerStyle={parcelStyles.tileSlot} style={[parcelStyles.tile, { backgroundColor: c.tile }]}>
+        <View style={[parcelStyles.disc, { backgroundColor: c.paper }]}>
+          {loading ? <ActivityIndicator color={c.ink} /> : <Icon size={20} color={c.ink} />}
+        </View>
+        <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: c.ink }}>{label}</Text>
+      </Pressable>)}
+  </View>;
+}
+
+export const parcelStyles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  disc: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  pill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', minHeight: 28,
+    paddingHorizontal: 8, paddingVertical: 4, gap: 4, borderRadius: 999, maxWidth: '100%' },
+  tiles: { flexDirection: 'row', gap: 8 },
+  tileSlot: { flex: 1, minWidth: 0 },
+  tile: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 8, gap: 4,
+    minHeight: 72, borderRadius: 22, borderCurve: 'continuous' },
+});

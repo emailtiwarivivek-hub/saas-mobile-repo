@@ -1,6 +1,6 @@
 import type { TextStyle } from 'react-native';
 
-export type Tab = 'Home' | 'Order' | 'Orders' | 'Classes' | 'Timetable' | 'Fees' | 'Profile';
+export type Tab = 'Home' | 'Order' | 'Orders' | 'Classes' | 'Timetable' | 'Fees' | 'Parcels' | 'Profile';
 /** The name a customer sees for a tab. */
 export const tabLabel = (tab: Tab) => (tab === 'Orders' ? 'History' : tab);
 export type Layout = 'food' | 'gym' | 'school' | 'hotel' | 'hospital' | 'logistics' | 'empty';
@@ -38,6 +38,8 @@ type Design = {
   refreshMs?: number;
   /** Home shows times that move (next class, next dose), so redraw it every minute. */
   liveClock?: boolean;
+  homeNoticesLast?: boolean;
+  labelledTabs?: boolean;
   hideBalancePreference?: boolean;
 };
 // The principle each business borrows is described in DESIGN.md. Shared screens read these settings; they never check which business it is.
@@ -104,7 +106,7 @@ const designs: Record<Layout, Design> = {
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
     bodySize: 16, focal: 'band', band: '#3730a3', bandInk: '#eef2ff', primary: '#4f46e5',
     art: 'M7 31h10q7 0 7-8t7-8h5 M6 27v8 M36 11v8',
-    prompt: ['Where are your parcels', 'today?'], refreshMs: 30000, hideBalancePreference: true,
+    homeNoticesLast: true, labelledTabs: true, refreshMs: 30000, hideBalancePreference: true,
   },
   empty: {
     name: 'Profile', accent: '#111214', tint: '#e5e7eb',
@@ -121,6 +123,9 @@ export const pastels = {
   light: { fill: ['#ffedd5', '#fce7f3', '#dcfce7', '#ede9fe', '#e0f2fe', '#fef9c3'], ink: ['#c2410c', '#be185d', '#15803d', '#6d28d9', '#0369a1', '#a16207'] },
   dark: { fill: ['#3a2a1c', '#3a2230', '#1c3326', '#2b2642', '#1c2f3d', '#3a3520'], ink: ['#fdba74', '#f9a8d4', '#86efac', '#c4b5fd', '#7dd3fc', '#fde047'] },
 };
+export const parcelTones = {
+  yellow: '#F8CB5C', violet: '#8A87FF', coral: '#F4634F', mint: '#C9DCD3', green: '#2EB85C', ink: '#16181d',
+} as const;
 const kinds: Record<string, { kinds: string[]; layout: Layout }> = {
   cafeteria: { kinds: ['guest', 'employee', 'resident', 'customer'], layout: 'food' },
   restaurant: { kinds: ['guest', 'employee', 'resident', 'customer'], layout: 'food' },
@@ -136,7 +141,7 @@ const middle: Record<Layout, Tab[]> = {
   gym: ['Classes'],
   school: ['Timetable', 'Fees'],
   hospital: [],
-  logistics: [],
+  logistics: ['Parcels'],
   empty: [],
 };
 export function verticalConfig(vertical: string, kind?: string) {

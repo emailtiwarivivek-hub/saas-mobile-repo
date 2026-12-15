@@ -1,8 +1,9 @@
 /** Our own cardboard box for the courier screens: plain kraft card, coral tape and a blank label. */
+import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 export function ParcelArt({ size }: { size: number }) {
-  return <Svg width={size} height={size} viewBox="0 0 120 124" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden>
+  return <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden><Svg width={size} height={size} viewBox="0 0 120 124">
     <Path d="M60 8 112 34 60 60 8 34Z" fill="#E0AC74" />
     <Path d="M8 34 60 60V118L8 92Z" fill="#B97C46" />
     <Path d="M112 34 60 60V118L112 92Z" fill="#CE9359" />
@@ -15,5 +16,5 @@ export function ParcelArt({ size }: { size: number }) {
     {/* Address label */}
     <Path d="M70 84 102 68V86L70 102Z" fill="#FFF8EE" />
     <Path d="M74 87 90 79M74 92 96 81M74 97 84 92" stroke="#B9A48C" strokeWidth={1.600} strokeLinecap="round" />
-  </Svg>;
+  </Svg></View>;
 }

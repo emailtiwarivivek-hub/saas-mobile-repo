@@ -1,9 +1,9 @@
 import { createElement, isValidElement, memo, useContext, useId, useLayoutEffect, useState, useEffect, useRef, type ComponentRef, type ReactElement, type ReactNode } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Platform, ScrollView, RefreshControl, StyleSheet, Image, Pressable as NativePressable, type PressableProps, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Platform, ScrollView, RefreshControl, StyleSheet, Image, Pressable as NativePressable, type PressableProps, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Text, TextInput, AnimatedText } from './text';
-import { ArrowDownRight, ArrowUpRight, CalendarDays, Check, ChevronDown, ChevronRight, Minus, Plus, Utensils, Wallet, House, ReceiptText, Search, Trash2, UserRound, X, type LucideIcon } from 'lucide-react-native';
+import { ArrowDownRight, ArrowUpRight, CalendarDays, Check, ChevronDown, ChevronRight, Minus, Package, Plus, Utensils, Wallet, House, ReceiptText, Search, Trash2, UserRound, X, type LucideIcon } from 'lucide-react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { BusinessStyle, OnBand, inkOn, isDark, shadow, size, space, type, useTheme } from './theme';
+import { BusinessStyle, OnBand, inkOn, isDark, labelledTabColors, shadow, size, space, type, useTheme } from './theme';
 import { Entrance, Refreshing, useBump, useTransition, usePressScale, useShimmer, Sheet, SheetNavigation, animate, useReducedMotion, useCloseSheet } from './motion';
 import { tabLabel, type Tab, type VerticalConfig } from './verticals';
 
@@ -11,9 +11,9 @@ const row = { flexDirection: 'row', alignItems: 'center', gap: space.sm } as con
 const center = { alignItems: 'center', justifyContent: 'center' } as const;
 const circle = { ...center, width: 48, height: 48, borderRadius: 24 } as const;
 
-export function Pressable({ onPressIn, onPressOut, ...props }: PressableProps) {
+export function Pressable({ onPressIn, onPressOut, containerStyle, ...props }: PressableProps & { containerStyle?: StyleProp<ViewStyle> }) {
   const { scale, press } = usePressScale();
-  return <Animated.View style={{ transform: [{ scale }] }}><NativePressable pressRetentionOffset={48} {...props}
+  return <Animated.View style={[containerStyle, { transform: [{ scale }] }]}><NativePressable pressRetentionOffset={48} {...props}
     onPressIn={event => { press(true); onPressIn?.(event); }}
     onPressOut={event => { press(false); onPressOut?.(event); }}
   /></Animated.View>;
@@ -309,7 +309,7 @@ export function SearchField({ value, change, label }: { value: string; change: (
   </View>;
 }
 
-const icons = { Home: House, Order: Utensils, Orders: ReceiptText, Classes: CalendarDays, Timetable: CalendarDays, Fees: Wallet, Profile: UserRound };
+const icons = { Home: House, Order: Utensils, Orders: ReceiptText, Classes: CalendarDays, Timetable: CalendarDays, Fees: Wallet, Parcels: Package, Profile: UserRound };
 const tabSlot = 56;
 export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab; select: (tab: Tab) => void }) {
   const c = useTheme();
@@ -323,6 +323,7 @@ export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab;
     if (reduced === false) animate(position, index, 160); else position.setValue(index);
     return () => position.stopAnimation();
   }, [index, position, reduced]);
+  if (config?.labelledTabs) return <LabelledTabs tabs={tabs} active={active} select={select} position={position} />;
   return <View accessibilityRole="tablist" style={[uiStyles.tabBar, c.dark && { borderColor: c.line }]}>
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, uiStyles.tabCircles]}>
       {tabs.map(tab => <View key={tab} style={[uiStyles.tabCircle, c.dark && { backgroundColor: c.line }]} />)}
@@ -335,6 +336,32 @@ export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab;
       return <Pressable key={tab} accessibilityRole="tab" aria-selected={selected} accessibilityState={{ selected }} accessibilityLabel={tabLabel(tab)} onPress={() => select(tab)}
         style={uiStyles.tabButton}>
         <Icon size={21} color={selected ? activeInk : '#fff'} strokeWidth={selected ? 2.1 : 1.8} />
+      </Pressable>;
+    })}
+  </View>;
+}
+
+function LabelledTabs({ tabs, active, select, position }: {
+  tabs: Tab[]; active: Tab; select: (tab: Tab) => void; position: Animated.Value;
+}) {
+  const c = useTheme();
+  const { width } = useWindowDimensions();
+  const barWidth = Math.min(280, width - 32);
+  const selectedWidth = barWidth - 10 - (tabs.length - 1) * tabSlot;
+  return <View accessibilityRole="tablist" style={[uiStyles.tabBar, { width: barWidth }, c.dark && { borderColor: c.line }]}>
+    <Animated.View pointerEvents="none" style={{
+      position: 'absolute', top: 4, left: 4, width: selectedWidth, height: 48, borderRadius: 24,
+      backgroundColor: labelledTabColors.fill, transform: [{ translateX: Animated.multiply(position, tabSlot) }],
+    }} />
+    {tabs.map(tab => {
+      const Icon = icons[tab];
+      const selected = tab === active;
+      const label = tabLabel(tab);
+      return <Pressable key={tab} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }}
+        aria-selected={selected} onPress={() => select(tab)}
+        style={[center, { flexDirection: 'row', gap: 8, width: selected ? selectedWidth : tabSlot, height: 48 }]}>
+        <Icon size={20} color={selected ? labelledTabColors.ink : labelledTabColors.inactive} />
+        {selected ? <Text style={{ fontSize: 14, fontWeight: '600', color: labelledTabColors.ink }}>{label}</Text> : null}
       </Pressable>;
     })}
   </View>;
@@ -360,13 +387,14 @@ export function Skeleton() {
     </Card>)}
   </Animated.View>;
 }
-function SheetBody({children,close,locked}:{children:ReactNode;close:()=>void;locked?:boolean}) {
+type DetailSheetProps = { children: ReactNode; close: () => void; locked?: boolean; visible?: boolean; onDismiss?: () => void; sheetKey?: string };
+function SheetBody({children,close,locked,visible=true,onDismiss,sheetKey}:DetailSheetProps) {
   const dismiss=useCloseSheet(close);
-  return <Modal transparent visible animationType="none" onRequestClose={()=>{if(!locked)dismiss()}}>
-    <View style={{flex:1,paddingTop:64,backgroundColor:'#0008'}}><Sheet dismiss={locked?undefined:close}>{children}</Sheet></View>
+  return <Modal transparent visible={visible} onDismiss={onDismiss} animationType="none" onRequestClose={()=>{if(visible&&!locked)dismiss()}}>
+    <View style={{flex:1,paddingTop:64,backgroundColor:'#0008'}}><Sheet key={sheetKey} dismiss={locked?undefined:close}>{children}</Sheet></View>
   </Modal>;
 }
-export function DetailSheet(props:{children:ReactNode;close:()=>void;locked?:boolean}) {
+export function DetailSheet(props:DetailSheetProps) {
   return <SheetNavigation enabled={false}><SheetBody {...props}/></SheetNavigation>;
 }
 
@@ -747,7 +775,7 @@ export type FilterChipProps = {
 };
 
 /** Filter pill: selected becomes charcoal (cta/ctaInk) with an optional trailing ×. */
-export function FilterChip({ label, detail, selected = false, onPress, onClear, dismissible = false, dropdown = false, accessibilityLabel }: FilterChipProps) {
+export function FilterChip({ label, detail, selected = false, onPress, onClear, dismissible = false, dropdown = false, accessibilityLabel, minHeight }: FilterChipProps & { minHeight?: number }) {
   const c = useTheme();
   const showClear = selected && (dismissible || !!onClear);
   const handlePress = onPress ?? onClear;
@@ -761,6 +789,7 @@ export function FilterChip({ label, detail, selected = false, onPress, onClear, 
       onPress={handlePress}
       style={({ pressed }) => [
         uiStyles.filterChip,
+        minHeight ? { minHeight } : undefined,
         selected
           ? { backgroundColor: c.cta }
           : { backgroundColor: c.paper, borderWidth: 1, borderColor: c.line },

@@ -29,7 +29,8 @@ import { FoodFigures, FoodHome, orderedNames } from './home/food';
 import { GymHome } from './home/gym';
 import { FeesRouter, SchoolHome, TimetableRouter } from './home/school';
 import { HospitalHome } from './home/hospital';
-import { ShipmentsHome } from './home/logistics';
+import { ParcelsPage, ShipmentDetail, ShipmentsHome } from './home/logistics';
+import type { ParcelFilter } from './home/parcels';
 
 
 export function CustomerHomeRouter({
@@ -47,6 +48,8 @@ export function CustomerHomeRouter({
   const [requestedItem, requestItem] = useState<Item | null>(null);
   const [requestedCategory, requestCategory] = useState<string | null>(null);
   const [requestedOrder, requestOrder] = useState<number | null>(null);
+  const [requestedParcel, requestParcel] = useState<number | null>(null);
+  const [parcelFilter, setParcelFilter] = useState<ParcelFilter>('All');
   const [receipt, setReceipt] = useState<number | null>(null);
   const [trackingError, setTrackingError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -62,7 +65,7 @@ export function CustomerHomeRouter({
     enabled: active,
     refetchInterval: (query) => {
       if (!active) return false;
-      if (config.refreshMs && tab === 'Home') return config.refreshMs;
+      if (config.refreshMs && (tab === 'Home' || tab === 'Parcels')) return config.refreshMs;
       return food && (pending || ordersOf(query.state.data).some(openOrder)) ? 10000 : false;
     },
   });
@@ -186,6 +189,14 @@ export function CustomerHomeRouter({
     if (skipped) showToast(skipped === 1 ? "1 item isn't available right now" : `${skipped} items aren't available right now`);
   };
   const data = home.data;
+  const parcel = requestedParcel === null ? undefined : data?.shipments?.find(item => item.number === requestedParcel);
+  if (data && requestedParcel !== null && !parcel) requestParcel(null);
+  const showParcels = (filter: ParcelFilter) => { setParcelFilter(filter); select('Parcels'); };
+  const followParcel = (number: number) => {
+    selectNotifications(null);
+    showParcels('All');
+    requestParcel(number);
+  };
   const pendingCard = pending && !orders.some((o) => o.number === pending.number) && (
     <Entrance><Card>
       <Copy muted>Your order</Copy>
@@ -254,6 +265,8 @@ export function CustomerHomeRouter({
     body = <FeesRouter rib={rib} home={data} />;
   } else if (tab === 'Timetable') {
     body = <TimetableRouter rib={rib} home={data} />;
+  } else if (tab === 'Parcels') {
+    body = null;
   } else {
     switch (config.layout) {
       case 'food':
@@ -303,7 +316,7 @@ export function CustomerHomeRouter({
         body = <HospitalHome rib={rib} home={data} />;
         break;
       case 'logistics':
-        body = <ShipmentsHome rib={rib} home={data} />;
+        body = <ShipmentsHome rib={rib} home={data} openParcel={requestParcel} showParcels={showParcels} openPass={() => setPassOpen(true)} />;
         break;
       default:
         body = <EmptyState text="No activity yet." />;
@@ -422,14 +435,18 @@ export function CustomerHomeRouter({
                 {errors}
                 <EntranceGroup>{body}</EntranceGroup>
               </View>
+            ) : tab === 'Parcels' && data ? (
+              <ParcelsPage rib={rib} home={data} filter={parcelFilter} setFilter={setParcelFilter} openParcel={requestParcel}
+                refresh={refresh} refreshing={refreshing} errors={errors} />
             ) : (
               <ListPage refresh={refresh} refreshing={refreshing}>
                 {errors}
                 {tab === 'Home' && receipt !== null ? <SuccessMoment title={'Order #' + receipt + ' placed'} detail="We will show its progress here" accent={c.dark ? config.tint : config.accent} done={() => setReceipt(null)} /> :
                 <EntranceGroup key={data ? 'content' : 'loading'}>
                 {tab === 'Home' && pendingCard}
-                {tab === 'Home' && data ? <NoticesCard rib={rib} notices={data.notices} /> : null}
+                {tab === 'Home' && data && !config.homeNoticesLast ? <NoticesCard rib={rib} notices={data.notices} /> : null}
                 {body}
+                {tab === 'Home' && data && config.homeNoticesLast ? <NoticesCard rib={rib} notices={data.notices} /> : null}
                 </EntranceGroup>}
               </ListPage>
             )}
@@ -439,7 +456,10 @@ export function CustomerHomeRouter({
         {passOpen ? <CustomerPassSheet rib={rib} code={data?.personal_info?.code} close={() => setPassOpen(false)} /> : null}
         {notificationsTab !== null ? <CustomerNotificationsSheet rib={rib} tab={notificationsTab} change={selectNotifications}
           close={() => selectNotifications(null)} notifications={notifications} refreshHome={home.refetch}
+          openParcel={config.tabs.includes('Parcels') ? followParcel : undefined}
           homeLoading={home.isPending} homeError={home.error ? message(home.error) : ''} /> : null}
+        {parcel ? <ShipmentDetail key={parcel.number} shipment={parcel} rib={rib} close={() => requestParcel(null)}
+          deliveryChange={notifications.requests.data?.categories?.includes('delivery_change') ?? false} /> : null}
       </View>
     </BusinessStyle.Provider>
   );
