@@ -20,6 +20,8 @@ import { CustomerMenuRouter } from '../customer-menu/router';
 import { isItemInPeriod, resolveMealPeriod, type Item, type MenuInteractor } from '../customer-menu/interactor';
 import { CustomerOrdersRouter } from '../customer-orders/router';
 import { CustomerClassesRouter } from '../customer-classes/router';
+import { NoticesCard } from '../customer-notices/view';
+import { ReminderSync } from '../customer-reminders/sync';
 import type { buildCustomerHome } from './builder';
 import { openOrder, ordersOf, shipmentLabel } from './interactor';
 import { FoodFigures, FoodHome, orderedNames } from './home/food';
@@ -335,6 +337,7 @@ export function CustomerHomeRouter({
   );
   return (
     <BusinessStyle.Provider value={config}>
+      <ReminderSync rib={rib} home={data} />
       <View style={{ flex: 1, backgroundColor: '#0b0b0c' }}>
         <StatusBar style="light" />
         <View
@@ -421,6 +424,7 @@ export function CustomerHomeRouter({
                 {tab === 'Home' && receipt !== null ? <SuccessMoment title={'Order #' + receipt + ' placed'} detail="We will show its progress here" accent={c.dark ? config.tint : config.accent} done={() => setReceipt(null)} /> :
                 <EntranceGroup key={data ? 'content' : 'loading'}>
                 {tab === 'Home' && pendingCard}
+                {tab === 'Home' && data ? <NoticesCard rib={rib} notices={data.notices} /> : null}
                 {body}
                 </EntranceGroup>}
               </ListPage>

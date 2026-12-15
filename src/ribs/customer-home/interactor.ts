@@ -1,5 +1,5 @@
 import type { Dependencies } from '../root/builder';
-import type { HelpRequest, Home, Menu, OrderSummary, PortalProfile, RequestInput, Requests } from '../../lib/portal';
+import type { Fitness, HelpRequest, Home, Menu, OrderSummary, Pass, PortalProfile, RequestInput, Requests, TableBooking, TableBookingInput, Workout, WorkoutInput } from '../../lib/portal';
 import { verticalConfig } from '../../verticals';
 
 export const openOrder = (order: OrderSummary) => ['placed', 'preparing', 'ready'].includes(order.status);
@@ -57,6 +57,18 @@ export class CustomerHomeInteractor {
   }
   listRequests = () => this.deps.api.request<Requests>(this.base + '/requests');
   sendRequest = (input: RequestInput) => this.deps.api.request<HelpRequest>(this.base + '/requests', 'POST', input);
+  pass = () => this.deps.api.request<Pass>(this.base + '/pass');
+  get fitnessKey() {
+    return ['portal', this.profile.tenant_id, this.profile.person_id, 'fitness'] as const;
+  }
+  fitness = () => this.deps.api.request<Fitness>(this.base + '/fitness');
+  saveWorkout = (input: WorkoutInput) => this.deps.api.request<Workout>(this.base + '/workouts', 'POST', input);
+  deleteWorkout = (id: string) => this.deps.api.request<void>(this.base + '/workouts/' + encodeURIComponent(id), 'DELETE');
+  saveBodyWeight = (on_date: string, kg: number) => this.deps.api.request<{ on_date: string; kg: number }>(this.base + '/body-weights', 'POST', { on_date, kg });
+  deleteBodyWeight = (on_date: string) => this.deps.api.request<void>(this.base + '/body-weights/' + on_date, 'DELETE');
+  setHomeworkDone = (id: string, done: boolean) => this.deps.api.request<{ done: boolean }>(this.base + '/homework/' + encodeURIComponent(id), 'POST', { done });
+  bookTable = (input: TableBookingInput) => this.deps.api.request<TableBooking>(this.base + '/table-bookings', 'POST', input);
+  cancelTable = (id: string) => this.deps.api.request<void>(this.base + '/table-bookings/' + encodeURIComponent(id), 'DELETE');
   cancelOrder = (number: number) =>
     this.deps.api.request<{ status: 'cancelled' }>(this.base + '/orders/' + number + '/cancel', 'POST');
   menu = () => this.deps.api.request<Menu>(this.base + '/menu');

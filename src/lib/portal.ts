@@ -84,7 +84,63 @@ export type Lesson = {
   room: string | null;
 };
 
+export type Notice = {
+  id: ID;
+  title: string;
+  body: string;
+  kind: 'info' | 'event' | 'urgent';
+  event_on: DateOnly | null;
+  published_at: Timestamp;
+};
+export type Homework = {
+  id: ID;
+  subject: string;
+  title: string;
+  details: string | null;
+  set_on: DateOnly;
+  due_on: DateOnly;
+  done: boolean;
+};
+/** A customer's own table booking. */
+export type TableBooking = {
+  id: ID;
+  site: string;
+  starts_at: Timestamp;
+  minutes: number;
+  guests: number;
+  note: string | null;
+  table: string | null;
+};
+export type TableBookingInput = { site_id: ID; on_date: DateOnly; time: LocalTime; guests: number; note?: string };
+export type ExerciseSet = { reps: number; weight_kg: number | null };
+export type Workout = {
+  id: ID;
+  on_date: DateOnly;
+  title: string;
+  minutes: number | null;
+  note: string | null;
+  exercises: { name: string; sets: ExerciseSet[] }[];
+};
+/** id is made on the phone, so sending the same workout twice saves it once. */
+export type WorkoutInput = Workout;
+export type Fitness = { workouts: Workout[]; body_weights: { on_date: DateOnly; kg: number }[] }; // Newest workouts first; weights oldest first
+export type Pass = {
+  payload: string; // The text inside the QR code
+  pass_code: string;
+  name: string;
+  kind: string;
+  plan_label: string;
+  valid_sites: string[] | null;
+  expires_at: Timestamp;
+  refresh_seconds: number;
+};
+
 export type Home = {
+  notices?: Notice[]; // Newest first
+  homework?: Homework[]; // School student: due soonest first, plus the last 14 days
+  table_bookings?: TableBooking[]; // Cafe and restaurant: upcoming, soonest first
+  booking_sites?: { id: ID; name: string }[]; // Sites that take table bookings
+
   // Food
   wallet_balance?: number;
   spend_by_month?: { month: string; amount: number }[]; // Café and restaurant: last 6 months as YYYY-MM, this month last
