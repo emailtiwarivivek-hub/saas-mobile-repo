@@ -154,7 +154,7 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
   const remaining = doses.filter(d => d.time >= clock.time);
   const laterToday = remaining[0];
   const tomorrow = new Date(Date.parse(clock.day) + 86400000).toISOString().slice(0, 10);
-  const tomorrowDoses = remaining.length < 5 ? scheduled(activeOn(tomorrow)) : [];
+  const tomorrowDoses = scheduled(activeOn(tomorrow));
   const upcoming = [
     ...remaining.map(dose => ({ ...dose, day: clock.day })),
     ...tomorrowDoses.map(dose => ({ ...dose, day: tomorrow })),
@@ -179,7 +179,7 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
   const cards: DeckCard[] = upcoming.map(({ p, time, day }, index) => {
     const dayLabel = day === clock.day ? 'Today' : 'Tomorrow';
     const status = (index === 0 ? countdown : undefined) ?? dayLabel;
-    const key = JSON.stringify([day, time, p.medicine, p.starts_on, p.dose, p.route]);
+    const key = JSON.stringify([day, time, p.medicine, p.starts_on, p.ends_on, p.dose, p.route, p.food, p.notes]);
     const occurrence = occurrences.get(key) ?? 0;
     occurrences.set(key, occurrence + 1);
     return {
@@ -243,7 +243,7 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
         {a && noDoses ? <Copy muted>No upcoming doses scheduled.</Copy> : null}
         {showReminderHint ? <Copy muted>Turn on reminders in Profile.</Copy> : null}
       </Card></Entrance> : null}
-      {hasCare ? <SoftBarChart title="Daily dose schedule" bars={bars} unit="doses" selectedIndex={timeWindow(toMinutes(clock.time))} accent={accent} /> : null}
+      {hasCare ? <SoftBarChart title="Daily dose schedule" bars={bars} unit="doses" selectedIndex={timeWindow(toMinutes(clock.time))} /> : null}
       {home.diet_plan ? <NutritionTargets diet={home.diet_plan} /> : null}
       {!!doses.length && (
         <Entrance>
@@ -398,7 +398,7 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
       )}
       <Section
         title="Tomorrow’s dose schedule"
-        revisions={tomorrowDoses}
+        revisions={tomorrowDoses.map(({ p, time }) => JSON.stringify([time, p]))}
         rows={tomorrowDoses.map(({ p, time }, index) => (
           <View key={time + '/' + index} style={{ gap: 2 }}>
             <Copy heading>{time} · {p.medicine}</Copy>

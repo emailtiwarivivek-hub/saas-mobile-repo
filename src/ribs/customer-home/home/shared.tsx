@@ -3,6 +3,11 @@ import type { Due, Home } from '../../../lib/portal';
 import { Copy } from '../../../ui';
 import { type Portal } from '../interactor';
 
+/** The weekday's lessons. `timetable_today` is what the server called today, so a copy kept past midnight must not count. */
+export const lessonsOn = (home: Home, weekday: number) => {
+  const today = home.timetable_today?.filter(lesson => lesson.weekday === weekday);
+  return today?.length ? today : (home.timetable_week ?? []).filter(lesson => lesson.weekday === weekday);
+};
 export const dayDiff = (later: string, earlier: string) => Math.max(0, (Date.parse(later) - Date.parse(earlier)) / 86400000);
 export const bounded = (count: number, limit: number) => count === limit ? count + '+' : count;
 export const total = (dues: Due[]) => dues.reduce((sum, d) => sum + d.amount, 0);

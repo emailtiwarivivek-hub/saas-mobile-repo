@@ -118,10 +118,10 @@ export function Deck({ cards, layout, noun }: { cards: DeckCard[]; layout: Layou
     </View>
   </>;
   return <View style={{ gap: 12 }}>
-    <View style={{ paddingBottom: edges * 16 }}>
+    <View style={{ paddingBottom: edges ? edges * 16 + 20 : 0 }}>
       {Array.from({ length: edges }, (_, n) => edges - n).map(edge => (
         <View key={edge} pointerEvents="none" style={[styles.edge, { left: 14 * edge, right: 14 * edge,
-          bottom: (edges - edge) * 16, backgroundColor: tones[((index + edge) % cards.length) % tones.length] }]} />
+          bottom: (edges - edge) * 16 + 20, backgroundColor: tones[((index + edge) % cards.length) % tones.length] }]} />
       ))}
       <DeckGesture enabled={edges > 0} onSwipe={next}>
         <Animated.View style={{ opacity, transform: [{ translateX: offset }, { translateY: rise }] }}>
@@ -132,12 +132,13 @@ export function Deck({ cards, layout, noun }: { cards: DeckCard[]; layout: Layou
           </RefreshRow>
         </Animated.View>
       </DeckGesture>
-      {edges > 0 ? <View style={{ position: 'absolute', bottom: -20, left: 14, right: 14 }}>
+      {/* The button reaches 20 px below the cards; Android ignores touches outside a parent, so the parent makes room for it. */}
+      {edges > 0 ? <View style={{ position: 'absolute', bottom: 0, left: 14, right: 14 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Show next ${noun}, ${nextIndex + 1} of ${cards.length}`}
           style={{ height: Math.max(44, edges * 16 + 20) }} onPress={() => next(-1)} />
       </View> : null}
     </View>
-    {edges > 0 ? <View accessible accessibilityLabel={`${index + 1} of ${cards.length}`} style={styles.indicator}>
+    {edges > 0 ? <View accessible pointerEvents="none" accessibilityLabel={`${index + 1} of ${cards.length}`} style={styles.indicator}>
       {cards.length > 6 ? <Text style={{ color: c.muted, fontSize: 12 }}>{index + 1} of {cards.length}</Text>
         : cards.map((item, n) => <View key={item.id} style={{ height: 8, width: 8, borderRadius: 4,
           backgroundColor: index === n ? c.ink : c.subtle }} />)}
@@ -163,5 +164,5 @@ const styles = StyleSheet.create({
   card: { borderRadius: 30, borderCurve: 'continuous', padding: 16, minHeight: 200, gap: 12, overflow: 'hidden' },
   status: { flexShrink: 1, maxWidth: '58%' },
   dot: { width: 13, height: 13, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
-  indicator: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
+  indicator: { marginTop: -20, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
 });

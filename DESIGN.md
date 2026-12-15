@@ -32,7 +32,8 @@ We copy no brand: no names, logos, colours or artwork from any other app.
   red (`c.danger`) only marks a problem (cancelled, overdue, absent).
 
 ## Patterns
-- **One Home for every business:** the same order top to bottom. Two or more shortcut tiles (`RequestActions`), then the
+- **One Home for every business:** the same order top to bottom. Shortcut tiles (`RequestActions`: the business's
+  own, then the requests its desk accepts; none when there are neither; the courier puts parcel search above them), then the
   `Deck`: coloured cards for what matters now (parcels, live orders, the stay, the membership, next lessons, next doses),
   swiped or tapped through, each with the business's drawing cut off in its corner (`home/art.tsx`: box, burger, suitcase,
   dumbbell, books, medicine). Then the customer number as a barcode (`CounterPass`), the figure tiles, graphs and lists.
@@ -40,7 +41,7 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 - **Barcode:** Code 39, always dark bars on white, because scanners can't read it inverted. Staff scan it into the web app's
   search; "Check pass" takes only the QR pass.
 - **Figure tiles:** figure big, label small and muted, each with an icon on its own soft colour from `pastels`
-  (`src/verticals.ts`); tapping opens detail. Category tiles on Home and in the Order sidebar use the same six colours.
+  (`src/verticals.ts`); tapping opens detail. Category tiles on Home and in the Order sidebar use plain grey discs.
 - **Home (food and hotel):** the deck holds live orders, the wallet or the stay; then "Order again" product cards and
   "Shop by category": two a row with a round icon, name and item count (outlets when there are several, else categories).
 - **Order tab:** search box on top, then the outlet's offers (its banners) as a sideways strip of small cards; a
@@ -50,7 +51,7 @@ We copy no brand: no names, logos, colours or artwork from any other app.
   replaces the meta line when the dish has one).
   ADD turns into − qty + in place; customisable items open the item sheet first. A cart bar in the business
   colour slides up from the bottom once anything is in the cart.
-- **Cart sheet:** "Your order from …" with the item count, lines with a bordered picture, price and stepper; fields;
+- **Cart sheet:** "Your order from …" with the item count, lines with a picture on a filled tile, price and stepper; fields;
   terms with a `Checkbox`; bill details with icons; a pay bar fixed at the bottom (total · TOTAL, "Place order ›").
 - **History:** live and delivered orders first, cancelled ones after. One card per order: business and outlet · number on a grey band with the status and a round icon on
   the right, the first two items as "qty ×" chips plus "& N more", one button (filled "Track order" while live,

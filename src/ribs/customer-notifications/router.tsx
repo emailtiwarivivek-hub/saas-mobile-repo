@@ -10,7 +10,7 @@ import { Entrance, EntranceGroup, Refreshing, RefreshRow, useCloseSheet } from '
 import { Text, TextInput } from '../../text';
 import { radius, space, type, useTheme } from '../../theme';
 import { Action, Card, Copy, DateGroupCard, DetailSheet, EmptyState, IconButton, InfoRow, Notice, Pressable, Segmented, Skeleton } from '../../ui';
-import { groupByDay } from '../customer-home/home/shared';
+import { groupByDay, lessonsOn } from '../customer-home/home/shared';
 import { SolidBed, SolidBox, SolidCalendar, SolidChat, SolidDumbbell, SolidTruck } from '../../solid-icons';
 import { ParcelTiles, type ParcelIcon, type ParcelTile, StatusPill, parcelStyles, statusInfo } from '../customer-home/home/parcels';
 import { ordersOf, shipmentLabel, type Portal } from '../customer-home/interactor';
@@ -58,8 +58,8 @@ function reminders(rib: Portal, home: Home | undefined, day: string, time: strin
     detail: nextClass.booking.name + ' · ' + rib.date(nextClass.booking.on_date) + ' · ' + nextClass.at,
   });
   const weekday = new Date(day).getUTCDay() || 7;
-  const lessons = home.timetable_today?.length ? home.timetable_today : home.timetable_week?.filter(lesson => lesson.weekday === weekday);
-  const nextLesson = lessons?.map(lesson => ({ lesson, at: timeOf(lesson.starts_at) }))
+  const lessons = lessonsOn(home, weekday);
+  const nextLesson = lessons.map(lesson => ({ lesson, at: timeOf(lesson.starts_at) }))
     .filter(({ at }) => at > time).sort((a, b) => a.at.localeCompare(b.at))[0];
   if (nextLesson) result.push({
     id: 'lesson', title: 'Upcoming lesson', icon: CalendarDays,

@@ -475,27 +475,6 @@ const uiStyles = StyleSheet.create({
     borderColor: '#080808',
     ...shadow,
   },
-  tabCircles: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    paddingHorizontal: space.xs,
-  },
-  tabCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#252525',
-  },
-  activeTabCircle: {
-    position: 'absolute',
-    top: space.xs,
-    left: space.xs + (tabSlot - 52) / 2,
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-  },
-  tabButton: { ...center, width: tabSlot, height: 52 },
   segment: {
     ...center,
     flex: 1,

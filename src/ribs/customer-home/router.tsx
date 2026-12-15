@@ -44,6 +44,7 @@ export function CustomerHomeRouter({
   const [{ rib, flow }] = useState(build);
   const { outlet, tokens, pending } = useStore(flow);
   const [tab, select] = useState<Tab>('Home');
+  const [lessonDay, setLessonDay] = useState<number | null>(null);
   const [notificationsTab, selectNotifications] = useState<NotificationsTab | null>(null);
   const [passOpen, setPassOpen] = useState(false);
   const [requestedItem, requestItem] = useState<Item | null>(null);
@@ -266,7 +267,7 @@ export function CustomerHomeRouter({
   } else if (tab === 'Fees') {
     body = <FeesRouter rib={rib} home={data} />;
   } else if (tab === 'Timetable') {
-    body = <TimetableRouter rib={rib} home={data} />;
+    body = <TimetableRouter rib={rib} home={data} day={lessonDay} />;
   } else if (tab === 'Parcels') {
     body = null;
   } else {
@@ -313,7 +314,7 @@ export function CustomerHomeRouter({
         body = <GymHome rib={rib} home={data} refresh={home.refetch} classes={() => select('Classes')} openPass={() => setPassOpen(true)} />;
         break;
       case 'school':
-        body = <SchoolHome rib={rib} home={data} fees={() => select('Fees')} timetable={() => select('Timetable')} openPass={() => setPassOpen(true)} />;
+        body = <SchoolHome rib={rib} home={data} fees={() => select('Fees')} timetable={day => { setLessonDay(day ?? null); select('Timetable'); }} openPass={() => setPassOpen(true)} />;
         break;
       case 'hospital':
         body = <HospitalHome rib={rib} home={data} openPass={() => setPassOpen(true)} />;
@@ -395,7 +396,7 @@ export function CustomerHomeRouter({
               </ListPage>
             )}
           </TabContent>
-          <PillTabBar tabs={config.tabs} active={tab} select={select} />
+          <PillTabBar tabs={config.tabs} active={tab} select={next => { setLessonDay(null); select(next); }} />
         </View>
         {passOpen ? <CustomerPassSheet rib={rib} code={data?.personal_info?.code} close={() => setPassOpen(false)} /> : null}
         {notificationsTab !== null ? <CustomerNotificationsSheet rib={rib} tab={notificationsTab} change={selectNotifications}

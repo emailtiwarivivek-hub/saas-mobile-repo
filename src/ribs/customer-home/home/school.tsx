@@ -17,7 +17,7 @@ import { RequestActions } from '../../customer-notifications/router';
 import { Figures, Section } from '../view';
 import { pastels, verticalConfig } from '../../../verticals';
 import { type Portal } from '../interactor';
-import { total } from './shared';
+import { lessonsOn, total } from './shared';
 import { SoftBarChart, TrendAreaChart } from './chart';
 import { BusinessArt } from './art';
 import { CounterPass } from './barcode';
@@ -48,18 +48,18 @@ function LessonRow({ lesson, highlight }: { lesson: Lesson; highlight: boolean }
 function lessonRows(lessons: Lesson[], next?: Lesson) {
   return lessons.map((l) => <LessonRow key={lessonKey(l)} lesson={l} highlight={l === next} />);
 }
-export function TimetableRouter({ rib, home }: { rib: Portal; home: Home }) {
+export function TimetableRouter({ rib, home, day = null }: { rib: Portal; home: Home; day?: number | null }) {
   const c = useTheme();
   const clock = rib.clock();
   const today = new Date(clock.day).getUTCDay() || 7;
-  const [picked, setPicked] = useState<number | null>(null);
+  const [picked, setPicked] = useState(day);
   const week = home.timetable_week ?? [];
   if (!week.length && !home.timetable_today?.length) return <EmptyState text="No timetable available." />;
   const days = weekdays
     .map((name, i) => ({
       weekday: i + 1,
       name,
-      lessons: [...(i + 1 === today && home.timetable_today?.length ? home.timetable_today : week.filter((l) => l.weekday === i + 1))].sort(byTime),
+      lessons: (i + 1 === today ? [...lessonsOn(home, today)] : week.filter((l) => l.weekday === i + 1)).sort(byTime),
     }))
     .filter((d) => d.weekday <= 5 || d.lessons.length > 0);
   const defaultDay =
@@ -380,14 +380,14 @@ function HomeworkCard({ rib, homework, today }: { rib: Portal; homework: Homewor
 }
 
 export function SchoolHome({ rib, home, timetable, fees, openPass }: {
-  rib: Portal; home: Home; fees: () => void; timetable: () => void; openPass: () => void;
+  rib: Portal; home: Home; fees: () => void; timetable: (weekday?: number) => void; openPass: () => void;
 }) {
   const c = useTheme();
   const hidden = useBalanceHidden();
   const clock = rib.clock();
   const today = new Date(clock.day).getUTCDay() || 7;
   const week = home.timetable_week ?? [];
-  const lessons = [...(home.timetable_today?.length ? home.timetable_today : week.filter((lesson) => lesson.weekday === today))].sort(byTime);
+  const lessons = [...lessonsOn(home, today)].sort(byTime);
   const remaining = lessons.filter((lesson) => lesson.starts_at.slice(0, 5) >= clock.time);
   const nextToday = remaining[0];
   let upcoming = remaining;
@@ -409,7 +409,7 @@ export function SchoolHome({ rib, home, timetable, fees, openPass }: {
           { place: lesson.room ? 'Room ' + lesson.room : undefined },
         ],
         plain: true,
-        open: timetable,
+        open: () => timetable(lesson.weekday),
         revision: lesson,
       };
     });
@@ -420,13 +420,13 @@ export function SchoolHome({ rib, home, timetable, fees, openPass }: {
   return (
     <>
       <RequestActions rib={rib} first={[
-        { label: 'Timetable', icon: SolidCalendar, onPress: timetable },
+        { label: 'Timetable', icon: SolidCalendar, onPress: () => timetable() },
         { label: 'Fees', icon: SolidWallet, onPress: fees },
       ]} />
       <Entrance>
         <View style={[styles.inline, { justifyContent: 'space-between' }]}>
           <Text accessibilityRole="header" style={[c.heading, { color: c.ink }]}>Next lessons</Text>
-          <SectionLink label="Full timetable" onPress={timetable} />
+          <SectionLink label="Full timetable" onPress={() => timetable()} />
         </View>
         {cards.length ? <Deck layout={rib.config.layout} noun="lesson" cards={cards} /> :
           <Card style={styles.inline}>
@@ -454,7 +454,7 @@ export function SchoolHome({ rib, home, timetable, fees, openPass }: {
       {home.homework ? <HomeworkCard rib={rib} homework={home.homework} today={clock.day} /> : null}
       {home.fees_due?.length || home.fee_schedules?.length ? <FeesRouter rib={rib} home={home} /> : null}
       {week.length > 0 && (
-        <Entrance><Pressable onPress={timetable} accessibilityRole="button"><Card>
+        <Entrance><Pressable onPress={() => timetable()} accessibilityRole="button"><Card>
           <Copy heading>Week at a glance</Copy>
           <View style={styles.inline}>
             {weekdays.map((name, i) => {
@@ -470,7 +470,7 @@ export function SchoolHome({ rib, home, timetable, fees, openPass }: {
         </Card></Pressable></Entrance>
       )}
       {!upcoming.length && !lessons.length && !home.fee_schedules?.length && !attendance && !home.fees_due?.length && !home.exam_marks?.length && !home.homework && (
-        <EmptyState text="No school updates today." action={<Action compact label="View timetable" onPress={timetable} />} />
+        <EmptyState text="No school updates today." action={<Action compact label="View timetable" onPress={() => timetable()} />} />
       )}
     </>
   );

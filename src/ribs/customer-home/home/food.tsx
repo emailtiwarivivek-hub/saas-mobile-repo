@@ -466,6 +466,7 @@ export function FoodHome({
   const cards: DeckCard[] = live.slice(0, 3).map(order => {
     const status = shipmentLabel(order.status);
     const placed = parseTimestamp(order.created_at);
+    const at = placed === null ? undefined : rib.clock(placed);
     const count = (order.items ?? []).reduce((sum, item) => sum + item.qty, 0);
     return {
       id: 'order-' + order.number,
@@ -474,7 +475,7 @@ export function FoodHome({
       status,
       pill: <DeckPill label={status} />,
       stops: [
-        { caption: order.outlet || undefined, place: placed === null ? '—' : rib.clock(placed).time },
+        { caption: order.outlet || undefined, place: !at ? '—' : at.day === today ? at.time : rib.date(at.day) },
         { caption: count + (count === 1 ? ' item' : ' items'), place: hidden ? hiddenFigure : rib.money(order.total) },
       ],
       open: () => openDetail(order.number),
@@ -504,22 +505,22 @@ export function FoodHome({
     <>
       <RequestActions rib={rib} first={[
         { label: hotel ? 'Room service' : 'Order food', icon: SolidFood, onPress: orderFood },
-        hotel ? { label: 'Towels & cleaning', icon: SolidBed, onPress: () => setStaySheet('housekeeping') }
-          : { label: 'Wallet activity', icon: SolidWallet, onPress: walletActivity },
+        ...(stay ? [{ label: 'Towels & cleaning', icon: SolidBed, onPress: () => setStaySheet('housekeeping') }] : []),
+        ...(hotel ? [] : [{ label: 'Wallet activity', icon: SolidWallet, onPress: walletActivity }]),
       ]} />
       <Entrance>
         <View style={[styles.row, { minHeight: 44, marginBottom: space.sm }]}>
           <Text accessibilityRole="header" style={[c.heading, styles.fill, { color: c.ink }]}>
-            {hotel ? 'My stay' : live.length ? 'Active orders' : 'My wallet'}
+            {hotel ? 'My stay' : live.length ? `Active orders (${live.length})` : 'My wallet'}
           </Text>
-          {live.length ? <SectionLink label="View all" onPress={orderHistory} /> : null}
+          {live.length ? <SectionLink label={hotel ? `Active orders (${live.length})` : 'View all'} onPress={orderHistory} /> : null}
           {(!hotel || stay || live.length > 0) ? <BalanceEye hidden={hidden} /> : null}
         </View>
         {cards.length ? <Deck layout={rib.config.layout} noun={hotel ? 'stay or order' : 'order or wallet card'} cards={cards} /> : (
           <Card style={styles.row}>
             <BusinessArt layout={rib.config.layout} width={96} />
             <View style={styles.fill}>
-              <Copy heading>{hotel ? 'No orders yet.' : 'Spending this month'}</Copy>
+              <Copy heading>{hotel ? 'No stay or order in progress' : 'Spending this month'}</Copy>
               <Copy muted>{hotel ? outlet?.outlet || rib.profile.business : 'No wallet activity yet.'}</Copy>
             </View>
           </Card>

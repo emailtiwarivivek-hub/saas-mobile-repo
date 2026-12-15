@@ -27,8 +27,6 @@ type Design = {
   /** Primary action colour inside this business. */
   primary: string;
   art: string;
-  /** Pastel tints that mean something (school subjects), light then dark. */
-  tints?: { light: string[]; dark: string[] };
   /** Bars and lines in graphs; readable on light and dark cards. */
   graph: string;
   /** Refresh Home this often (ms) while it is open, for things that change on their own. */
@@ -68,10 +66,6 @@ const designs: Record<Layout, Design> = {
   school: {
     ...look, name: 'School', tint: '#B3B5FF', band: '#7679FE', graph: '#7679FE',
     art: 'M3 17l19-9 19 9-19 9z M10 21v8q12 9 24 0v-8 M40 18v12', liveClock: true,
-    tints: {
-      light: ['#ffedd5', '#fce7f3', '#dcfce7', '#ede9fe', '#e0f2fe', '#fef9c3'],
-      dark: ['#3a2a1c', '#3a2230', '#1c3326', '#2b2642', '#1c2f3d', '#3a3520'],
-    },
   },
   hospital: {
     ...look, name: 'Hospital', tint: '#8FD6CB', band: '#8FD6CB', graph: '#27A593',
