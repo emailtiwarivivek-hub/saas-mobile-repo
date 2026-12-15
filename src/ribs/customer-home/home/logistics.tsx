@@ -123,7 +123,7 @@ function DeckRoute({ stops }: { stops: ReturnType<typeof deckStops> }) {
         {index < stops.length - 1 ? <DashedLine color={ink} /> : null}
       </View>
       <View style={{ flex: 1, paddingBottom: index < stops.length - 1 ? 16 : 0 }}>
-        {caption ? <Text numberOfLines={1} style={{ color: mutedInk, fontSize: 13, lineHeight: 18 }}>{caption}</Text> : null}
+        {caption ? <Text style={{ color: ink, fontSize: 13, lineHeight: 18 }}>{caption}</Text> : null}
         {place ? <Text numberOfLines={1} style={{ color: ink, fontSize: 15, lineHeight: 20, fontWeight: '500' }}>{place}</Text> : null}
       </View>
     </View>)}
@@ -140,7 +140,7 @@ function ParcelDeck({ shipments, rib, today, open }: { shipments: Shipment[]; ri
   const shipment = shipments[index];
   const stops = deckStops(shipment, rib, today);
   if (found < 0) choose(shipment.number);
-  const size = width < 350 ? 120 : 168;
+  const size = width < 380 ? 120 : 168;
   const edges = Math.min(shipments.length - 1, 2);
   const [offset] = useState(() => new Animated.Value(0));
   const [opacity] = useState(() => new Animated.Value(1));
@@ -282,26 +282,26 @@ export function ShipmentsHome({ rib, home, openParcel, showParcels, openPass, co
   </>;
 }
 
-/** Left to right, like the pictures: booked dot, green line, ring where the parcel is now, dashes to the last dot. */
+/** Left to right, like the pictures: booked dot, green line, ring where the parcel is now, dashes to the last dot.
+ *  Without a known position (returned, cancelled, not tracked yet) only grey dots and dashes. */
 function RouteLine({ shipment }: { shipment: Shipment }) {
   const c = useTheme();
   const { progress } = statusInfo(shipment);
   const status = statusOf(shipment);
   const end = c.dark ? '#6f6f6f' : '#d5d8de';
   const done = status === 'delivered';
-  const color = progress == null ? end : parcelTones.green;
-  const at = progress == null || done ? 1 : status === 'booked' ? 0 : progress;
+  const at = done ? 1 : progress == null || status === 'booked' ? 0 : progress;
   const now = status === 'failed' ? parcelTones.coral : parcelTones.green;
   return <View aria-hidden style={styles.route}>
-    {at > 0 ? <View style={[styles.routeDot, { backgroundColor: color }]} /> : null}
-    {at > 0 ? <View style={{ flex: at, height: 1.5, backgroundColor: color }} /> : null}
+    {at > 0 ? <View style={[styles.routeDot, { backgroundColor: parcelTones.green }]} /> : null}
+    {at > 0 ? <View style={{ flex: at, height: 1.5, backgroundColor: parcelTones.green }} /> : null}
     {at < 1 ? <>
-      <View style={[styles.routeRing, { borderColor: now }]} />
+      <View style={progress == null ? [styles.routeDot, { backgroundColor: end }] : [styles.routeRing, { borderColor: now }]} />
       <View style={{ flex: 1 - at, height: 2 }}>
         <Svg width="100%" height={2} style={StyleSheet.absoluteFill}><Line x1={0} y1={1} x2="100%" y2={1} stroke={end} strokeWidth={1.5} strokeDasharray="4 4" /></Svg>
       </View>
     </> : null}
-    {done ? <View style={[styles.routeEnd, { backgroundColor: color }]}><Check size={11} color={white} strokeWidth={3.5} /></View>
+    {done ? <View style={[styles.routeEnd, { backgroundColor: parcelTones.green }]}><Check size={11} color={white} strokeWidth={3.5} /></View>
       : <View style={[styles.routeDot, { backgroundColor: end }]} />}
   </View>;
 }
@@ -310,6 +310,7 @@ function ParcelCard({ shipment, rib, today, open }: { shipment: Shipment; rib: P
   const c = useTheme();
   const { label } = statusInfo(shipment);
   const { receiver, destination, origin } = parcelPlaces(shipment);
+  const from = shipment.hub?.trim() || origin;
   const about = shipment.contents?.trim() || receiver;
   const late = isLate(shipment, today);
   const delivered = statusOf(shipment) === 'delivered' ? parcelDate(rib, deliveredAt(shipment)) : '';
@@ -318,7 +319,7 @@ function ParcelCard({ shipment, rib, today, open }: { shipment: Shipment; rib: P
   const date = delivered || due;
   const dateLabel = delivered ? 'Delivered' : late ? 'Was due' : 'Est. arrival';
   return <Pressable accessibilityRole="button"
-    accessibilityLabel={[`Parcel #${shipment.number}`, label, about, destination, booked && 'booked ' + booked, date && dateLabel + ' ' + date].filter(Boolean).join(', ')}
+    accessibilityLabel={[`Parcel #${shipment.number}`, label, about, from && 'from ' + from, destination && 'to ' + destination, booked && 'booked ' + booked, date && dateLabel + ' ' + date].filter(Boolean).join(', ')}
     onPress={() => open(shipment.number)}>
     <Card style={{ gap: 0 }}>
       <View style={[parcelStyles.row, { gap: 12 }]}>
@@ -330,7 +331,7 @@ function ParcelCard({ shipment, rib, today, open }: { shipment: Shipment; rib: P
         <View style={{ flexShrink: 0, maxWidth: '56%' }}><StatusPill status={shipment.status} /></View>
       </View>
       <View style={[styles.ends, { marginTop: 20 }]}>
-        <Text numberOfLines={1} style={[styles.place, { color: c.ink }]}>{shipment.hub?.trim() || origin}</Text>
+        <Text numberOfLines={1} style={[styles.place, { color: c.ink }]}>{from}</Text>
         <Text numberOfLines={1} style={[styles.place, { color: c.ink, textAlign: 'right' }]}>{destination}</Text>
       </View>
       <RouteLine shipment={shipment} />
@@ -522,7 +523,7 @@ const styles = StyleSheet.create({
   stack: { gap: 8 },
   search: { minHeight: 58, borderRadius: 999, paddingLeft: 22, paddingRight: 7 },
   pass: { gap: 8, paddingVertical: 16 },
-  barcode: { backgroundColor: white, borderRadius: 22, borderCurve: 'continuous', paddingVertical: 12, paddingHorizontal: 28 },
+  barcode: { backgroundColor: white, borderRadius: 22, borderCurve: 'continuous', paddingVertical: 12, paddingHorizontal: 8 },
   back: { width: 52, height: 52, borderRadius: 26, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   searchButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   wrap: { flexWrap: 'wrap' },

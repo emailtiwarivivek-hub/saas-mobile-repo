@@ -8,10 +8,10 @@ const codes: Record<string, string> = {
   8: '100100100', 9: '001100100', A: '100001001', B: '001001001', C: '101001000', D: '000011001', E: '100011000', F: '001011000',
   G: '000001101', H: '100001100', I: '001001100', J: '000011100', K: '100000011', L: '001000011', M: '101000010', N: '000010011',
   O: '100010010', P: '001010010', Q: '000000111', R: '100000110', S: '001000110', T: '000010110', U: '110000001', V: '011000001',
-  W: '111000000', X: '010010001', Y: '110010000', Z: '011010000', '-': '010000101', '.': '110000100', ' ': '011000100', '*': '010010100',
+  W: '111000000', X: '010010001', Y: '110010000', Z: '011010000', '-': '010000101', '.': '110000100', ' ': '011000100', $: '010101000', '/': '010100010', '+': '010001010', '%': '000101010', '*': '010010100',
 };
 
-/** Bars as one path, or null when the text has a character Code 39 can't hold. */
+/** Bars as one path, or null when the text has a character Code 39 can't hold. Letters scan as capitals; the desk's search ignores case. */
 export function code39(text: string) {
   const value = text.trim().toUpperCase();
   if (!value || value.length > 14 || [...value].some(char => char === '*' || !codes[char])) return null;
@@ -30,7 +30,8 @@ export function code39(text: string) {
 
 export function Barcode({ text, color, height }: { text: string; color: string; height: number }) {
   const bars = useMemo(() => code39(text), [text]);
-  return bars ? <Svg width="100%" height={height} viewBox={`0 0 ${bars.width} 1`} preserveAspectRatio="none">
+  // Ten bar widths of white on each side: scanners need them to find the start and the end.
+  return bars ? <Svg width="100%" height={height} viewBox={`-10 0 ${bars.width + 20} 1`} preserveAspectRatio="none">
     <Path d={bars.path} fill={color} />
   </Svg> : null;
 }
