@@ -195,7 +195,6 @@ const historyStyles = StyleSheet.create({
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   summary: { justifyContent: 'space-between', flexWrap: 'wrap' },
   summaryText: { flex: 1, minWidth: 132 },
-  actions: { paddingBottom: space.sm, justifyContent: 'flex-end' },
 });
 
 
@@ -235,9 +234,8 @@ const OrderLedgerRow = memo(function OrderLedgerRow({
         chip={cancelled ? 'Cancelled' : 'Delivered'}
         chipColor={cancelled ? c.danger : c.success}
         onPress={viewOrder}
-      />
-      {!cancelled && (reorder || canRate || rating != null) ? (
-        <View style={[historyStyles.pills, historyStyles.actions]}>
+        footer={!cancelled && (reorder || canRate || rating != null) ? (
+        <>
           {reorder ? <FilterChip label="Reorder" accessibilityLabel={'Reorder order ' + number} onPress={reorderOrder} /> : null}
           {rating != null ? (
             <View style={row} accessible accessibilityLabel={'You rated ' + rating + ' out of 5'}>
@@ -246,8 +244,9 @@ const OrderLedgerRow = memo(function OrderLedgerRow({
               ))}
             </View>
           ) : canRate ? <FilterChip label="Rate" accessibilityLabel={'Rate order ' + number} onPress={rateOrder} /> : null}
-        </View>
-      ) : null}
+        </>
+      ) : undefined}
+      />
     </Entrance>
   );
 });

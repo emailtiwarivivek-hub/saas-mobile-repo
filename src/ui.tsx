@@ -1,4 +1,4 @@
-import { createElement, isValidElement, memo, useContext, useId, useLayoutEffect, useState, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { createElement, isValidElement, memo, useContext, useId, useLayoutEffect, useState, useEffect, useRef, type ComponentRef, type ReactElement, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Platform, ScrollView, RefreshControl, StyleSheet, Image, Pressable as NativePressable, type PressableProps, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Text, TextInput, AnimatedText } from './text';
 import { ArrowDownRight, ArrowUpRight, CalendarDays, Check, ChevronDown, ChevronRight, Minus, Plus, Utensils, Wallet, House, ReceiptText, Search, Trash2, UserRound, X, type LucideIcon } from 'lucide-react-native';
@@ -572,6 +572,8 @@ const uiStyles = StyleSheet.create({
     borderRadius: 16,
     borderCurve: 'continuous',
   },
+  ledgerBox: { flexDirection: 'column', alignItems: 'stretch', gap: 0, padding: 0 },
+  ledgerFooter: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: space.sm, paddingHorizontal: space.sm, paddingBottom: space.sm },
   ledgerIcon: {
     width: 40,
     height: 40,
@@ -826,6 +828,8 @@ export type LedgerRowProps = {
   chipColor?: string;
   onPress?: () => void;
   accessibilityLabel?: string;
+  /** Buttons for this row, shown inside the same box under it. */
+  footer?: ReactNode;
 };
 
 /** Transaction or activity row: 40x40 tile icon, title + muted meta, right tabular amount + optional chip. */
@@ -844,9 +848,18 @@ export const LedgerRow = memo(function LedgerRow({
   chipColor,
   onPress,
   accessibilityLabel,
+  footer,
 }: LedgerRowProps) {
   const c = useTheme();
-  const surface = [uiStyles.ledgerRow, { backgroundColor: c.paper, borderColor: c.line }, !c.dark && shadow];
+  const box = [uiStyles.ledgerRow, { backgroundColor: c.paper, borderColor: c.line }, !c.dark && shadow];
+  // With a footer the border moves to the outer box, so the row and its buttons share it without nesting buttons.
+  const surface = footer ? [uiStyles.ledgerRow, { borderWidth: 0 }] : box;
+  const withFooter = (node: ReactElement) => footer ? (
+    <View style={[box, uiStyles.ledgerBox]}>
+      {node}
+      <View style={uiStyles.ledgerFooter}>{footer}</View>
+    </View>
+  ) : node;
   const resolvedAmountColor = amountColor ?? (amountTone === 'positive' ? c.success : amountTone === 'negative' ? c.danger : c.ink);
   const iconNode = icon ? (isLucideIcon(icon) ? createElement(icon, { size: 18, color: iconColor ?? c.ink, strokeWidth: 1.9 }) : icon) : null;
   const content = (
@@ -881,14 +894,14 @@ export const LedgerRow = memo(function LedgerRow({
       ) : null}
     </>
   );
-  if (!onPress) return <View style={surface}>{content}</View>;
+  if (!onPress) return withFooter(<View style={surface}>{content}</View>);
   const a11y = accessibilityLabel ?? [
     title,
     meta,
     typeof amount === 'string' || typeof amount === 'number' ? String(amount) : undefined,
     typeof chip === 'string' || typeof chip === 'number' ? String(chip) : undefined,
   ].filter(Boolean).join(', ');
-  return (
+  return withFooter(
     <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={surface}>
       {content}
     </Pressable>
