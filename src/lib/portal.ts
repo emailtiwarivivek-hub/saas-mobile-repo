@@ -241,6 +241,17 @@ export type Home = {
     track_token: string;
     latest_event: ShipmentEvent | null;
     events?: ShipmentEvent[];
+    created_at?: string | null;
+    due_on?: DateOnly | null;
+    delivered_at?: string | null;
+    contents?: string | null;
+    pieces?: number | null;
+    weight_kg?: number | null;
+    receiver_name?: string | null;
+    drop_address?: string | null;
+    drop_pincode?: string | null;
+    hub?: string | null;
+    hub_city?: string | null;
   }[]; // Latest 20
   shipments_by_month?: { month: string; delivered: number; total: number }[];
 
