@@ -314,7 +314,7 @@ const tabSlot = 56;
 export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab; select: (tab: Tab) => void }) {
   const c = useTheme();
   const config = useContext(BusinessStyle);
-  const accent = config?.accent ?? c.primary;
+  const accent = config ? (c.dark && config.accent === '#111214' ? c.cta : config.accent) : c.primary;
   const activeInk = inkOn(accent);
   const reduced = useReducedMotion();
   const index = Math.max(0, tabs.indexOf(active));
@@ -325,7 +325,7 @@ export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab;
   }, [index, position, reduced]);
   return <View accessibilityRole="tablist" style={[uiStyles.tabBar, c.dark && { borderColor: c.line }]}>
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, uiStyles.tabCircles]}>
-      {tabs.map(tab => <View key={tab} style={uiStyles.tabCircle} />)}
+      {tabs.map(tab => <View key={tab} style={[uiStyles.tabCircle, c.dark && { backgroundColor: c.line }]} />)}
     </View>
     <Animated.View pointerEvents="none" style={[uiStyles.activeTabCircle, { backgroundColor: accent,
       transform: [{ translateX: Animated.multiply(position, tabSlot) }] }]} />
@@ -425,7 +425,7 @@ const raisedThumbShadow = {} as const;
 export function Segmented<T extends string>({ options, value, change, label }: { options: { value: T; label: string }[]; value: T; change: (value: T) => void; label: string }) {
   const c = useTheme();
   const config = useContext(BusinessStyle);
-  const accent = config?.accent ?? c.cta;
+  const accent = config ? (c.dark && config.accent === '#111214' ? c.cta : config.accent) : c.cta;
   const activeInk = inkOn(accent);
   const reduced = useReducedMotion();
   const [width, setWidth] = useState(0);
@@ -703,7 +703,7 @@ export type PeriodPillProps = {
 export function PeriodPill({ label, onPress, accessibilityLabel, disabled = false, selected = true }: PeriodPillProps) {
   const c = useTheme();
   const config = useContext(BusinessStyle);
-  const fill = selected ? config?.accent ?? c.cta : c.paper;
+  const fill = selected ? (config ? (c.dark && config.accent === '#111214' ? c.cta : config.accent) : c.cta) : c.paper;
   const ink = selected ? inkOn(fill) : c.ink;
   return (
     <Pressable
@@ -951,7 +951,7 @@ function ToggleTrack({ value, accent, disabled }: { value: boolean; accent?: str
   const config = useContext(BusinessStyle);
   const progress = useTransition(value ? 1 : 0, true);
   const trackOn = accent ?? (config ? (c.dark && config.accent === '#111214' ? c.primary : config.accent) : c.primary);
-  const thumbColor = c.dark && trackOn === '#fafafa' ? '#111214' : '#ffffff';
+  const thumbColor = c.dark && trackOn === c.cta ? c.ctaInk : '#ffffff';
   const trackOff = c.subtle + '59';
   return (
     <View style={[uiStyles.switchTrack, { backgroundColor: trackOff, opacity: disabled ? 0.5 : 1 }]}>

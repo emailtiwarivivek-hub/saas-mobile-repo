@@ -59,9 +59,9 @@ export function setThemeMode(next: ThemeMode) {
   void write.catch(() => undefined);
 }
 
-// Cool light-grey page with borderless white rounded cards and neutral tiles; dark mode uses a 1px hairline.
+// White page with 1px line-bordered rounded cards and neutral tiles; dark mode uses neutral charcoal with 1px hairlines.
 const light = { dark: false, page: '#ffffff', paper: '#ffffff', tile: '#f2f3f7', ink: '#16181d', muted: '#6b7280', subtle: '#9ca3af', line: '#eceef2', focus: '#111214', cta: '#16181d', ctaInk: '#ffffff', success: '#1a7f45', danger: '#d6336c' };
-const dark = { dark: true, page: '#0e0f11', paper: '#1a1b1e', tile: '#25272b', ink: '#f5f6f7', muted: '#a8adb6', subtle: '#6b7280', line: '#ffffff1f', focus: '#ffffff', cta: '#f5f6f7', ctaInk: '#111214', success: '#4cc27f', danger: '#ff6b9a' };
+const dark = { dark: true, page: '#161616', paper: '#1c1c1c', tile: '#272727', ink: '#ededed', muted: '#a6a6a6', subtle: '#8c8c8c', line: '#303030', focus: '#ffffff', cta: '#ededed', ctaInk: '#161616', success: '#4cc27f', danger: '#ff6b9a' };
 export const BusinessStyle = createContext<VerticalConfig | null>(null);
 /** True inside a business's dark focal band: text and lines switch to the band's ink. */
 export const OnBand = createContext(false);
@@ -82,9 +82,9 @@ export function useTheme() {
     heading: { ...type.heading, ...design?.heading } as TextStyle,
     bodySize: design?.bodySize ?? 16,
     // On dark pages a black primary would vanish, so it becomes the page ink.
-    primary: design && !(base.dark && isDark(design.primary)) ? design.primary : base.dark ? '#fafafa' : '#0b0b0c',
+    primary: design && !(base.dark && isDark(design.primary)) ? design.primary : base.dark ? base.ink : '#0b0b0c',
     onBand,
-    /** Light mode cards are borderless on the cool-grey page; kept as empty style for compatibility. */
+    /** Kept as empty style for compatibility; cards use 1px line borders in both modes. */
     edge: {} as ViewStyle,
   };
   if (!onBand || !design) return theme;

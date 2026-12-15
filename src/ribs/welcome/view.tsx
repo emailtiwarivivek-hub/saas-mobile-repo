@@ -1,43 +1,91 @@
-import { View } from 'react-native';
-import { ArrowRight } from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
+import { ArrowRight, ArrowUpRight } from 'lucide-react-native';
 import { Text } from '../../text';
 import { Pressable } from '../../ui';
-import { space, type, useTheme } from '../../theme';
+import { space } from '../../theme';
 import { Entrance, EntranceGroup } from '../../motion';
-import { WELCOME_GRADIENT } from '../logged-out/illustration';
+import { BACKDROP_BASE } from '../logged-out/illustration';
 import { AuthLayout } from '../logged-out/view';
 
+const SUBTITLE_INK = 'rgba(255, 255, 255, 0.7)';
+
 export function WelcomeView({ start }: { start: () => void }) {
-  const c = useTheme();
   return <AuthLayout welcome><EntranceGroup>
-    <Entrance><View style={{ gap: space.sm }}>
-      <Text accessibilityRole="header" style={[type.title, { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.7, color: c.ink }]}>
+    <Entrance><View style={styles.copy}>
+      <Text accessibilityRole="header" style={styles.headline}>
         Your orders, classes and bills in one place
       </Text>
-      <Text style={[type.text, { fontSize: 15, lineHeight: 22, color: c.muted }]}>
-        Sign in with the email your organisation has on file
-      </Text>
+      <View style={styles.subtitleRow}>
+        <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden style={styles.arrowWrap}>
+          <ArrowUpRight size={18} color={SUBTITLE_INK} strokeWidth={1.75} />
+        </View>
+        <Text style={styles.subtitle}>
+          Sign in with the email your organisation has on file
+        </Text>
+      </View>
     </View></Entrance>
+    <Entrance>
+      <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden style={styles.divider} />
+    </Entrance>
     <Entrance><Pressable
       accessibilityRole="button"
       accessibilityLabel="Get started"
       onPress={start}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        minHeight: 58,
-        padding: 6,
-        borderRadius: 999,
-        borderCurve: 'continuous',
-        backgroundColor: c.cta,
-        opacity: pressed ? 0.88 : 1,
-      })}
+      style={({ pressed }) => [styles.button, pressed ? styles.buttonPressed : null]}
     >
-      <View style={{ width: 46 }} />
-      <Text style={[type.label, { flex: 1, textAlign: 'center', fontSize: 16, lineHeight: 20, fontWeight: '600', color: c.ctaInk }]}>Get started</Text>
-      <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: WELCOME_GRADIENT.accent }}>
-        <ArrowRight size={20} color="#0b0b0c" strokeWidth={2.2} />
+      <Text style={styles.buttonText}>Get started</Text>
+      <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden>
+        <ArrowRight size={18} color={BACKDROP_BASE} strokeWidth={2.2} />
       </View>
     </Pressable></Entrance>
   </EntranceGroup></AuthLayout>;
 }
+
+const styles = StyleSheet.create({
+  copy: { gap: space.lg },
+  headline: {
+    fontSize: 36,
+    lineHeight: 42,
+    fontWeight: '500',
+    letterSpacing: -0.8,
+    color: '#ffffff',
+  },
+  subtitleRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: space.md,
+  },
+  arrowWrap: {
+    height: 22,
+    justifyContent: 'center',
+  },
+  subtitle: {
+    flex: 1,
+    fontSize: 15,
+    lineHeight: 22,
+    color: SUBTITLE_INK,
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+  },
+  button: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    minHeight: 56,
+    paddingHorizontal: space.xl,
+    paddingVertical: space.md,
+    borderRadius: 999,
+    borderCurve: 'continuous',
+    backgroundColor: '#ffffff',
+  },
+  buttonPressed: { opacity: 0.88 },
+  buttonText: {
+    fontSize: 16,
+    lineHeight: 20,
+    fontWeight: '600',
+    color: BACKDROP_BASE,
+  },
+});

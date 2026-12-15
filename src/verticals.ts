@@ -44,7 +44,7 @@ type Design = {
 const designs: Record<Layout, Design> = {
   food: {
     name: 'Food', accent: '#c2410c', tint: '#ffedd5',
-    page: '#ffffff', darkPage: '#0f1012', surface: '#ffffff', darkSurface: '#1b1c1f',
+    page: '#ffffff', darkPage: '#161616', surface: '#ffffff', darkSurface: '#1c1c1c',
     radius: 22, buttonRadius: 999, elevation: 'soft',
     display: { fontWeight: '600', letterSpacing: -0.6 },
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
@@ -54,7 +54,7 @@ const designs: Record<Layout, Design> = {
   },
   hotel: {
     name: 'Hotel', accent: '#166534', tint: '#dcfce7',
-    page: '#ffffff', darkPage: '#0e110f', surface: '#ffffff', darkSurface: '#1a1e1b',
+    page: '#ffffff', darkPage: '#161616', surface: '#ffffff', darkSurface: '#1c1c1c',
     radius: 22, buttonRadius: 999, elevation: 'soft',
     display: { fontWeight: '600', letterSpacing: -0.6 },
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
@@ -64,7 +64,7 @@ const designs: Record<Layout, Design> = {
   },
   gym: {
     name: 'Gym', accent: '#ea580c', tint: '#ffedd5',
-    page: '#ffffff', darkPage: '#0b0b0c', surface: '#ffffff', darkSurface: '#18181a',
+    page: '#ffffff', darkPage: '#161616', surface: '#ffffff', darkSurface: '#1c1c1c',
     radius: 22, buttonRadius: 999, elevation: 'soft',
     display: { fontWeight: '600', letterSpacing: -0.6 },
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
@@ -74,7 +74,7 @@ const designs: Record<Layout, Design> = {
   },
   school: {
     name: 'School', accent: '#1d4ed8', tint: '#dbeafe',
-    page: '#ffffff', darkPage: '#0e1014', surface: '#ffffff', darkSurface: '#191c22',
+    page: '#ffffff', darkPage: '#161616', surface: '#ffffff', darkSurface: '#1c1c1c',
     radius: 22, buttonRadius: 999, elevation: 'soft',
     display: { fontWeight: '600', letterSpacing: -0.6 },
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
@@ -88,7 +88,7 @@ const designs: Record<Layout, Design> = {
   },
   hospital: {
     name: 'Hospital', accent: '#0f766e', tint: '#ccfbf1',
-    page: '#ffffff', darkPage: '#0d1111', surface: '#ffffff', darkSurface: '#191e1e',
+    page: '#ffffff', darkPage: '#161616', surface: '#ffffff', darkSurface: '#1c1c1c',
     radius: 22, buttonRadius: 999, elevation: 'soft',
     display: { fontWeight: '600', letterSpacing: -0.6 },
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
@@ -98,7 +98,7 @@ const designs: Record<Layout, Design> = {
   },
   logistics: {
     name: 'Courier', accent: '#4f46e5', tint: '#e0e7ff',
-    page: '#ffffff', darkPage: '#0e0f12', surface: '#ffffff', darkSurface: '#1a1b20',
+    page: '#ffffff', darkPage: '#161616', surface: '#ffffff', darkSurface: '#1c1c1c',
     radius: 22, buttonRadius: 999, elevation: 'soft',
     display: { fontWeight: '600', letterSpacing: -0.6 },
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
@@ -108,7 +108,7 @@ const designs: Record<Layout, Design> = {
   },
   empty: {
     name: 'Profile', accent: '#111214', tint: '#e5e7eb',
-    page: '#ffffff', darkPage: '#0e0f11', surface: '#ffffff', darkSurface: '#1a1b1e',
+    page: '#ffffff', darkPage: '#161616', surface: '#ffffff', darkSurface: '#1c1c1c',
     radius: 22, buttonRadius: 999, elevation: 'soft',
     display: { fontWeight: '600', letterSpacing: -0.6 },
     heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },

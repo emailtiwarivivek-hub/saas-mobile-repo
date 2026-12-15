@@ -11,13 +11,13 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 - **Font:** Plus Jakarta Sans (Google Fonts, `@expo-google-fonts/plus-jakarta-sans`), loaded in `App.tsx`. Import `Text`,
   `TextInput` and `AnimatedText` from `src/text.tsx`, never from react-native: it turns `fontWeight` into the matching font file.
   Never set `fontFamily`. Soft weights: headings 600 (22 px page titles, 17–18 px card titles), labels 13 px 500, body 400;
-  ink `#16181d`, muted `#6b7280`, subtle `#9ca3af` (`#6b7280` dark) for decimals, units and axis labels.
-- **Page and cards:** a cool light-grey page `#f4f5f8` (`#0e0f11` dark) with borderless white cards `#ffffff` (`#1a1b1e` dark),
-  tile fills `#f2f3f7` (`#25272b` dark) and dividers `#eceef2` (`#ffffff1f` dark): 22 px continuous radius (`borderCurve: 'continuous'`),
-  soft neutral `shadow` in light mode and a 1 px hairline in dark mode, on a 4 px spacing grid. Primary pill CTAs (`Action primary`)
-  use charcoal `cta`/`ctaInk` (`#16181d`/`#ffffff` light, `#f5f6f7`/`#111214` dark; on-band buttons keep on-band ink). Segmented controls
-  use a tile track with a raised white thumb. The bottom tab bar is a docked white bar with icon + 11 px label and an accent pill behind
-  the active icon. The focal card (`Card band`) is a gradient from the business's deep band colour into its accent,
+  ink `#16181d` (`#ededed` dark), muted `#6b7280` (`#a6a6a6` dark), subtle `#9ca3af` (`#8c8c8c` dark) for decimals, units and axis labels.
+- **Page and cards:** a white page `#ffffff` (neutral charcoal `#161616` dark) with cards `#ffffff` (`#1c1c1c` dark),
+  tile fills `#f2f3f7` (`#272727` dark) and 1 px line borders/dividers `#eceef2` (`#303030` dark): 22 px continuous radius (`borderCurve: 'continuous'`),
+  no shadows in either mode, on a 4 px spacing grid. Primary pill CTAs (`Action primary`)
+  use charcoal `cta`/`ctaInk` (`#16181d`/`#ffffff` light, `#ededed`/`#161616` dark; on-band buttons keep on-band ink). Segmented controls
+  use bordered pill segments with an accent sliding pill. The bottom tab bar is a floating black pill (`#080808`, with a 1 px `line` border
+  and `#303030` tab circles in dark mode) with an accent circle behind the active icon. The focal card (`Card band`) is a gradient from the business's deep band colour into its accent,
   with two soft light circles (`Glow`), white text and a full-width white pill button.
 - **Figures and privacy:** tabular numbers (`HeroFigure` renders integers in `ink`, decimals/units in `subtle`, and masks as `••••` when hidden).
   Money tiles use short money (₹15K) so a tile never wraps. A persisted hide-balances preference (`useBalanceHidden` / `setBalanceHidden` in
