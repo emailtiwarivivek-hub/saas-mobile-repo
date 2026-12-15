@@ -63,7 +63,7 @@ export function setThemeMode(next: ThemeMode) {
 const light = { dark: false, page: '#ffffff', paper: '#ffffff', tile: '#f2f3f7', ink: '#16181d', muted: '#6b7280', subtle: '#9ca3af', line: '#eceef2', focus: '#111214', cta: '#16181d', ctaInk: '#ffffff', success: '#1a7f45', danger: '#d6336c' };
 const dark = { dark: true, page: '#161616', paper: '#1c1c1c', tile: '#272727', ink: '#ededed', muted: '#a6a6a6', subtle: '#8c8c8c', line: '#303030', focus: '#ffffff', cta: '#ededed', ctaInk: '#161616', success: '#4cc27f', danger: '#ff6b9a' };
 export const white = light.paper;
-export const labelledTabColors = { fill: '#cfcfcf', ink: light.ink, inactive: white };
+export const labelledTabColors = { fill: white, ink: '#111214', inactive: white };
 export const BusinessStyle = createContext<VerticalConfig | null>(null);
 /** True inside a business's dark focal band: text and lines switch to the band's ink. */
 export const OnBand = createContext(false);

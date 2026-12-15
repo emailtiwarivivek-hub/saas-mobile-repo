@@ -16,7 +16,7 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 - **Page and cards:** `look` in `src/verticals.ts`. Dark: page `#1b1b1b`, cards `#282828`, discs `#3f3f3f`. Light: page white,
   cards `#f3f4f8`, discs white. Cards are plain fills: no borders, no shadows, 22 px continuous radius, 4 px spacing grid.
   Primary buttons are white pills in dark mode and near-black in light mode.
-- **Tab bar:** a full-width black pill; the open tab is a light grey pill that slides and shows its icon and name.
+- **Tab bar:** a full-width black pill; the open tab is a white pill that slides and shows its icon and name in black.
 - **Icons:** solid ones (`src/solid-icons.tsx`) for tabs, tiles and deck cards.
 - **Figures and privacy:** tabular numbers (`HeroFigure` renders integers in `ink`, decimals/units in `subtle`, and masks as `••••` when hidden).
   Money tiles use short money (₹15K) so a tile never wraps. A persisted hide-balances preference (`useBalanceHidden` / `setBalanceHidden` in
