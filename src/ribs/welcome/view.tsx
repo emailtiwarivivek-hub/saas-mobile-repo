@@ -4,7 +4,7 @@ import { Text } from '../../text';
 import { Pressable } from '../../ui';
 import { space } from '../../theme';
 import { Entrance, EntranceGroup } from '../../motion';
-import { BACKDROP_BASE } from '../logged-out/illustration';
+import { BACKDROP_BASE } from '../logged-out/type-repeater';
 import { AuthLayout } from '../logged-out/view';
 
 const SUBTITLE_INK = 'rgba(255, 255, 255, 0.7)';

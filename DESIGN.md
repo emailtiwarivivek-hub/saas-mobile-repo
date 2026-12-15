@@ -11,6 +11,8 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 - **Font:** Poppins inside a business, mostly 400 and 500, with 600 only for the key thing on a card; Plus Jakarta Sans on the
   screens before it (get started, sign in, profile picker). Import `Text`, `TextInput` and `AnimatedText` from `src/text.tsx`,
   never from react-native: it turns `fontWeight` into the matching font file. Never set `fontFamily`.
+- **Get started, sign in, code:** black with rows of white BLADE letters (`logged-out/type-repeater.tsx`) that stretch and squeeze in a
+  wave while the rows drift left and right, in a 7 s loop. They stop 24 px above the sheet and stand still with reduced motion.
 - **Top bar:** only the page name (28 px, 500, white) and two outlined 56 px round buttons: pass and notifications. It has the
   page colour in dark mode and is near-black in light mode.
 - **Page and cards:** `look` in `src/verticals.ts`. Dark: page `#1b1b1b`, cards `#282828`, discs `#3f3f3f`. Light: page white,
