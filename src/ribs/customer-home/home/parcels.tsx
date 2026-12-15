@@ -1,5 +1,7 @@
+import type { ComponentType } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { Check, CircleAlert, Package, Truck, X, type LucideIcon } from 'lucide-react-native';
+import { Check, CircleAlert, X } from 'lucide-react-native';
+import { SolidBox, SolidTruck } from '../../../solid-icons';
 import type { Home } from '../../../lib/portal';
 import { Text } from '../../../text';
 import { useTheme } from '../../../theme';
@@ -10,17 +12,18 @@ import { shipmentLabel, type Portal } from '../interactor';
 export type Shipment = NonNullable<Home['shipments']>[number];
 type Status = { status: string };
 type Tone = Exclude<keyof typeof parcelTones, 'ink'>;
-type StatusInfo = { label: string; icon: LucideIcon; tone?: Tone; progress?: number; update?: string };
+export type ParcelIcon = ComponentType<{ size?: number; color?: string }>;
+type StatusInfo = { label: string; icon: ParcelIcon; tone?: Tone; progress?: number; update?: string };
 
 const statuses = new Map<string, StatusInfo>([
-  ['booked', { label: 'Booked', tone: 'yellow', icon: Package, progress: .1, update: 'We have your booking.' }],
-  ['assigned', { label: 'Driver assigned', icon: Truck, update: 'A driver has been given this parcel.' }],
-  ['picked_up', { label: 'Picked up', tone: 'violet', icon: Truck, progress: .3, update: 'Picked up and on its way to our hub.' }],
-  ['in_transit', { label: 'In transit', tone: 'violet', icon: Truck, progress: .55, update: 'Moving through our delivery network.' }],
-  ['out_for_delivery', { label: 'Out for delivery', tone: 'mint', icon: Truck, progress: .8, update: 'Left our hub for delivery.' }],
+  ['booked', { label: 'Booked', tone: 'yellow', icon: SolidBox, progress: .1, update: 'We have your booking.' }],
+  ['assigned', { label: 'Driver assigned', icon: SolidTruck, update: 'A driver has been given this parcel.' }],
+  ['picked_up', { label: 'Picked up', tone: 'violet', icon: SolidTruck, progress: .3, update: 'Picked up and on its way to our hub.' }],
+  ['in_transit', { label: 'In transit', tone: 'violet', icon: SolidTruck, progress: .55, update: 'Moving through our delivery network.' }],
+  ['out_for_delivery', { label: 'Out for delivery', tone: 'mint', icon: SolidTruck, progress: .8, update: 'Left our hub for delivery.' }],
   ['failed', { label: 'Delivery attempted', tone: 'coral', icon: CircleAlert, progress: .8, update: "We tried to deliver but couldn't." }],
   ['delivered', { label: 'Delivered', tone: 'green', icon: Check, progress: 1, update: 'Your parcel was delivered.' }],
-  ['returned', { label: 'Returned', icon: Package, update: 'Returned to the sender.' }],
+  ['returned', { label: 'Returned', icon: SolidBox, update: 'Returned to the sender.' }],
   ['cancelled', { label: 'Cancelled', icon: X, update: 'This booking was cancelled.' }],
 ]);
 
@@ -30,7 +33,7 @@ export type ParcelFilter = typeof parcelFilters[number];
 
 export const statusOf = (item: Status) => item.status.trim().toLowerCase().replace(/[- ]/g, '_');
 export const statusInfo = (item: Status): StatusInfo =>
-  statuses.get(statusOf(item)) ?? { label: shipmentLabel(statusOf(item)), icon: Package };
+  statuses.get(statusOf(item)) ?? { label: shipmentLabel(statusOf(item)), icon: SolidBox };
 export const isActive = (item: Status) => !['delivered', 'returned', 'cancelled'].includes(statusOf(item));
 export const isLate = (item: Pick<Shipment, 'status' | 'due_on'>, today: string) =>
   isActive(item) && !!item.due_on && item.due_on < today;
@@ -83,7 +86,7 @@ export const bookedAt = (item: Shipment) => item.created_at || eventsOf(item).fi
 export const deliveredAt = (item: Shipment) =>
   item.delivered_at || eventsOf(item).findLast(event => statusOf(event) === 'delivered')?.at;
 
-const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 export function parcelDate(rib: Portal, value?: string | null) {
   const at = timestampOf(value);
   if (!Number.isFinite(at)) return '';
@@ -100,33 +103,33 @@ export function StatusPill({ status, variant }: { status: string; variant?: 'out
     backgroundColor: outline ? undefined : tone ? parcelTones[tone] : c.tile,
     borderWidth: outline ? 1 : 0, borderColor: ink,
   }]}>
-    <Icon size={14} color={ink} />
-    <Text style={{ flexShrink: 1, color: ink, fontSize: 13, fontWeight: '600' }}>{label}</Text>
+    <Icon size={17} color={ink} />
+    <Text style={{ flexShrink: 1, color: ink, fontSize: 13, lineHeight: 18, fontWeight: '500' }}>{label}</Text>
   </View>;
 }
 
-export type ParcelTile = { label: string; icon: LucideIcon; onPress: () => void; loading?: boolean };
+export type ParcelTile = { label: string; icon: ParcelIcon; onPress: () => void; loading?: boolean };
 export function ParcelTiles({ items }: { items: ParcelTile[] }) {
   const c = useTheme();
   return <View style={parcelStyles.tiles}>
     {items.map(({ label, icon: Icon, onPress, loading }) =>
       <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy: loading, disabled: loading }}
-        disabled={loading} onPress={onPress} containerStyle={parcelStyles.tileSlot} style={[parcelStyles.tile, { backgroundColor: c.tile }]}>
-        <View style={[parcelStyles.disc, { backgroundColor: c.paper }]}>
+        disabled={loading} onPress={onPress} containerStyle={parcelStyles.tileSlot} style={[parcelStyles.tile, { backgroundColor: c.paper }]}>
+        <View style={[parcelStyles.disc, { backgroundColor: c.tile }]}>
           {loading ? <ActivityIndicator color={c.ink} /> : <Icon size={20} color={c.ink} />}
         </View>
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: c.ink }}>{label}</Text>
+        <Text style={{ flex: 1, fontSize: 14, lineHeight: 18, fontWeight: '500', color: c.ink }}>{label}</Text>
       </Pressable>)}
   </View>;
 }
 
 export const parcelStyles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  disc: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  pill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', minHeight: 28,
-    paddingHorizontal: 8, paddingVertical: 4, gap: 4, borderRadius: 999, maxWidth: '100%' },
+  disc: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  pill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', minHeight: 32,
+    paddingHorizontal: 12, paddingVertical: 4, gap: 6, borderRadius: 999, maxWidth: '100%' },
   tiles: { flexDirection: 'row', gap: 8 },
   tileSlot: { flex: 1, minWidth: 0 },
-  tile: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 8, gap: 4,
+  tile: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 12, gap: 10,
     minHeight: 72, borderRadius: 22, borderCurve: 'continuous' },
 });

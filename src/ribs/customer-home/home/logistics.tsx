@@ -1,23 +1,25 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, PanResponder, Platform, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Check, ChevronRight, Clock, MapPin, Package, PackageCheck, QrCode, Search, Share2, Truck, X } from 'lucide-react-native';
+import { Check, ChevronLeft, ChevronRight, Clock, MapPin, PackageCheck, Search, Share2, Truck } from 'lucide-react-native';
 import Svg, { Line } from 'react-native-svg';
 import type { Home } from '../../../lib/portal';
 import { openWebPage, webPageUrl } from '../../../lib/web';
-import { animate, Entrance, EntranceGroup, RefreshRow, useReducedMotion, useTransition } from '../../../motion';
+import { animate, Entrance, EntranceGroup, RefreshRow, useCloseSheet, useReducedMotion } from '../../../motion';
 import { Text, TextInput } from '../../../text';
 import { useTheme, white } from '../../../theme';
-import { Action, Card, Copy, EmptyState, FilterChip, InfoRow, ListPage, Notice, Pressable } from '../../../ui';
+import { Action, Card, Copy, EmptyState, FilterChip, ListPage, Notice, Pressable } from '../../../ui';
 import { parcelTones } from '../../../verticals';
 import { RequestActions, RequestSheet } from '../../customer-notifications/router';
 import { shipmentLabel, type Portal } from '../interactor';
 import { Figures } from '../view';
 import { SoftBarChart } from './chart';
+import { Barcode, code39 } from './barcode';
 import { ParcelArt } from './parcel-art';
+import { SolidBox } from '../../../solid-icons';
 import {
   activeParcels, bookedAt, deliveredAt, emptyShipments, eventsOf, isActive, isLate, latestUpdate, matchesFilter,
   newestParcels, parcelDate, parcelFilters, parcelPlaces, parcelStyles, ParcelTiles, parseParcelNumber, StatusPill, statusInfo,
-  statusOf, timestampOf, type ParcelFilter, type Shipment,
+  statusOf, timestampOf, type ParcelFilter, type ParcelIcon, type Shipment,
 } from './parcels';
 
 const periods = ['Monthly', 'By status'] as const;
@@ -83,12 +85,11 @@ function ParcelSearch({ shipments, open }: { shipments: Shipment[]; open: (numbe
     }
   };
   return <View style={styles.stack}>
-    <View style={[parcelStyles.row, styles.search, { backgroundColor: c.dark ? c.cta : c.paper,
-      borderColor: c.line, borderWidth: c.dark ? 0 : 1 }]}>
+    <View style={[parcelStyles.row, styles.search, { backgroundColor: c.dark ? c.cta : c.paper }]}>
       <TextInput ref={input} accessibilityLabel="Track a parcel by number" placeholder="Track a parcel by number"
         placeholderTextColor={c.dark ? mutedInk : c.muted} value={value} onChangeText={next => { setValue(next); setError(''); }}
         autoCorrect={false} keyboardType="default" returnKeyType="search" submitBehavior="submit" onSubmitEditing={submit}
-        style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 14, color: c.dark ? ink : c.ink }} />
+        style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 15, color: c.dark ? ink : c.ink }} />
       <Pressable accessibilityRole="button" accessibilityLabel="Search parcels" onPress={submit}
         style={[styles.searchButton, { backgroundColor: ink }]}>
         <Search size={20} color={white} />
@@ -114,16 +115,16 @@ function DashedLine({ color }: { color: string }) {
 
 function DeckRoute({ stops }: { stops: ReturnType<typeof deckStops> }) {
   return <View>
-    {stops.map(({ place, caption }, index) => <View key={index} style={{ flexDirection: 'row', gap: 8 }}>
-      <View style={{ alignItems: 'center', width: 12, paddingTop: 4 }}>
+    {stops.map(({ place, caption }, index) => <View key={index} style={{ flexDirection: 'row', gap: 12 }}>
+      <View style={{ alignItems: 'center', width: 14, paddingTop: 4 }}>
         <View style={[styles.deckDot, { backgroundColor: index ? white : ink }]}>
-          {index ? <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: ink }} /> : null}
+          {index ? <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: ink }} /> : null}
         </View>
         {index < stops.length - 1 ? <DashedLine color={ink} /> : null}
       </View>
       <View style={{ flex: 1, paddingBottom: index < stops.length - 1 ? 16 : 0 }}>
-        {caption ? <Text style={{ color: mutedInk, fontSize: 12 }}>{caption}</Text> : null}
-        {place ? <Text numberOfLines={1} style={{ color: ink, fontSize: 16, fontWeight: '600' }}>{place}</Text> : null}
+        {caption ? <Text numberOfLines={1} style={{ color: mutedInk, fontSize: 13, lineHeight: 18 }}>{caption}</Text> : null}
+        {place ? <Text numberOfLines={1} style={{ color: ink, fontSize: 15, lineHeight: 20, fontWeight: '500' }}>{place}</Text> : null}
       </View>
     </View>)}
   </View>;
@@ -139,7 +140,7 @@ function ParcelDeck({ shipments, rib, today, open }: { shipments: Shipment[]; ri
   const shipment = shipments[index];
   const stops = deckStops(shipment, rib, today);
   if (found < 0) choose(shipment.number);
-  const size = width < 340 ? 88 : 128;
+  const size = width < 350 ? 120 : 168;
   const edges = Math.min(shipments.length - 1, 2);
   const [offset] = useState(() => new Animated.Value(0));
   const [opacity] = useState(() => new Animated.Value(1));
@@ -185,13 +186,13 @@ function ParcelDeck({ shipments, rib, today, open }: { shipments: Shipment[]; ri
               onPress={() => { if (!switching.current) open(shipment.number); }} style={[styles.deckCard, { backgroundColor: deckTones[index % deckTones.length] }]}>
               <View style={parcelStyles.row}>
                 <View style={[parcelStyles.row, { flex: 1, minWidth: 0 }]}>
-                  <View style={[parcelStyles.disc, { backgroundColor: white }]}><Package size={20} color={ink} /></View>
-                  <Text style={{ flexShrink: 1, color: ink, fontSize: 20, fontWeight: '600' }}>#{shipment.number}</Text>
+                  <View style={[parcelStyles.disc, { backgroundColor: white }]}><SolidBox size={22} color={ink} /></View>
+                  <Text style={{ flexShrink: 1, color: ink, fontSize: 18, lineHeight: 24, fontWeight: '600' }}>#{shipment.number}</Text>
                 </View>
                 <View style={styles.deckStatus}><StatusPill status={shipment.status} variant="outline" /></View>
               </View>
-              <View style={{ position: 'absolute', right: -12, bottom: -12 }} pointerEvents="none"><ParcelArt size={size} /></View>
-              <View style={{ flexGrow: 1, justifyContent: 'flex-end', marginRight: size - 24 }}>
+              <View style={{ position: 'absolute', right: 0, bottom: -8 }} pointerEvents="none"><ParcelArt width={size} /></View>
+              <View style={{ flexGrow: 1, justifyContent: 'flex-end', marginRight: size - 12 }}>
                 <DeckRoute stops={stops} />
               </View>
             </Pressable>
@@ -224,8 +225,8 @@ function DeckGesture({ enabled, onSwipe, children }: { enabled: boolean; onSwipe
   return <View {...pan.panHandlers}>{children}</View>;
 }
 
-export function ShipmentsHome({ rib, home, openParcel, showParcels, openPass }: {
-  rib: Portal; home: Home; openParcel: (number: number) => void; showParcels: (filter: ParcelFilter) => void; openPass: () => void;
+export function ShipmentsHome({ rib, home, openParcel, showParcels, openPass, code }: {
+  rib: Portal; home: Home; code?: string | null; openParcel: (number: number) => void; showParcels: (filter: ParcelFilter) => void; openPass: () => void;
 }) {
   const c = useTheme();
   const [period, setPeriod] = useState<string>(periods[0]);
@@ -248,26 +249,27 @@ export function ShipmentsHome({ rib, home, openParcel, showParcels, openPass }: 
     <RequestActions rib={rib} tiles />
     {active.length ? <Entrance>
       <View style={[parcelStyles.row, styles.wrap, { justifyContent: 'space-between' }]}>
-        <Text accessibilityRole="header" style={[c.heading, { color: c.ink }]}>Active parcels <Text style={{ color: c.muted }}>({active.length})</Text></Text>
+        <Text accessibilityRole="header" style={[c.heading, { color: c.ink }]}>Active parcels ({active.length})</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="View all active parcels" onPress={() => showParcels('In delivery')}
           style={styles.viewAll}><Text style={{ color: c.ink, fontSize: 14, fontWeight: '600' }}>View all</Text></Pressable>
       </View>
       <ParcelDeck shipments={active} rib={rib} today={today} open={openParcel} />
     </Entrance> : shipments.length ? <Entrance>
-      <Card style={[parcelStyles.row, { backgroundColor: c.tile, borderWidth: 0 }]}>
-        <ParcelArt size={76} />
+      <Card style={parcelStyles.row}>
+        <ParcelArt width={96} />
         <View style={{ flex: 1 }}><Copy heading>Nothing on the way</Copy><Copy muted>Parcels you book will show up here.</Copy></View>
       </Card>
     </Entrance> : <EmptyState text="No parcels yet." />}
-    <Entrance><Pressable accessibilityRole="button" accessibilityLabel="Show my pass, scan it at the counter" onPress={openPass}>
-      <Card style={parcelStyles.row}>
-        <View style={[parcelStyles.disc, { backgroundColor: c.tile }]}><QrCode size={20} color={c.ink} /></View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: c.ink, fontSize: 15, fontWeight: '600' }}>Show my pass</Text>
-          <Text style={{ color: c.muted, fontSize: 13 }}>Scan it at the counter</Text>
-        </View>
-        <ChevronRight size={20} color={c.muted} />
-      </Card>
+    <Entrance><Pressable accessibilityRole="button" accessibilityLabel={['Show my pass', code && 'customer number ' + code].filter(Boolean).join(', ')}
+      onPress={openPass} style={styles.pass}>
+      {/* Dark bars on white in both modes: scanners can't read them the other way round. */}
+      {code && code39(code) ? <View style={styles.barcode}><Barcode text={code} color={ink} height={52} /></View> : null}
+      <View style={[parcelStyles.row, { justifyContent: 'center' }]}>
+        <Text style={{ color: c.ink, fontSize: 13, lineHeight: 18, textAlign: 'center' }}>
+          {code && code39(code) ? code + '. Scan me at the counter' : 'Show my pass at the counter'}
+        </Text>
+        <ChevronRight size={16} color={c.ink} />
+      </View>
     </Pressable></Entrance>
     <Figures items={[
       { label: 'In delivery', value: active.length, caption: recentOnly, icon: Truck, open: () => showParcels('In delivery') },
@@ -276,55 +278,72 @@ export function ShipmentsHome({ rib, home, openParcel, showParcels, openPass }: 
     <SoftBarChart key={period} title={period === 'Monthly' ? 'Deliveries per month' : 'Recent shipments by status'}
       bars={period === 'Monthly' ? monthBars : statusBars} selectedIndex={period === 'Monthly' ? 5 : 0}
       period={period} periods={periods} onPeriod={setPeriod} unit={period === 'Monthly' ? 'delivered' : 'parcels'}
-      accent={c.dark ? rib.config.tint : rib.config.accent} />
+      accent={parcelTones.violet} />
   </>;
 }
 
-function ParcelProgress({ shipment, progress }: { shipment: Shipment; progress: number }) {
+/** Left to right, like the pictures: booked dot, green line, ring where the parcel is now, dashes to the last dot. */
+function RouteLine({ shipment }: { shipment: Shipment }) {
   const c = useTheme();
+  const { progress } = statusInfo(shipment);
   const status = statusOf(shipment);
-  const tone = statusInfo(shipment).tone;
-  const fill = tone === 'mint' ? parcelTones.green : tone ? parcelTones[tone] : c.muted;
-  const Icon = status === 'delivered' ? Check : status === 'failed' ? X : Truck;
-  const position = useTransition(progress, false);
-  const width = position.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
-  return <View aria-hidden style={[styles.progress, { backgroundColor: c.line }]}>
-    <View style={{ flex: 1, marginRight: 11 }}>
-      <Animated.View style={{ width, height: 4, borderRadius: 2, backgroundColor: fill }}>
-        <View style={[styles.marker, { backgroundColor: fill }]}><Icon size={12} color={ink} /></View>
-      </Animated.View>
-    </View>
+  const end = c.dark ? '#6f6f6f' : '#d5d8de';
+  const done = status === 'delivered';
+  const color = progress == null ? end : parcelTones.green;
+  const at = progress == null || done ? 1 : status === 'booked' ? 0 : progress;
+  const now = status === 'failed' ? parcelTones.coral : parcelTones.green;
+  return <View aria-hidden style={styles.route}>
+    {at > 0 ? <View style={[styles.routeDot, { backgroundColor: color }]} /> : null}
+    {at > 0 ? <View style={{ flex: at, height: 1.5, backgroundColor: color }} /> : null}
+    {at < 1 ? <>
+      <View style={[styles.routeRing, { borderColor: now }]} />
+      <View style={{ flex: 1 - at, height: 2 }}>
+        <Svg width="100%" height={2} style={StyleSheet.absoluteFill}><Line x1={0} y1={1} x2="100%" y2={1} stroke={end} strokeWidth={1.5} strokeDasharray="4 4" /></Svg>
+      </View>
+    </> : null}
+    {done ? <View style={[styles.routeEnd, { backgroundColor: color }]}><Check size={11} color={white} strokeWidth={3.5} /></View>
+      : <View style={[styles.routeDot, { backgroundColor: end }]} />}
   </View>;
 }
 
 function ParcelCard({ shipment, rib, today, open }: { shipment: Shipment; rib: Portal; today: string; open: (number: number) => void }) {
   const c = useTheme();
-  const { label, progress } = statusInfo(shipment);
-  const { receiver, destination } = parcelPlaces(shipment);
-  const address = [receiver, destination].filter(Boolean).join(' · ');
+  const { label } = statusInfo(shipment);
+  const { receiver, destination, origin } = parcelPlaces(shipment);
+  const about = shipment.contents?.trim() || receiver;
   const late = isLate(shipment, today);
   const delivered = statusOf(shipment) === 'delivered' ? parcelDate(rib, deliveredAt(shipment)) : '';
   const due = isActive(shipment) ? parcelDate(rib, shipment.due_on) : '';
   const booked = parcelDate(rib, bookedAt(shipment));
-  const date = delivered || due || booked;
-  const dateLabel = delivered ? 'Delivered' : due ? (late ? 'Was due' : 'Expected') : 'Booked';
+  const date = delivered || due;
+  const dateLabel = delivered ? 'Delivered' : late ? 'Was due' : 'Est. arrival';
   return <Pressable accessibilityRole="button"
-    accessibilityLabel={[`Parcel #${shipment.number}`, label, address, date && dateLabel + ' ' + date].filter(Boolean).join(', ')}
+    accessibilityLabel={[`Parcel #${shipment.number}`, label, about, destination, booked && 'booked ' + booked, date && dateLabel + ' ' + date].filter(Boolean).join(', ')}
     onPress={() => open(shipment.number)}>
-    <Card>
-      <View style={parcelStyles.row}>
-        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-          <StatusPill status={shipment.status} />
-          <Text style={{ fontSize: 18, fontWeight: '600', color: c.ink }}>#{shipment.number}</Text>
-          {address ? <Text numberOfLines={1} style={{ fontSize: 13, color: c.muted }}>{address}</Text> : null}
-          {date ? <View style={{ marginTop: 4 }}>
-            <Text style={{ fontSize: 12, color: c.muted }}>{dateLabel}</Text>
-            <Text style={{ fontSize: 14, fontWeight: '600', color: late && due ? c.danger : c.ink }}>{date}</Text>
-          </View> : null}
+    <Card style={{ gap: 0 }}>
+      <View style={[parcelStyles.row, { gap: 12 }]}>
+        <View style={[parcelStyles.disc, { backgroundColor: white }]}><SolidBox size={22} color={ink} /></View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: '600', color: c.ink }}>#{shipment.number}</Text>
+          {about ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: c.dark ? c.ink : c.muted }}>{about}</Text> : null}
         </View>
-        <ParcelArt size={76} />
+        <View style={{ flexShrink: 0, maxWidth: '56%' }}><StatusPill status={shipment.status} /></View>
       </View>
-      {progress != null ? <ParcelProgress shipment={shipment} progress={progress} /> : null}
+      <View style={[styles.ends, { marginTop: 20 }]}>
+        <Text numberOfLines={1} style={[styles.place, { color: c.ink }]}>{shipment.hub?.trim() || origin}</Text>
+        <Text numberOfLines={1} style={[styles.place, { color: c.ink, textAlign: 'right' }]}>{destination}</Text>
+      </View>
+      <RouteLine shipment={shipment} />
+      <View style={styles.ends}>
+        <View style={{ flex: 1 }}>{booked ? <>
+          <Text style={[styles.date, { color: c.ink }]}>{booked}</Text>
+          <Text style={[styles.dateLabel, { color: c.muted }]}>Booked</Text>
+        </> : null}</View>
+        <View style={{ flex: 1, alignItems: 'flex-end' }}>{date ? <>
+          <Text style={[styles.date, { color: late && due ? c.danger : c.ink }]}>{date}</Text>
+          <Text style={[styles.dateLabel, { color: c.muted }]}>{dateLabel}</Text>
+        </> : null}</View>
+      </View>
     </Card>
   </Pressable>;
 }
@@ -384,12 +403,12 @@ function Timeline({ shipment, rib, due }: { shipment: Shipment; rib: Portal; due
       return <View key={event.at + '/' + index} style={styles.timelineRow}>
         <View style={styles.timelineRail}>
           <View style={[styles.eventDot, { borderColor: color, backgroundColor: ring ? white : color },
-            ring && { width: 16, height: 16, borderWidth: 3 }]} />
+            ring && { width: 18, height: 18, borderRadius: 9, borderWidth: 4 }]} />
           {!newest ? <View style={[styles.eventLine, { backgroundColor: parcelTones.green }]} />
             : active ? <DashedLine color={c.muted} /> : null}
         </View>
         <View style={{ flex: 1, paddingBottom: !newest || active ? 16 : 0 }}>
-          <Text style={{ color: c.ink, fontSize: newest ? 18 : 15, fontWeight: newest ? '600' : '400' }}>{label}</Text>
+          <Text style={{ color: c.ink, fontSize: newest ? 18 : 15, lineHeight: newest ? 26 : 20, fontWeight: newest ? '500' : '400' }}>{label}</Text>
           {Number.isFinite(timestampOf(event.at)) ? <Text style={{ color: c.muted, fontSize: 13 }}>{rib.timestamp(event.at)}</Text> : null}
         </View>
       </View>;
@@ -398,6 +417,29 @@ function Timeline({ shipment, rib, due }: { shipment: Shipment; rib: Portal; due
       <View style={styles.timelineRail}><View style={[styles.eventDot, { backgroundColor: c.muted }]} /></View>
       <Text style={{ flex: 1, color: c.muted, fontSize: 14 }}>{due ? (isLate(shipment, rib.clock().day) ? 'Was due ' : 'Expected delivery by ') + due : 'Delivery'}</Text>
     </View> : null}
+  </View>;
+}
+
+function Place({ label, text, icon: Icon }: { label: string; text: string; icon: ParcelIcon }) {
+  const c = useTheme();
+  return <View style={[parcelStyles.row, { gap: 12, marginTop: 4 }]}>
+    <View style={[parcelStyles.disc, { backgroundColor: c.tile }]}><Icon size={20} color={c.ink} /></View>
+    <View style={{ flex: 1 }}>
+      <Text style={{ color: c.muted, fontSize: 13, lineHeight: 18 }}>{label}</Text>
+      <Text style={{ color: c.ink, fontSize: 15, lineHeight: 20 }}>{text}</Text>
+    </View>
+  </View>;
+}
+
+function DetailHeader({ title, close }: { title: string; close: () => void }) {
+  const c = useTheme();
+  const dismiss = useCloseSheet(close);
+  return <View style={parcelStyles.row}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={dismiss} style={[styles.back, { borderColor: c.dark ? '#5c5c5c' : c.line }]}>
+      <ChevronLeft size={22} color={c.ink} />
+    </Pressable>
+    <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, textAlign: 'center', color: c.ink, fontSize: 17, lineHeight: 24 }}>{title}</Text>
+    <View style={{ width: 52 }} />
   </View>;
 }
 
@@ -442,32 +484,34 @@ export function ShipmentDetail({ shipment, rib, close, deliveryChange }: {
   return <RequestSheet rib={rib} category={changing ? 'delivery_change' : null} subject={'Change a delivery: parcel ' + number}
     close={close} back={() => setChanging(false)}>
     <ListPage><EntranceGroup>
-      <Entrance><View style={[parcelStyles.row, { alignItems: 'flex-start', justifyContent: 'space-between' }]}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 22, fontWeight: '600' }}>{number}</Text>
-          {contents ? <Text style={{ color: c.muted, fontSize: 13 }}>{contents}</Text> : null}
-        </View>
-        <View style={{ maxWidth: '64%' }}><StatusPill status={shipment.status} /></View>
-      </View></Entrance>
+      <Entrance><DetailHeader title={number} close={close} /></Entrance>
       <Entrance><ParcelTiles items={[
         { label: 'Share tracking link', icon: Share2, loading: sharing, onPress: () => void share() },
-        ...(active && deliveryChange ? [{ label: 'Change this delivery', icon: Package, onPress: () => setChanging(true) }] : []),
+        ...(active && deliveryChange ? [{ label: 'Change this delivery', icon: SolidBox, onPress: () => setChanging(true) }] : []),
       ]} /></Entrance>
       <Notice text={error} />
       {shared ? <View accessibilityLiveRegion="polite" style={parcelStyles.row}>
         <Check size={16} color={c.success} /><Copy muted>Tracking link shared</Copy>
       </View> : null}
+      <Entrance><Card style={[parcelStyles.row, { gap: 12 }]}>
+        <View style={[parcelStyles.disc, { backgroundColor: white }]}><SolidBox size={22} color={ink} /></View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ color: c.ink, fontSize: 17, lineHeight: 22, fontWeight: '600' }}>{number}</Text>
+          {contents ? <Text style={{ color: c.dark ? c.ink : c.muted, fontSize: 13, lineHeight: 18 }}>{contents}</Text> : null}
+        </View>
+        <View style={{ maxWidth: '56%' }}><StatusPill status={shipment.status} /></View>
+      </Card></Entrance>
       {active && (due || statusOf(shipment) === 'out_for_delivery') ? <Entrance><View style={[parcelStyles.row, {
-        padding: 12, borderRadius: 16, backgroundColor: late ? parcelTones.coral : parcelTones.mint,
+        paddingVertical: 14, paddingHorizontal: 16, borderRadius: 22, backgroundColor: late ? parcelTones.coral : parcelTones.mint,
       }]}>
         <Clock size={20} color={ink} />
-        <Text style={{ flex: 1, color: ink, fontSize: 14, fontWeight: '600' }}>{eta}</Text>
+        <Text style={{ flex: 1, color: ink, fontSize: 14, lineHeight: 20, fontWeight: '500' }}>{eta}</Text>
       </View></Entrance> : null}
       <Entrance><Card><Copy heading>Route</Copy><Timeline shipment={shipment} rib={rib} due={due} /></Card></Entrance>
       {origin || delivery ? <Entrance><Card>
         <Copy heading>Delivery</Copy>
-        {origin ? <InfoRow icon={Package} label="From" value={undefined} subtitle={origin} /> : null}
-        {delivery ? <InfoRow icon={MapPin} label="To" value={undefined} subtitle={delivery} /> : null}
+        {origin ? <Place label="From" text={origin} icon={SolidBox} /> : null}
+        {delivery ? <Place label="To" text={delivery} icon={MapPin} /> : null}
       </Card></Entrance> : null}
       <Entrance><Action label="Open full tracking" onPress={track} /></Entrance>
     </EntranceGroup></ListPage>
@@ -476,20 +520,28 @@ export function ShipmentDetail({ shipment, rib, close, deliveryChange }: {
 
 const styles = StyleSheet.create({
   stack: { gap: 8 },
-  search: { minHeight: 56, borderRadius: 999, paddingLeft: 16, paddingRight: 4 },
+  search: { minHeight: 58, borderRadius: 999, paddingLeft: 22, paddingRight: 7 },
+  pass: { gap: 8, paddingVertical: 16 },
+  barcode: { backgroundColor: white, borderRadius: 22, borderCurve: 'continuous', paddingVertical: 12, paddingHorizontal: 28 },
+  back: { width: 52, height: 52, borderRadius: 26, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   searchButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   wrap: { flexWrap: 'wrap' },
   viewAll: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
-  edge: { position: 'absolute', height: 80, borderRadius: 26, borderCurve: 'continuous' },
-  deckCard: { borderRadius: 26, borderCurve: 'continuous', padding: 18, minHeight: 208, gap: 12, overflow: 'hidden' },
+  edge: { position: 'absolute', height: 80, borderRadius: 30, borderCurve: 'continuous' },
+  deckCard: { borderRadius: 30, borderCurve: 'continuous', padding: 16, minHeight: 200, gap: 12, overflow: 'hidden' },
   deckStatus: { flexShrink: 1, maxWidth: '58%' },
-  deckDot: { width: 12, height: 12, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  deckDot: { width: 13, height: 13, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
   deckIndicator: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
-  progress: { height: 4, borderRadius: 2, marginTop: 12, marginBottom: 8, flexDirection: 'row' },
-  marker: { position: 'absolute', right: -11, top: -9, width: 22, height: 22, borderRadius: 11,
-    alignItems: 'center', justifyContent: 'center' },
-  timelineRow: { flexDirection: 'row', gap: 8 },
-  timelineRail: { alignItems: 'center', width: 16, paddingTop: 4 },
+  ends: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  place: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '500' },
+  date: { fontSize: 14, lineHeight: 20 },
+  dateLabel: { fontSize: 12, lineHeight: 16 },
+  route: { flexDirection: 'row', alignItems: 'center', height: 18, marginTop: 8, marginBottom: 12 },
+  routeDot: { width: 13, height: 13, borderRadius: 7 },
+  routeRing: { width: 17, height: 17, borderRadius: 9, borderWidth: 4, backgroundColor: white },
+  routeEnd: { width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  timelineRow: { flexDirection: 'row', gap: 14 },
+  timelineRail: { alignItems: 'center', width: 18, paddingTop: 4 },
   eventDot: { width: 12, height: 12, borderRadius: 8 },
-  eventLine: { width: 1, flex: 1, marginBottom: -4 },
+  eventLine: { width: 1.5, flex: 1, marginBottom: -4 },
 });

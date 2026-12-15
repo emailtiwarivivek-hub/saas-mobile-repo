@@ -11,6 +11,7 @@ import { Text, TextInput } from '../../text';
 import { radius, space, type, useTheme } from '../../theme';
 import { Action, Card, Copy, DateGroupCard, DetailSheet, EmptyState, IconButton, InfoRow, Notice, Pressable, Segmented, Skeleton } from '../../ui';
 import { groupByDay } from '../customer-home/home/shared';
+import { SolidBox, SolidTruck } from '../../solid-icons';
 import { ParcelTiles, StatusPill, parcelStyles, statusInfo } from '../customer-home/home/parcels';
 import { ordersOf, shipmentLabel, type Portal } from '../customer-home/interactor';
 
@@ -246,7 +247,7 @@ function RequestForm({ rib, categories, submit, sending, error, cancel, preset, 
       <Text style={[type.label, { color: c.ink }]}>{label}</Text>
       <TextInput accessibilityLabel={label} editable={!sending} value={value} onChangeText={change} maxLength={maxLength}
         placeholderTextColor={c.muted} onFocus={() => setFocused(label)} onBlur={() => setFocused('')} {...options}
-        style={[type.text, styles.input, { color: c.ink, backgroundColor: c.tile, borderColor: focused === label ? c.focus : c.line }, options?.multiline ? styles.details : undefined]} />
+        style={[type.text, styles.input, { color: c.ink, backgroundColor: c.flat ? c.paper : c.tile, borderColor: focused === label ? c.focus : c.flat ? c.paper : c.line }, options?.multiline ? styles.details : undefined]} />
     </View>;
   return <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={false} contentContainerStyle={styles.list}>
     <Copy heading>{preset ? requestCategories.get(preset)?.subject : 'New request'}</Copy>
@@ -384,14 +385,14 @@ function ParcelUpdate({ parcel, time, open }: { parcel: NonNullable<Update['parc
       <View style={parcelStyles.row}>
         <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <StatusPill status={parcel.status} />
-          <View style={[parcelStyles.pill, { borderWidth: 1, borderColor: c.line }]}>
+          <View style={[parcelStyles.pill, { borderWidth: 1, borderColor: c.dark ? '#6f6f6f' : c.line }]}>
             <Text style={{ color: c.ink, fontSize: 13, fontWeight: '600' }}>{number}</Text>
           </View>
         </View>
         <ChevronRight size={18} color={c.ink} />
       </View>
-      {update ? <Copy>{update}</Copy> : null}
-      <Text style={[type.label, { color: c.muted }]}>{time}</Text>
+      {update ? <Text style={{ color: c.ink, fontSize: 14, lineHeight: 20, marginTop: 8 }}>{update}</Text> : null}
+      <Text style={{ color: c.muted, fontSize: 13, lineHeight: 18 }}>{time}</Text>
     </Card>
   </Pressable></Entrance>;
 }
@@ -420,8 +421,7 @@ export function RequestActions({ rib, tiles = false }: { rib: Portal; tiles?: bo
   const available = (tiles ? ['pickup', 'delivery_change'] : shortcuts).filter(key => categories.data?.includes(key));
   return <>
     {available.length ? <Entrance>{tiles ? <ParcelTiles items={available.map(key => {
-      const { subject, icon } = requestCategories.get(key)!;
-      return { label: subject!, icon, onPress: () => setCategory(key) };
+      return { label: requestCategories.get(key)!.subject!, icon: key === 'pickup' ? SolidTruck : SolidBox, onPress: () => setCategory(key) };
     })} /> : <Card>
       {available.map(key => <Action key={key} label={requestCategories.get(key)!.subject!} onPress={() => setCategory(key)} />)}
     </Card>}</Entrance> : null}

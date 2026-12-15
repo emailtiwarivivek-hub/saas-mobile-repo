@@ -1,20 +1,25 @@
-/** Our own cardboard box for the courier screens: plain kraft card, coral tape and a blank label. */
+/** Our own cardboard box for the courier screens: plain kraft card, dark tape and a blank label. No carrier's mark. */
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-export function ParcelArt({ size }: { size: number }) {
-  return <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden><Svg width={size} height={size} viewBox="0 0 120 124">
-    <Path d="M60 8 112 34 60 60 8 34Z" fill="#E0AC74" />
-    <Path d="M8 34 60 60V118L8 92Z" fill="#B97C46" />
-    <Path d="M112 34 60 60V118L112 92Z" fill="#CE9359" />
-    <Path d="M34 21 86 47" stroke="#B97C46" strokeWidth={1} />
-    {/* Tape across the top and down the front */}
-    <Path d="M75.6 52.2 91.2 44.4 39.2 18.4 23.6 26.2Z" fill="#F4634F" />
-    <Path d="M75.6 52.2 91.2 44.4V62L86 60.2 80.8 67.4 75.6 69.8Z" fill="#C9402E" />
-    {/* This way up */}
-    <Path d="M17 80V68M13.5 69.5 17 66 20.5 73M27 85V73M23.500 74.500 27 71 30.500 78M13 84 31 93" stroke="#6E4522" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    {/* Address label */}
-    <Path d="M70 84 102 68V86L70 102Z" fill="#FFF8EE" />
-    <Path d="M74 87 90 79M74 92 96 81M74 97 84 92" stroke="#B9A48C" strokeWidth={1.600} strokeLinecap="round" />
-  </Svg></View>;
+/** Seen from the front, to sit in the corner of a coloured card that cuts it off on the right and at the bottom. */
+export function ParcelArt({ width }: { width: number }) {
+  return <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden>
+    <Svg width={width} height={width * 0.72} viewBox="0 0 200 144">
+      <Path d="M4 10 120 0 214 3 60 22Z" fill="#E3BE92" />
+      <Path d="M4 10 60 22 66 150 14 134Z" fill="#AF8559" />
+      <Path d="M60 22 214 3V150H66Z" fill="#CFA172" />
+      {/* Flap edge and tape */}
+      <Path d="M60 22 214 3" stroke="#B88A5B" strokeWidth={1.200} />
+      <Path d="M22 8.400 136 .5 146 .8 41 18Z" fill="#33302D" />
+      <Path d="M22 13.900 41 18 43 54 37 49 31 53 25 47Z" fill="#23211F" />
+      {/* Printed marks: this way up, keep dry */}
+      <Path d="M22 118V98M17 102 22 96.500 27 104.500M35 122V102M30 106 35 100.500 40 108.500M17 124 41 131" stroke="#6B4A2B" strokeWidth={2.200} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <Path d="M84 62C86 44 100 36 114 34.500S142 40 146 54.500L138 51.500 130 56.500 122 53.500 115 58.500 107 55.500 100 60.500 92 58ZM115 58.500V80A6 6 0 0 0 127 79" stroke="#6B4A2B" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      {/* Blank address label */}
+      <Path d="M92 98 168 91V150H94Z" fill="#FBF7F1" />
+      <Path d="M101 105V118M105 104.500V117.500M108 104.300V117.300M113 103.800V117M117 103.500V116.500M120 103.200V116.200M126 102.700V115.800M130 102.300V115.400M133 102V115" stroke="#23211F" strokeWidth={2} />
+      <Path d="M101 126 158 121M101 134 146 130" stroke="#BDB2A5" strokeWidth={2.500} strokeLinecap="round" />
+    </Svg>
+  </View>;
 }

@@ -31,6 +31,7 @@ const chartStyles = StyleSheet.create({
     height: 118,
     marginTop: space.md,
   },
+  barSlot: { flex: 1, minWidth: 0 },
   barCol: {
     flex: 1,
     height: '100%',
@@ -216,6 +217,7 @@ export function SoftBarChart({
                   if (!isControlled) setPicked(i);
                   onSelect?.(i);
                 }}
+                containerStyle={chartStyles.barSlot}
                 style={chartStyles.barCol}
               >
                 <View style={chartStyles.barTrack}>

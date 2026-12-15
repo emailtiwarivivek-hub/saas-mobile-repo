@@ -6,6 +6,7 @@ import { Text } from '../../text';
 import { useQuery } from '@tanstack/react-query';
 import { Bell, QrCode } from 'lucide-react-native';
 import { Action, BadgeIconButton, EmptyState, Pressable, SuccessMoment, Card, Copy, ListPage, Notice, PillTabBar, Skeleton, VerticalMark } from '../../ui';
+import { SolidBell } from '../../solid-icons';
 import { BusinessStyle, space, type, useTheme } from '../../theme';
 import { EntranceGroup, Entrance, TabContent } from '../../motion';
 import { message } from '../../lib/api';
@@ -317,7 +318,7 @@ export function CustomerHomeRouter({
         body = <HospitalHome rib={rib} home={data} />;
         break;
       case 'logistics':
-        body = <ShipmentsHome rib={rib} home={data} openParcel={requestParcel} showParcels={showParcels} openPass={() => setPassOpen(true)} />;
+        body = <ShipmentsHome rib={rib} home={data} openParcel={requestParcel} showParcels={showParcels} openPass={() => setPassOpen(true)} code={data.personal_info?.code} />;
         break;
       default:
         body = <EmptyState text="No activity yet." />;
@@ -354,7 +355,7 @@ export function CustomerHomeRouter({
   return (
     <BusinessStyle.Provider value={config}>
       <ReminderSync rib={rib} home={data} />
-      <View style={{ flex: 1, backgroundColor: '#0b0b0c' }}>
+      <View style={{ flex: 1, backgroundColor: config.largeTitle ? config.darkPage : '#0b0b0c' }}>
         <StatusBar style="light" />
         <View
           style={{
@@ -366,8 +367,14 @@ export function CustomerHomeRouter({
             gap: space.md,
           }}
         >
-          <VerticalMark config={config} dark />
-          {tab === 'Home' ? (
+          {config.largeTitle ? (
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: '#a3a3a3' }}>{profile.business}</Text>
+              <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit
+                style={{ fontSize: 32, lineHeight: 40, fontWeight: '600', letterSpacing: -0.3, color: '#ffffff' }}>{tabLabel(tab)}</Text>
+            </View>
+          ) : <VerticalMark config={config} dark />}
+          {config.largeTitle ? null : tab === 'Home' ? (
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text
                 accessibilityRole="header"
@@ -386,16 +393,17 @@ export function CustomerHomeRouter({
             </Text>
           )}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            {config.layout !== 'empty' ? <BadgeIconButton dark icon={QrCode} accessibilityLabel="My pass"
+            {config.layout !== 'empty' ? <BadgeIconButton dark outlined={config.largeTitle} icon={QrCode} accessibilityLabel="My pass"
               onPress={() => setPassOpen(true)} /> : null}
             <BadgeIconButton
               dark
-              icon={Bell}
+              outlined={config.largeTitle}
+              icon={config.largeTitle ? SolidBell : Bell}
               badge={notifications.unread}
               accessibilityLabel={notifications.unread ? 'Notifications, unread updates' : 'Notifications'}
               onPress={() => selectNotifications('updates')}
             />
-            {hasProfile ? (
+            {config.largeTitle ? null : hasProfile ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Profile"
@@ -416,8 +424,8 @@ export function CustomerHomeRouter({
           style={{
             flex: 1,
             backgroundColor: c.dark ? config.darkPage : config.page,
-            borderTopLeftRadius: 24,
-            borderTopRightRadius: 24,
+            borderTopLeftRadius: config.largeTitle && c.dark ? 0 : 24,
+            borderTopRightRadius: config.largeTitle && c.dark ? 0 : 24,
             borderCurve: 'continuous',
             overflow: 'hidden',
           }}

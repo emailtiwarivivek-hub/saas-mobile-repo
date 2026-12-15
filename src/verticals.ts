@@ -38,6 +38,14 @@ type Design = {
   refreshMs?: number;
   /** Home shows times that move (next class, next dose), so redraw it every minute. */
   liveClock?: boolean;
+  /** Typeface of this business; Plus Jakarta Sans when missing. */
+  font?: 'poppins';
+  /** Borderless cards that stand out by their fill only. */
+  flat?: boolean;
+  /** Neutral colours that differ from the shared ones in theme.ts. */
+  palette?: Record<'light' | 'dark', Partial<Record<'tile' | 'ink' | 'muted' | 'subtle' | 'line' | 'cta' | 'ctaInk', string>>>;
+  /** Header with a large page title and outlined round buttons, on the page colour in dark mode. */
+  largeTitle?: boolean;
   homeNoticesLast?: boolean;
   labelledTabs?: boolean;
   hideBalancePreference?: boolean;
@@ -99,12 +107,16 @@ const designs: Record<Layout, Design> = {
     prompt: ['How are you feeling', 'today?'], liveClock: true,
   },
   logistics: {
-    name: 'Courier', accent: '#4f46e5', tint: '#e0e7ff',
-    page: '#ffffff', darkPage: '#161616', surface: '#ffffff', darkSurface: '#1c1c1c',
-    radius: 22, buttonRadius: 999, elevation: 'soft',
-    display: { fontWeight: '600', letterSpacing: -0.6 },
-    heading: { fontSize: 18, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
-    bodySize: 16, focal: 'band', band: '#3730a3', bandInk: '#eef2ff', primary: '#4f46e5',
+    name: 'Courier', accent: '#111214', tint: '#F9CD61',
+    page: '#ffffff', darkPage: '#1b1b1b', surface: '#f3f4f8', darkSurface: '#282828',
+    radius: 22, buttonRadius: 999, elevation: 'flat', font: 'poppins', flat: true, largeTitle: true,
+    palette: {
+      light: { tile: '#ffffff', ink: '#1b1b1b', muted: '#5f6673', line: '#e1e4ea', cta: '#1b1b1b' },
+      dark: { tile: '#3f3f3f', ink: '#ffffff', muted: '#a3a3a3', line: '#3f3f3f', cta: '#ffffff', ctaInk: '#1b1b1b' },
+    },
+    display: { fontWeight: '600', letterSpacing: -0.4 },
+    heading: { fontSize: 17, lineHeight: 26, fontWeight: '500', letterSpacing: 0 },
+    bodySize: 15, focal: 'band', band: '#1b1b1b', bandInk: '#ffffff', primary: '#111214',
     art: 'M7 31h10q7 0 7-8t7-8h5 M6 27v8 M36 11v8',
     homeNoticesLast: true, labelledTabs: true, refreshMs: 30000, hideBalancePreference: true,
   },
@@ -124,7 +136,7 @@ export const pastels = {
   dark: { fill: ['#3a2a1c', '#3a2230', '#1c3326', '#2b2642', '#1c2f3d', '#3a3520'], ink: ['#fdba74', '#f9a8d4', '#86efac', '#c4b5fd', '#7dd3fc', '#fde047'] },
 };
 export const parcelTones = {
-  yellow: '#F8CB5C', violet: '#8A87FF', coral: '#F4634F', mint: '#C9DCD3', green: '#2EB85C', ink: '#16181d',
+  yellow: '#F9CD61', violet: '#7679FE', coral: '#F66554', mint: '#C6D6C8', green: '#2FB865', ink: '#1b1b1b',
 } as const;
 const kinds: Record<string, { kinds: string[]; layout: Layout }> = {
   cafeteria: { kinds: ['guest', 'employee', 'resident', 'customer'], layout: 'food' },

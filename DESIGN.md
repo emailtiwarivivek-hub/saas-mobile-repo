@@ -61,10 +61,12 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 - **Day pickers:** Classes (gym) and Timetable (school) show one day at a time under a row of day pills; the chosen day is
   filled with the primary colour. Gym classes show spots left (accent at 3 or fewer) and a disabled "Full" pill.
 - **Timelines:** the dose schedule (hospital) is a line of nodes with muted past steps and an accent for the next dose.
-- **Courier:** Home leads with tracking search, pickup and delivery shortcuts, and a swipeable deck of active parcels
-  in yellow, violet and coral with original box art. The Parcels tab groups compact cards by booking month. Status
-  pills, progress markers and delivery estimates use the parcel tones with dark ink on coloured fills. Detail shows
-  the route and delivery information. The floating black tab bar labels the active tab in a light sliding pill.
+- **Courier:** has its own look, set in `verticals.ts` (`font`, `flat`, `palette`, `largeTitle`): Poppins, mostly at 400 and
+  500; borderless cards (`#282828` on `#1b1b1b`, `#f3f4f8` on white); a large page title with outlined round buttons; solid
+  icons (`src/solid-icons.tsx`). Home leads with tracking search, two shortcut tiles and a swipeable deck of active parcels in
+  yellow, violet and coral with our own box art, then the customer number as a Code 39 barcode: always dark bars on white,
+  because scanners can't read it inverted. Staff scan it into the web app's search; "Check pass" takes only the QR pass.
+  Parcel cards show hub to destination as a dot, a green line and a ring, with the booked and due dates below.
 - **Profile:** name and business with initials, the figure tiles, then "Your information" rows (icon on a grey tile,
   label, chevron): Order history, Switch profile, Appearance, and Log out on its own.
 
@@ -79,6 +81,7 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 ## Per business
 
 Every business shares the type, layout and parts; only the accent, its tint, the gradient's band colour and the icon change.
+The courier is the exception (see Courier above).
 
 | Business | Accent | Band | Character |
 |---|---|---|---|
@@ -87,7 +90,7 @@ Every business shares the type, layout and parts; only the accent, its tint, the
 | Gym | orange `#ea580c` | deep orange | membership card with days-left ring, class booking |
 | School | blue `#1d4ed8` | navy | next lesson band, pastel subject tints |
 | Hospital | teal `#0f766e` | deep teal | next dose band, dose schedule |
-| Courier | indigo `#4f46e5` | yellow, violet and coral | active parcel deck, tracking cards and labelled tabs |
+| Courier | black, with yellow `#f9cd61`, violet `#7679fe` and coral `#f66554` | near-black | active parcel deck, tracking cards and labelled tabs |
 
 ### Where each business lives
 
