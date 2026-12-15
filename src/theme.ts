@@ -112,7 +112,7 @@ function relativeLuminance(hex: string) {
 const darkInk = '#0b0b0c';
 const darkInkLuminance = relativeLuminance(darkInk);
 
-function isDark(hex: string) {
+export function isDark(hex: string) {
   const n = parseInt(hex.slice(1, 7), 16);
   return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 140;
 }

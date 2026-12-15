@@ -3,7 +3,7 @@ import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Platform
 import { Text, TextInput, AnimatedText } from './text';
 import { ArrowDownRight, ArrowUpRight, CalendarDays, Check, ChevronDown, ChevronRight, Minus, Plus, Utensils, Wallet, House, ReceiptText, Search, Trash2, UserRound, X, type LucideIcon } from 'lucide-react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { BusinessStyle, OnBand, inkOn, shadow, size, space, type, useTheme } from './theme';
+import { BusinessStyle, OnBand, inkOn, isDark, shadow, size, space, type, useTheme } from './theme';
 import { Entrance, Refreshing, useBump, useTransition, usePressScale, useShimmer, Sheet, SheetNavigation, animate, useReducedMotion, useCloseSheet } from './motion';
 import { tabLabel, type Tab, type VerticalConfig } from './verticals';
 
@@ -25,7 +25,7 @@ export function VerticalMark({ config, large = false, dark = false }: { config: 
   const icon = large ? 44 : dark ? 26 : 32;
   return <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
     style={[center, { width: diameter, height: diameter, borderRadius: diameter / 2,
-    backgroundColor: dark ? 'rgba(255,255,255,0.14)' : c.dark ? config.accent : config.tint }]}>
+    backgroundColor: dark ? 'rgba(255,255,255,0.14)' : c.dark ? (config.accent === '#111214' ? c.tile : config.accent) : config.tint }]}>
     <Svg width={icon} height={icon} viewBox="0 0 44 42">
       <Path d={config.art} fill="none" stroke={dark ? '#ffffff' : c.dark ? config.tint : config.accent}
         strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
@@ -951,7 +951,7 @@ function ToggleTrack({ value, accent, disabled }: { value: boolean; accent?: str
   const config = useContext(BusinessStyle);
   const progress = useTransition(value ? 1 : 0, true);
   const trackOn = accent ?? (config ? (c.dark && config.accent === '#111214' ? c.primary : config.accent) : c.primary);
-  const thumbColor = c.dark && trackOn === c.cta ? c.ctaInk : '#ffffff';
+  const thumbColor = value && c.dark && !isDark(trackOn) ? c.ctaInk : '#ffffff';
   const trackOff = c.subtle + '59';
   return (
     <View style={[uiStyles.switchTrack, { backgroundColor: trackOff, opacity: disabled ? 0.5 : 1 }]}>

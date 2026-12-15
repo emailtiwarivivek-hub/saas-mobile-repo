@@ -4,13 +4,17 @@ import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'rea
 
 export const BACKDROP_BASE = '#0a0a0b';
 
+/** One unit sizes the whole glow, so it never distorts or drops into the lower text area. */
+const glowUnit = (w: number, h: number) => Math.min(w, h * 0.46);
+/** Where the rim line ends; text starts below this. */
+export const glowHeight = (w: number, h: number) => glowUnit(w, h) * 0.9;
+
 /** Full-bleed near-black backdrop with a soft upper-right warm orange glow and a curved rim line. */
 export function WelcomeBackdrop() {
   const [box, setBox] = useState({ w: 0, h: 0 });
   const id = 'wb' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const { w, h } = box;
-  // Scale circles and the rim from one shared unit so the glow never distorts or drops into the lower text area.
-  const unit = Math.min(w, h * 0.46);
+  const unit = glowUnit(w, h);
   const ember = { cx: w - unit * 0.24, cy: unit * 0.34, r: unit * 0.9 };
   const orange = { cx: w - unit * 0.1, cy: unit * 0.26, r: unit * 0.68 };
   const amber = { cx: w - unit * 0.08, cy: unit * 0.36, r: unit * 0.46 };

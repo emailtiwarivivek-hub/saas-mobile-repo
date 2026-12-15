@@ -30,7 +30,7 @@ export function CustomerProfileRouter({ rib, busy, figures, orderHistory, classN
   const admission = home?.admission;
   const diet = home?.diet_plan?.diet_type;
   const initials = name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]!.toUpperCase()).join('');
-  const avatar = c.dark ? rib.config.accent : rib.config.tint;
+  const avatar = c.dark ? (rib.config.accent === '#111214' ? c.tile : rib.config.accent) : rib.config.tint;
   const avatarInk = c.dark ? rib.config.tint : rib.config.accent;
   const ModeIcon = mode === 'dark' ? Moon : mode === 'light' ? Sun : Smartphone;
   return <>

@@ -83,6 +83,7 @@ const styles = StyleSheet.create({
   },
   buttonPressed: { opacity: 0.88 },
   buttonText: {
+    flexShrink: 1,
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '600',
