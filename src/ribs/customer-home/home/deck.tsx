@@ -108,7 +108,7 @@ export function Deck({ cards, layout, noun }: { cards: DeckCard[]; layout: Layou
     <View style={parcelStyles.row}>
       <View style={[parcelStyles.row, { flex: 1, minWidth: 0 }]}>
         <View style={[parcelStyles.disc, { backgroundColor: white }]}><card.icon size={22} color={ink} /></View>
-        <Text numberOfLines={2} style={{ flexShrink: 1, color: ink, fontSize: 17, lineHeight: 22, fontWeight: '600' }}>{card.title}</Text>
+        <Text numberOfLines={2} style={{ flexShrink: 1, minWidth: 0, color: ink, fontSize: width < 350 ? 15 : 17, lineHeight: 22, fontWeight: '600' }}>{card.title}</Text>
       </View>
       {card.pill ? <View style={styles.status}>{card.pill}</View> : null}
     </View>

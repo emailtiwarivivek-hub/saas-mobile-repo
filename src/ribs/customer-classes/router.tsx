@@ -16,8 +16,10 @@ import { inkOn, space, type, useTheme } from '../../theme';
 const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' });
 const dayMs = 86400000;
 const classKey = (item: GymClass) => item.class_id + '/' + item.on_date;
-const hasStarted = (item: GymClass, clock: ReturnType<Portal['clock']>) =>
+export const hasStarted = (item: GymClass, clock: ReturnType<Portal['clock']>) =>
   item.on_date < clock.day || (item.on_date === clock.day && item.starts_at.slice(0, 5) <= clock.time);
+export const byClassTime = (a: GymClass, b: GymClass) =>
+  (a.on_date + a.starts_at).localeCompare(b.on_date + b.starts_at);
 
 function spotsOf(item: GymClass, bookedByMe: boolean) {
   if (typeof item.booked !== 'number') return null;
@@ -90,9 +92,7 @@ export function CustomerClassesRouter({
       .filter((x) => x.on_date >= clock.day && x.on_date <= end)
       .map((x) => [classKey(x), x]),
   );
-  const sorted = [...occurrences.values()].sort((a, b) =>
-    (a.on_date + a.starts_at).localeCompare(b.on_date + b.starts_at),
-  );
+  const sorted = [...occurrences.values()].sort(byClassTime);
   async function change(item: GymClass, id?: string) {
     if (lock.current) return;
     if (hasStarted(item, rib.clock())) {

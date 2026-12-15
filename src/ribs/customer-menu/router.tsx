@@ -6,13 +6,14 @@ import { useQuery } from '@tanstack/react-query';
 import { Text, TextInput } from '../../text';
 import {
   Beef, CakeSlice, ChevronRight, Coffee, Cookie, Croissant, CupSoda, Drumstick, Egg, Fish, Heart, IceCreamCone, LayoutGrid,
-  Leaf, Percent, Pizza, Salad, Sandwich, ReceiptText, ShoppingBag, Soup, Star, Tag, Utensils, Wallet, Wine, type LucideIcon,
+  Leaf, Percent, Pizza, Salad, Sandwich, Soup, Star, Tag, Wine, type LucideIcon,
 } from 'lucide-react-native';
 import { AddStepper, Checkbox, EmptyState, Pressable, Action, Card, Chip, Copy, DetailSheet, FilterChip, HeroFigure, ListPage, Notice, SearchField } from '../../ui';
-import { hiddenFigure, inkOn, shadow, space, type, useBalanceHidden, useTheme } from '../../theme';
+import { hiddenFigure, inkOn, space, type, useBalanceHidden, useTheme } from '../../theme';
 import type { Home, Menu, PlaceOrderResponse } from '../../lib/portal';
 import type { Portal } from '../customer-home/interactor';
-import { pastels } from '../../verticals';
+import { SolidFood, SolidReceipt, SolidWallet } from '../../solid-icons';
+import type { ParcelIcon } from '../customer-home/home/parcels';
 import { useStore } from '../core';
 import {
   MenuInteractor, cartTotals, favouritesKey, isItemInPeriod, itemMealPeriodName, lineTotal, outletTags, parseFavourites,
@@ -57,13 +58,13 @@ const categoryIcons: [RegExp, LucideIcon][] = [
   [/egg/i, Egg], [/fish|sea|prawn/i, Fish], [/cookie|biscuit/i, Cookie], [/wine|bar|beer|cocktail/i, Wine],
   [/veg|green|thali|meal/i, Leaf],
 ];
-export const iconFor = (text: string) => categoryIcons.find(([pattern]) => pattern.test(text))?.[1] ?? Utensils;
+export const iconFor = (text: string): ParcelIcon => categoryIcons.find(([pattern]) => pattern.test(text))?.[1] ?? SolidFood;
 
 function ItemArt({ item, size, height }: { item: Item; size: number; height: number }) {
   const c = useTheme();
   return (
-    <View style={{ height, borderRadius: space.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
-      {createElement(iconFor(item.category + ' ' + item.name), { size, color: c.muted, strokeWidth: 1.5 })}
+    <View style={{ height, borderRadius: space.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+      {createElement(iconFor(item.category + ' ' + item.name), { size, color: c.muted })}
     </View>
   );
 }
@@ -130,7 +131,7 @@ const ProductCard = memo(function ProductCard({
                   {tag ? (
                     <View style={{ position: 'absolute', left: 0, top: 0, paddingHorizontal: 6, paddingVertical: 3, borderBottomRightRadius: space.sm, borderCurve: 'continuous',
                       backgroundColor: orderable ? (c.dark ? tint : accent) : c.ink }}>
-                      <Text style={{ fontSize: 9, fontWeight: '800', letterSpacing: 0.3, color: orderable ? inkOn(c.dark ? tint : accent) : c.paper }}>{tag}</Text>
+                      <Text style={{ fontSize: 9, fontWeight: '600', letterSpacing: 0.3, color: orderable ? inkOn(c.dark ? tint : accent) : c.paper }}>{tag}</Text>
                     </View>
                   ) : null}
                 </View>
@@ -186,7 +187,7 @@ const ProductCard = memo(function ProductCard({
                 minimumFontScale={0.8}
                 style={[
                   type.mono,
-                  { flexShrink: 1, fontSize: 13, lineHeight: 17, fontWeight: '700', color: c.ink, opacity: inPeriod ? 1 : 0.55 },
+                  { flexShrink: 1, fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink, opacity: inPeriod ? 1 : 0.55 },
                 ]}
               >
                 {price}
@@ -281,7 +282,6 @@ function ItemSheet({
                 alignItems: 'center',
                 justifyContent: 'center',
                 backgroundColor: c.tile,
-                ...c.edge,
                 opacity: canToggleFav ? 1 : 0.45,
               }}
             >
@@ -387,12 +387,12 @@ function Field({
   );
 }
 
-function BillRow({ label, value, strong, icon }: { label: string; value: string; strong?: boolean; icon?: LucideIcon }) {
+function BillRow({ label, value, strong, icon }: { label: string; value: string; strong?: boolean; icon?: ParcelIcon }) {
   const c = useTheme();
-  const style = strong ? { fontSize: 15, lineHeight: 20, fontWeight: '800' as const } : { fontSize: 13, lineHeight: 18 };
+  const style = strong ? { fontSize: 15, lineHeight: 20, fontWeight: '600' as const } : { fontSize: 13, lineHeight: 18 };
   return (
     <View style={[rowStyle, { minHeight: 28 }]}>
-      {icon && createElement(icon, { size: 16, color: c.ink, strokeWidth: 1.75 })}
+      {icon && createElement(icon, { size: 16, color: c.ink })}
       <Text style={[style, { flex: 1, color: c.ink }]}>{label}</Text>
       <Text style={[style, type.mono, { color: c.ink }]}>{value}</Text>
     </View>
@@ -432,11 +432,11 @@ function CartSheet({
               <Card style={menuStyles.cartLines}>
                 {/* Like a delivery app's cart: who it's from and how many items, then the lines. */}
                 <View style={[rowStyle, { gap: 12, paddingVertical: 6 }]}>
-                  <View style={{ width: 40, height: 40, borderRadius: space.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
-                    <ShoppingBag size={20} color={c.ink} strokeWidth={1.75} />
+                  <View style={{ width: 40, height: 40, borderRadius: space.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+                    <SolidFood size={20} color={c.ink} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text numberOfLines={1} style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: c.ink }}>Your order from {outlet.outlet}</Text>
+                    <Text numberOfLines={1} style={{ fontSize: 16, lineHeight: 21, fontWeight: '600', color: c.ink }}>Your order from {outlet.outlet}</Text>
                     <Text style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>
                       {count} {count === 1 ? 'item' : 'items'} · {outlet.payment_mode === 'cash' ? 'Pay at the counter' : 'Charge to account'}
                     </Text>
@@ -452,11 +452,11 @@ function CartSheet({
                     <Entrance key={line.item.id + '/' + line.ids.join(',')}>
                       {/* Like a delivery app's cart line: picture, name and options, then the stepper with the line price under it. */}
                       <View style={[rowStyle, { gap: 12, paddingVertical: 10, borderTopWidth: 1, borderColor: c.line }]}>
-                        <View style={{ width: 64, padding: space.xs, borderRadius: space.md, borderCurve: 'continuous', borderWidth: 1, borderColor: c.line }}><ItemArt item={line.item} size={24} height={56} /></View>
+                        <View style={{ width: 64, padding: space.xs, borderRadius: space.md, borderCurve: 'continuous', backgroundColor: c.tile }}><ItemArt item={line.item} size={24} height={56} /></View>
                         <View style={{ flex: 1, gap: 2 }}>
                           <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink }}>{line.item.name}</Text>
                           <Text numberOfLines={2} style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>{options || rib.money(unit(line)) + ' each'}</Text>
-                          <Text style={[type.mono, { fontSize: 13, lineHeight: 17, fontWeight: '700', color: c.ink }]}>{rib.money(lineTotal(line))}</Text>
+                          <Text style={[type.mono, { fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink }]}>{rib.money(lineTotal(line))}</Text>
                         </View>
                         <AddStepper qty={line.qty} label={line.item.name} accent={c.dark ? rib.config.tint : rib.config.accent} disabled={busy || line.qty >= 100}
                           add={() => flow.quantity(i, line.qty + 1)} remove={() => !busy && flow.quantity(i, line.qty - 1)} />
@@ -505,13 +505,13 @@ function CartSheet({
             ))}
             {terms.length > 0 && <Checkbox label="I agree to the terms above" checked={cart.agree} disabled={busy} change={(agree) => flow.change({ agree })} />}
             <Card style={{ gap: 4 }}>
-              <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: c.ink, marginBottom: 2 }}>Bill details</Text>
-              <BillRow icon={ReceiptText} label="Items total" value={rib.money(subtotal)} />
+              <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '600', color: c.ink, marginBottom: 2 }}>Bill details</Text>
+              <BillRow icon={SolidReceipt} label="Items total" value={rib.money(subtotal)} />
               <BillRow icon={Percent} label="Tax" value={rib.money(tax)} />
               <BillRow strong label="Estimated total" value={rib.money(total)} />
               {showWallet && shortfall !== null && cart.lines.length > 0 && (
                 <View style={[rowStyle, { minHeight: 28, marginTop: 4, paddingTop: 6, borderTopWidth: 1, borderColor: c.line }]}>
-                  <Wallet size={16} color={shortfall > 0 ? c.danger : c.success} strokeWidth={1.75} />
+                  <SolidWallet size={16} color={shortfall > 0 ? c.danger : c.success} />
                   <Text
                     style={[
                       type.mono,
@@ -525,7 +525,7 @@ function CartSheet({
               )}
             </Card>
             {!!error && (
-              <Animated.View style={{ transform: [{ scale: shake }], padding: space.md, borderRadius: space.md, borderCurve: 'continuous', backgroundColor: c.tile, ...c.edge }}>
+              <Animated.View style={{ transform: [{ scale: shake }], padding: space.md, borderRadius: space.md, borderCurve: 'continuous', backgroundColor: c.tile }}>
                 <Notice text={error} />
               </Animated.View>
             )}
@@ -548,21 +548,20 @@ function CartSheet({
   );
 }
 
-type SideEntry = { label: string; icon: LucideIcon; on: boolean; press: () => void };
+type SideEntry = { label: string; icon: ParcelIcon; on: boolean; press: () => void };
 /** Outlets or categories down the left edge, like a quick-commerce listing: round picture, short label, a bar on the chosen one. */
 function Sidebar({ entries, accent, tint }: { entries: SideEntry[]; accent: string; tint: string }) {
   const c = useTheme();
   return (
     <ScrollView style={{ width: 80, flexGrow: 0, backgroundColor: c.paper, borderRightWidth: StyleSheet.hairlineWidth, borderColor: c.line }} contentContainerStyle={{ paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
-      {entries.map(({ label, icon, on, press }, n) => {
-        const tone = pastels[c.dark ? 'dark' : 'light'];
+      {entries.map(({ label, icon, on, press }) => {
         return (
           <Pressable key={label} accessibilityRole="tab" aria-selected={on} accessibilityState={{ selected: on }} accessibilityLabel={label}
             onPress={press} style={{ alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 4 }}>
-            <View style={{ width: 52, height: 52, borderRadius: 26, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (c.dark ? accent + '40' : tint) : tone.fill[n % 6], borderWidth: 2, borderColor: on ? (c.dark ? tint : accent) : 'transparent' }}>
-              {createElement(icon, { size: 24, color: on ? (c.dark ? tint : accent) : tone.ink[n % 6], strokeWidth: 1.75 })}
+            <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+              {createElement(icon, { size: 22, color: on ? (c.dark ? tint : accent) : c.ink })}
             </View>
-            <Text numberOfLines={2} style={{ fontSize: 11, lineHeight: 14, textAlign: 'center', color: on ? c.ink : c.muted, fontWeight: on ? '700' : '500' }}>{label}</Text>
+            <Text numberOfLines={2} style={{ fontSize: 11, lineHeight: 14, textAlign: 'center', color: on ? c.ink : c.muted, fontWeight: on ? '600' : '500' }}>{label}</Text>
             <RailMark on={on} accent={c.dark ? tint : accent} />
           </Pressable>
         );
@@ -787,7 +786,7 @@ export function CustomerMenuRouter({
                   paddingHorizontal: 10,
                   paddingVertical: 4,
                   borderRadius: c.buttonRadius, borderCurve: 'continuous',
-                  backgroundColor: mealPeriod.active ? pastels[c.dark ? 'dark' : 'light'].fill[2] : c.tile,
+                  backgroundColor: c.tile,
                   borderWidth: mealPeriod.active ? 0 : 1,
                   borderColor: c.line,
                 }}
@@ -807,7 +806,7 @@ export function CustomerMenuRouter({
                     {
                       fontSize: 12,
                       lineHeight: 16,
-                      fontWeight: mealPeriod.active ? '700' : '600',
+                      fontWeight: '600',
                       color: mealPeriod.active ? c.success : c.muted,
                     },
                   ]}
@@ -826,7 +825,6 @@ export function CustomerMenuRouter({
               contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 2, paddingBottom: 10, gap: 8 }}
             >
               {outlet.banners.map((b, n) => {
-                const tone = pastels[c.dark ? 'dark' : 'light'];
                 const offerLabel = [b.title, b.body].filter(Boolean).join('. ');
                 return (
                   <View
@@ -838,10 +836,7 @@ export function CustomerMenuRouter({
                       gap: 8,
                       padding: 10,
                       borderRadius: c.cardRadius, borderCurve: 'continuous',
-                      borderWidth: 1,
-                      borderColor: c.line,
                       backgroundColor: c.paper,
-                      ...(c.dark ? null : shadow),
                     }}
                   >
                     <View style={[rowStyle, { gap: 10 }]}>
@@ -852,10 +847,10 @@ export function CustomerMenuRouter({
                           borderRadius: 17, borderCurve: 'continuous',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          backgroundColor: tone.fill[n % 6],
+                          backgroundColor: c.tile,
                         }}
                       >
-                        <Tag size={16} color={tone.ink[n % 6]} strokeWidth={2} />
+                        <Tag size={16} color={c.ink} strokeWidth={2} />
                       </View>
                       <View style={{ flex: 1, gap: 2 }}>
                         <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink }}>
@@ -928,7 +923,7 @@ export function CustomerMenuRouter({
               )}
               <Entrance>
                 <View style={{ gap: 2 }}>
-                  <Text numberOfLines={1} style={{ fontSize: 16, lineHeight: 20, fontWeight: '800', color: c.ink }}>
+                  <Text numberOfLines={1} style={{ fontSize: 16, lineHeight: 20, fontWeight: '600', color: c.ink }}>
                     {activeFilter.kind === 'usuals' ? 'Usuals' : selected ?? outlet.outlet}
                   </Text>
                   <View style={rowStyle}>
@@ -1004,19 +999,16 @@ export function CustomerMenuRouter({
             accessibilityRole="button"
             accessibilityLabel={'View cart, ' + itemCount + (itemCount === 1 ? ' item, ' : ' items, ') + rib.money(total)}
             onPress={() => showCart(true)}
-            style={[
-              {
-                height: 58,
-                borderRadius: 29, borderCurve: 'continuous',
-                paddingHorizontal: 12,
-                gap: 10,
-                backgroundColor: rib.config.band,
-                overflow: 'hidden',
-                flexDirection: 'row',
-                alignItems: 'center',
-              },
-              !c.dark && shadow,
-            ]}
+            style={{
+              height: 58,
+              borderRadius: 29, borderCurve: 'continuous',
+              paddingHorizontal: 12,
+              gap: 10,
+              backgroundColor: rib.config.band,
+              overflow: 'hidden',
+              flexDirection: 'row',
+              alignItems: 'center',
+            }}
           >
             {(() => {
               const fg = rib.config.bandInk;
@@ -1032,10 +1024,10 @@ export function CustomerMenuRouter({
                       backgroundColor: fg + '2e',
                     }}
                   >
-                    <ShoppingBag size={18} color={fg} strokeWidth={2} />
+                    <SolidFood size={18} color={fg} />
                   </View>
                   <Animated.View style={{ flex: 1, gap: 1, transform: [{ scale: cartScale }] }}>
-                    <Text numberOfLines={1} style={[type.mono, { fontSize: 14, lineHeight: 18, fontWeight: '700', color: fg }]}>
+                    <Text numberOfLines={1} style={[type.mono, { fontSize: 14, lineHeight: 18, fontWeight: '600', color: fg }]}>
                       {itemCount} {itemCount === 1 ? 'item' : 'items'} · {rib.money(total)}
                     </Text>
                     <Text numberOfLines={1} style={[type.mono, { fontSize: 11, lineHeight: 14, fontWeight: '500', color: fg, opacity: 0.88 }]}>

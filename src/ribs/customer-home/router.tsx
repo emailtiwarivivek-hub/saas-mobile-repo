@@ -281,6 +281,7 @@ export function CustomerHomeRouter({
             outlet={selectedOutlet}
             orderFood={() => select('Order')}
             orderHistory={() => select('Orders')}
+            openPass={() => setPassOpen(true)}
             shopCategory={category => { requestCategory(category); select('Order'); }}
             outlets={menu.data?.outlets ?? []}
             shopOutlet={id => { if (flow.snapshot().busy) return; flow.outlet(id); select('Order'); }}
@@ -309,13 +310,13 @@ export function CustomerHomeRouter({
         );
         break;
       case 'gym':
-        body = <GymHome rib={rib} home={data} refresh={home.refetch} classes={() => select('Classes')} />;
+        body = <GymHome rib={rib} home={data} refresh={home.refetch} classes={() => select('Classes')} openPass={() => setPassOpen(true)} />;
         break;
       case 'school':
-        body = <SchoolHome rib={rib} home={data} fees={() => select('Fees')} timetable={() => select('Timetable')} />;
+        body = <SchoolHome rib={rib} home={data} fees={() => select('Fees')} timetable={() => select('Timetable')} openPass={() => setPassOpen(true)} />;
         break;
       case 'hospital':
-        body = <HospitalHome rib={rib} home={data} />;
+        body = <HospitalHome rib={rib} home={data} openPass={() => setPassOpen(true)} />;
         break;
       case 'logistics':
         body = <ShipmentsHome rib={rib} home={data} openParcel={requestParcel} showParcels={showParcels} openPass={() => setPassOpen(true)} code={data.personal_info?.code} />;

@@ -8,17 +8,16 @@ always one tap away) and applies them to cafés, restaurants, hotels, gyms, scho
 We copy no brand: no names, logos, colours or artwork from any other app.
 
 ## Foundations
-- **Font:** Plus Jakarta Sans (Google Fonts, `@expo-google-fonts/plus-jakarta-sans`), loaded in `App.tsx`. Import `Text`,
-  `TextInput` and `AnimatedText` from `src/text.tsx`, never from react-native: it turns `fontWeight` into the matching font file.
-  Never set `fontFamily`. Soft weights: headings 600 (22 px page titles, 17–18 px card titles), labels 13 px 500, body 400;
-  ink `#16181d` (`#ededed` dark), muted `#6b7280` (`#a6a6a6` dark), subtle `#9ca3af` (`#8c8c8c` dark) for decimals, units and axis labels.
-- **Page and cards:** a white page `#ffffff` (neutral charcoal `#161616` dark) with cards `#ffffff` (`#1c1c1c` dark),
-  tile fills `#f2f3f7` (`#272727` dark) and 1 px line borders/dividers `#eceef2` (`#303030` dark): 22 px continuous radius (`borderCurve: 'continuous'`),
-  no shadows in either mode, on a 4 px spacing grid. Primary pill CTAs (`Action primary`)
-  use charcoal `cta`/`ctaInk` (`#16181d`/`#ffffff` light, `#ededed`/`#161616` dark; on-band buttons keep on-band ink). Segmented controls
-  use bordered pill segments with an accent sliding pill. The bottom tab bar is a floating black pill (`#080808`, with a 1 px `line` border
-  and `#303030` tab circles in dark mode) with an accent circle behind the active icon. The focal card (`Card band`) is a gradient from the business's deep band colour into its accent,
-  with two soft light circles (`Glow`), white text and a full-width white pill button.
+- **Font:** Poppins inside a business, mostly 400 and 500, with 600 only for the key thing on a card; Plus Jakarta Sans on the
+  screens before it (get started, sign in, profile picker). Import `Text`, `TextInput` and `AnimatedText` from `src/text.tsx`,
+  never from react-native: it turns `fontWeight` into the matching font file. Never set `fontFamily`.
+- **Top bar:** only the page name (28 px, 500, white) and two outlined 56 px round buttons: pass and notifications. It has the
+  page colour in dark mode and is near-black in light mode.
+- **Page and cards:** `look` in `src/verticals.ts`. Dark: page `#1b1b1b`, cards `#282828`, discs `#3f3f3f`. Light: page white,
+  cards `#f3f4f8`, discs white. Cards are plain fills: no borders, no shadows, 22 px continuous radius, 4 px spacing grid.
+  Primary buttons are white pills in dark mode and near-black in light mode.
+- **Tab bar:** a full-width black pill; the open tab is a light grey pill that slides and shows its icon and name.
+- **Icons:** solid ones (`src/solid-icons.tsx`) for tabs, tiles and deck cards.
 - **Figures and privacy:** tabular numbers (`HeroFigure` renders integers in `ink`, decimals/units in `subtle`, and masks as `••••` when hidden).
   Money tiles use short money (₹15K) so a tile never wraps. A persisted hide-balances preference (`useBalanceHidden` / `setBalanceHidden` in
   `src/theme.ts`) lives alongside the appearance setting.
@@ -28,20 +27,22 @@ We copy no brand: no names, logos, colours or artwork from any other app.
   `SettingRow` and `ToggleSwitch`. `customer-home/view.tsx` exports compact 2-up `Figures` cards (label top-left, tinted round icon top-right,
   22 px bold tabular figure bottom-left, optional caption). `customer-home/home/chart.tsx` exports `SoftBarChart`, `TrendAreaChart` and
   `DonutRing` (plus `SpendChart`/`VisitsChart`), and `shared.tsx` exports `groupByDay` using the business clock.
-- **Colour:** neutrals carry the chrome. Each business has one accent for its focal band, ADD buttons,
-  steppers, the cart bar and selection. Green (`c.success`) only confirms something succeeded;
+- **Colour:** neutrals carry the chrome. Colour comes from the deck cards, the status pills and the graphs (`graph` per
+  business). Text on a coloured fill is always `#1b1b1b`. Green (`c.success`) only confirms something succeeded;
   red (`c.danger`) only marks a problem (cancelled, overdue, absent).
 
 ## Patterns
-- **One Home for every business:** the same order top to bottom. A small muted greeting over the business name, then the
-  headline (its last words in the accent). Then one gradient card holding the thing that matters now (membership,
-  next dose, next lesson, parcel; food shows its live order as a white card and the gradient "Let's order" card).
-  Then the figure tiles, then sections as cards. `Banner` and `Hero` draw the gradient cards for all of them.
+- **One Home for every business:** the same order top to bottom. Two or more shortcut tiles (`RequestActions`), then the
+  `Deck`: coloured cards for what matters now (parcels, live orders, the stay, the membership, next lessons, next doses),
+  swiped or tapped through, each with the business's drawing cut off in its corner (`home/art.tsx`: box, burger, suitcase,
+  dumbbell, books, medicine). Then the customer number as a barcode (`CounterPass`), the figure tiles, graphs and lists.
+  The drawings are our own and carry no brand marks; the medicine has a green cross because the red one is protected.
+- **Barcode:** Code 39, always dark bars on white, because scanners can't read it inverted. Staff scan it into the web app's
+  search; "Check pass" takes only the QR pass.
 - **Figure tiles:** figure big, label small and muted, each with an icon on its own soft colour from `pastels`
   (`src/verticals.ts`); tapping opens detail. Category tiles on Home and in the Order sidebar use the same six colours.
-- **Home (food and hotel):** the newest live order, "N more in progress", a "Let's order" card, "Order again" product
-  cards, then "Shop by category": white cards two a row, each with its icon on a soft colour, its name and item count
-  (outlets when there are several, else categories); tapping opens the menu there.
+- **Home (food and hotel):** the deck holds live orders, the wallet or the stay; then "Order again" product cards and
+  "Shop by category": two a row with a round icon, name and item count (outlets when there are several, else categories).
 - **Order tab:** search box on top, then the outlet's offers (its banners) as a sideways strip of small cards; a
   coupon offer has a dashed code pill and "Apply", which fills the cart's coupon and turns into a green "Applied"; a left sidebar of outlets (or categories with one outlet), round picture, label and an
   accent bar on the chosen one; a grey pane with category chips, the shelf name and a two-column grid of white product
@@ -61,12 +62,8 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 - **Day pickers:** Classes (gym) and Timetable (school) show one day at a time under a row of day pills; the chosen day is
   filled with the primary colour. Gym classes show spots left (accent at 3 or fewer) and a disabled "Full" pill.
 - **Timelines:** the dose schedule (hospital) is a line of nodes with muted past steps and an accent for the next dose.
-- **Courier:** has its own look, set in `verticals.ts` (`font`, `flat`, `palette`, `largeTitle`): Poppins, mostly at 400 and
-  500; borderless cards (`#282828` on `#1b1b1b`, `#f3f4f8` on white); a large page title with outlined round buttons; solid
-  icons (`src/solid-icons.tsx`). Home leads with tracking search, two shortcut tiles and a swipeable deck of active parcels in
-  yellow, violet and coral with our own box art, then the customer number as a Code 39 barcode: always dark bars on white,
-  because scanners can't read it inverted. Staff scan it into the web app's search; "Check pass" takes only the QR pass.
-  Parcel cards show hub to destination as a dot, a green line and a ring, with the booked and due dates below.
+- **Courier:** Home leads with tracking search. Parcel cards show hub to destination as a dot, a green line and a ring,
+  with the booked and due dates below.
 - **Profile:** name and business with initials, the figure tiles, then "Your information" rows (icon on a grey tile,
   label, chevron): Order history, Switch profile, Appearance, and Log out on its own.
 
@@ -80,25 +77,24 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 
 ## Per business
 
-Every business shares the type, layout and parts; only the accent, its tint, the gradient's band colour and the icon change.
-The courier is the exception (see Courier above).
+Every business shares the type, layout and parts; only the deck colours, the graph colour, the drawing and the icon change.
 
-| Business | Accent | Band | Character |
+| Business | Deck colours, in order | Graph | Drawing |
 |---|---|---|---|
-| Café / restaurant | burnt orange `#c2410c` | deep rust | grid menu, order-again strip, live ticket |
-| Hotel | forest green `#166534` | deep green | current stay and room service |
-| Gym | orange `#ea580c` | deep orange | membership card with days-left ring, class booking |
-| School | blue `#1d4ed8` | navy | next lesson band, pastel subject tints |
-| Hospital | teal `#0f766e` | deep teal | next dose band, dose schedule |
-| Courier | black, with yellow `#f9cd61`, violet `#7679fe` and coral `#f66554` | near-black | active parcel deck, tracking cards and labelled tabs |
+| Café / restaurant | yellow, violet, mint | coral | burger |
+| Hotel | mint, yellow, violet | teal | suitcase |
+| Gym | coral, yellow, violet | coral | dumbbell |
+| School | violet, yellow, coral | violet | books and an apple |
+| Hospital | teal, violet, yellow | teal | medicine bottle |
+| Courier | yellow, violet, coral | violet | cardboard box |
 
 ### Where each business lives
 
 - **One business only:** its Home in `src/ribs/customer-home/home/<business>.tsx` (`food` covers café, restaurant
   and hotel; `logistics` is the courier) and its entry in `src/verticals.ts`. Editing these can't change another business.
-- **Shared by every business:** the parts in `src/ui.tsx`, `src/theme.ts`, `src/text.tsx`, `Banner` and `Hero` in
-  `customer-home/view.tsx`, helpers in `customer-home/home/shared.tsx`, and the Order, Cart, History, Profile and sign-in
+- **Shared by every business:** the parts in `src/ui.tsx`, `src/theme.ts`, `src/text.tsx`, `Figures` and `Section` in
+  `customer-home/view.tsx`, the deck, drawings and barcode in `customer-home/home/`, helpers in `customer-home/home/shared.tsx`, and the Order, Cart, History, Profile and sign-in
   screens. After changing one, check every business.
-- **Different for one business:** add a setting to its entry in `verticals.ts` (like `prompt`, `refreshMs`,
+- **Different for one business:** add a setting to its entry in `verticals.ts` (like `refreshMs`,
   `liveClock`) and read it in the shared part. Shared code never checks which business it is; only the Home router picks
   the business's file.

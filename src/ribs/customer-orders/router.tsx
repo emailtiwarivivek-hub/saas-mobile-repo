@@ -1,5 +1,6 @@
 import { createElement, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronsRight, MessageSquareText, ReceiptText, Star, X } from 'lucide-react-native';
+import { Check, ChevronsRight, Star, X } from 'lucide-react-native';
+import { SolidChat, SolidReceipt } from '../../solid-icons';
 import Svg, { Path } from 'react-native-svg';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../text';
@@ -115,11 +116,11 @@ function Round({ color, icon }: { color: string; icon: typeof Check }) {
 function Line({ name, value, strong, color }: { name: string; value: string; strong?: boolean; color?: string }) {
   const c = useTheme();
   return <View style={[row, { justifyContent: 'space-between', minHeight: 38, borderTopWidth: 1, borderColor: c.line }]}>
-    <Text style={[type.text, { color: color ?? c.ink, fontWeight: strong ? '700' : '400', fontSize: strong ? 18 : 15 }]}>{name}</Text>
-    <Text style={[type.text, type.mono, { color: color ?? c.ink, fontWeight: strong ? '700' : '500', fontSize: strong ? 18 : 15 }]}>{value}</Text>
+    <Text style={[type.text, { color: color ?? c.ink, fontWeight: strong ? '600' : '400', fontSize: strong ? 18 : 15 }]}>{name}</Text>
+    <Text style={[type.text, type.mono, { color: color ?? c.ink, fontWeight: strong ? '600' : '500', fontSize: strong ? 18 : 15 }]}>{value}</Text>
   </View>;
 }
-export function Ticket({
+function Ticket({
   rib,
   order,
   summary = false,
@@ -137,11 +138,11 @@ export function Ticket({
   const ink = statusInk(order.status, c, accent);
   const when = rib.timestamp(order.created_at);
   if (!open) {
-    const card = <View style={{ paddingVertical: 12, gap: 12, borderBottomWidth: 1, borderColor: c.line }}>
+    const card = <Card style={{ paddingVertical: 12, gap: 12 }}>
       <View style={[row, { gap: 12 }]}>
         <Badge rib={rib} size={40} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[type.text, type.mono, { fontWeight: '700', color: cancelled ? c.muted : c.ink }]}>#{order.number}</Text>
+          <Text style={[type.text, type.mono, { fontWeight: '600', color: cancelled ? c.muted : c.ink }]}>#{order.number}</Text>
           <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>{when}</Text>
         </View>
         <Text style={[type.label, type.mono, { fontWeight: '400', color: cancelled ? c.muted : c.ink, alignSelf: 'flex-start' }]}>{rib.money(order.total)}</Text>
@@ -150,7 +151,7 @@ export function Ticket({
         <Text style={[type.text, { color: ink, fontWeight: '500' }]}>{headlines[order.status]}</Text>
         <Round color={ink} icon={cancelled ? X : Check} />
       </View>
-    </View>;
+    </Card>;
     return <Entrance><RefreshRow revision={order}>{onPress
       ? <Pressable accessibilityRole="button" accessibilityLabel={'View order ' + order.number + ', ' + headlines[order.status] + ', ' + rib.money(order.total)} onPress={onPress}>{card}</Pressable>
       : card}</RefreshRow></Entrance>;
@@ -226,7 +227,7 @@ const OrderLedgerRow = memo(function OrderLedgerRow({
   return (
     <Entrance>
       <LedgerRow
-        icon={ReceiptText}
+        icon={<SolidReceipt size={18} color={color} />}
         iconColor={color}
         title={title}
         meta={time}
@@ -297,7 +298,7 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
     <Card style={{ gap: 12 }}>
       <View style={{ gap: 2 }}>
         <Text style={[type.label, { color: c.muted }]}>{[rib.profile.business, order.outlet].filter(Boolean).join(' · ')}</Text>
-        <Text accessibilityRole="header" style={{ fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.8, color: c.ink }}>Order #{order.number}</Text>
+        <Text accessibilityRole="header" style={{ fontSize: 30, lineHeight: 36, fontWeight: '600', letterSpacing: -0.8, color: c.ink }}>Order #{order.number}</Text>
         <Text style={mutedText}>{rib.money(order.total)} · {rib.timestamp(order.created_at)}</Text>
       </View>
       {order.status === 'cancelled' ? <View style={{ gap: 2 }}>
@@ -312,8 +313,8 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
         <Text style={[type.label, { color: c.muted }]}>{count} {count === 1 ? 'item' : 'items'}</Text>
       </View>
       {order.items.map((item, i) => <View key={i} style={[row, { gap: 12, alignItems: 'flex-start' }]}>
-        <View style={{ width: 52, height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
-          {createElement(iconFor(item.name), { size: 24, color: c.muted, strokeWidth: 1.5 })}
+        <View style={{ width: 52, height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+          {createElement(iconFor(item.name), { size: 24, color: c.muted })}
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[type.text, { color: c.ink, fontWeight: '500' }]}>{item.name}</Text>
@@ -327,7 +328,7 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
       </View>)}
     </Card>
     {!!order.note && <Card style={[row, { alignItems: 'flex-start' }]}>
-      <MessageSquareText size={18} color={c.muted} />
+      <SolidChat size={18} color={c.muted} />
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={[type.label, { color: c.muted }]}>Note for the kitchen</Text>
         <Text style={[type.text, { color: c.ink }]}>{order.note}</Text>

@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Star, Wallet } from 'lucide-react-native';
+import { Star } from 'lucide-react-native';
+import { SolidWallet } from '../../../solid-icons';
 import { FlatList, StyleSheet, View, type ListRenderItem } from 'react-native';
 import type { Home, OrderSummary } from '../../../lib/portal';
 import { CountUp, Entrance, EntranceGroup } from '../../../motion';
@@ -52,7 +53,7 @@ export function WalletActivitySheet({ rib, home, orders, initialTab, close }: {
           {item.items.map(entry => (
             <LedgerRow
               key={entry.id}
-              icon={wallet ? Wallet : Star}
+              icon={wallet ? <SolidWallet size={18} color={c.muted} /> : Star}
               title={entry.title}
               meta={[rib.clock(Date.parse(entry.createdAt)).time, entry.note].filter(Boolean).join(' · ')}
               amount={signed(entry.amount)}
@@ -63,7 +64,7 @@ export function WalletActivitySheet({ rib, home, orders, initialTab, close }: {
         </DateGroupCard>
       </Entrance>
     );
-  }, [format, hidden, rib, wallet]);
+  }, [c.muted, format, hidden, rib, wallet]);
   return (
     <DetailSheet close={close}>
       <EntranceGroup>

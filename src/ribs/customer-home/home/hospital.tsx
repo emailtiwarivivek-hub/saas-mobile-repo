@@ -1,12 +1,13 @@
 /** Hospital: Home. */
 import { memo, useMemo, useRef, useState } from 'react';
-import { Check, ReceiptText } from 'lucide-react-native';
+import { Check } from 'lucide-react-native';
 import { Entrance, CountUp, RefreshRow } from '../../../motion';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../text';
+import { SolidBed, SolidPill, SolidReceipt } from '../../../solid-icons';
 import type { Home } from '../../../lib/portal';
 import { buildReceiptHtml, shareReceipt, type ReceiptLine } from '../../../lib/receipt';
-import { Action, Card, Copy, DateGroupCard, EmptyState, HeroFigure, LedgerRow, Notice, Pill } from '../../../ui';
+import { Action, Card, Copy, DateGroupCard, HeroFigure, LedgerRow, Notice } from '../../../ui';
 import { hiddenFigure, inkOn, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import { RequestActions } from '../../customer-notifications/router';
 import { Figures, Section } from '../view';
@@ -14,6 +15,9 @@ import { reminderKind, useRemindersEnabled } from '../../customer-reminders/pref
 import { type Portal } from '../interactor';
 import { DonutRing, SoftBarChart } from './chart';
 import { dayDiff, groupByDay } from './shared';
+import { BusinessArt } from './art';
+import { CounterPass } from './barcode';
+import { Deck, DeckPill, type DeckCard } from './deck';
 
 type HospitalBill = NonNullable<Home['bills']>[number];
 
@@ -61,7 +65,7 @@ const HospitalBillRow = memo(function HospitalBillRow({ rib, number, title, amou
 
   return (
     <View style={styles.billRow}>
-      <LedgerRow icon={ReceiptText} title={`#${number} · ${title}`} amount={hidden ? hiddenFigure : rib.money(amount)}
+      <LedgerRow icon={<SolidReceipt size={18} color={c.ink} />} title={`#${number} · ${title}`} amount={hidden ? hiddenFigure : rib.money(amount)}
         meta={`Due ${hidden ? hiddenFigure : rib.money(due)} · ${dueOn}`} />
       <View style={styles.row}>
         <Action label={`PDF #${number}`} compact loading={busy} onPress={onShare} />
@@ -79,8 +83,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
   billRow: { paddingBottom: space.sm },
   target: { flexGrow: 1 },
+  body: { flex: 1 },
 });
 
+const foods: Record<string, string> = { after: 'After food', before: 'Before food', with: 'With food', 'empty stomach': 'Empty stomach', any: 'Any time' };
 const windows = ['Morning', 'Afternoon', 'Evening', 'Night'];
 function timeWindow(minutes: number) {
   const hour = minutes / 60;
@@ -129,7 +135,7 @@ function NutritionTargets({ diet }: { diet: NonNullable<Home['diet_plan']> }) {
   </Card></Entrance>;
 }
 
-export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
+export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home; openPass: () => void }) {
   const c = useTheme();
   const hidden = useBalanceHidden();
   const reminders = useRemindersEnabled(rib);
@@ -145,9 +151,14 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
     .sort((a, b) => a.time.localeCompare(b.time));
   const doses = scheduled(active);
   const asNeeded = active.filter((p) => !p.times.length);
-  const laterToday = doses.find(d => d.time >= clock.time);
+  const remaining = doses.filter(d => d.time >= clock.time);
+  const laterToday = remaining[0];
   const tomorrow = new Date(Date.parse(clock.day) + 86400000).toISOString().slice(0, 10);
-  const next = laterToday ?? scheduled(activeOn(tomorrow))[0];
+  const tomorrowDoses = remaining.length < 5 ? scheduled(activeOn(tomorrow)) : [];
+  const upcoming = [
+    ...remaining.map(dose => ({ ...dose, day: clock.day })),
+    ...tomorrowDoses.map(dose => ({ ...dose, day: tomorrow })),
+  ].slice(0, 5);
   const doseDetail = (p: typeof active[number]) => [p.medicine, p.dose, p.route, p.food, p.notes].filter(Boolean).join(' · ');
   const a = home.admission;
   const billDue = home.bills?.reduce((sum, bill) => sum + Math.max(0, bill.due), 0) ?? 0;
@@ -161,40 +172,77 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
     .sort((a, b) => b.day.localeCompare(a.day)), [home.bills, rib]);
   const charges = useMemo(() => groupByDay(home.stay_charges ?? [], charge => charge.created_at, rib)
     .sort((a, b) => b.day.localeCompare(a.day)), [home.stay_charges, rib]);
-  const admission = a ? [a.ward, a.bed ? `Bed ${a.bed}` : undefined].filter(Boolean).join(' · ') : '';
   const admittedAt = a ? Date.parse(a.started_at) : NaN;
   const admittedDay = Number.isFinite(admittedAt) ? rib.clock(admittedAt).day : undefined;
   const countdown = laterToday ? nextLabel(toMinutes(laterToday.time) - toMinutes(clock.time)) : undefined;
-  const hasCare = Boolean(next || active.length || a || home.diet_plan || bills.length || charges.length);
+  const occurrences = new Map<string, number>();
+  const cards: DeckCard[] = upcoming.map(({ p, time, day }, index) => {
+    const dayLabel = day === clock.day ? 'Today' : 'Tomorrow';
+    const status = (index === 0 ? countdown : undefined) ?? dayLabel;
+    const key = JSON.stringify([day, time, p.medicine, p.starts_on, p.dose, p.route]);
+    const occurrence = occurrences.get(key) ?? 0;
+    occurrences.set(key, occurrence + 1);
+    return {
+      id: key + '/' + occurrence,
+      title: p.medicine,
+      icon: SolidPill,
+      pill: <DeckPill label={status} />,
+      status,
+      stops: [
+        { caption: dayLabel, place: time },
+        { caption: [p.dose, p.route].filter(Boolean).join(' · '), place: foods[p.food] ?? p.food },
+      ],
+      plain: true,
+      revision: p,
+    };
+  });
+  const admissionStatus = admittedDay ? 'Day ' + (dayDiff(clock.day, admittedDay) + 1) : undefined;
+  if (a) cards.push({
+    id: 'admission/' + a.id,
+    title: a.ward || 'Current admission',
+    icon: SolidBed,
+    pill: admissionStatus ? <DeckPill label={admissionStatus} /> : undefined,
+    status: admissionStatus,
+    stops: [
+      { caption: 'Admitted', place: admittedDay ? rib.date(admittedDay) : undefined },
+      { caption: 'Bed', place: a.bed },
+    ],
+    revision: a,
+  });
+  const hasCare = Boolean(cards.length || active.length || home.diet_plan || bills.length || charges.length);
+  const noDoses = !upcoming.length;
+  const showReminderHint = !noDoses && reminderKind(rib) && reminders === false;
   return (
     <>
-      {next || a ? <Entrance><Card band>
-        <Copy heading>{next ? laterToday ? 'Next dose' : 'Next dose tomorrow' : 'Current admission'}</Copy>
-        {next ? <>
-          <View style={styles.row}>
-            <HeroFigure value={next.time} />
-            {countdown ? <Pill text={countdown} accent={rib.config.bandInk} /> : null}
-          </View>
-          <Copy>{doseDetail(next.p)}</Copy>
-          {reminderKind(rib) && reminders === false ? <Copy muted>Turn on reminders in Profile.</Copy> : null}
-        </> : <Copy muted>No upcoming doses scheduled.</Copy>}
-        {admission ? <Pill text={admission} accent={rib.config.bandInk} /> : null}
-        {admittedDay && a ? <Copy muted>
-          Day {dayDiff(clock.day, admittedDay) + 1} of admission · Since {rib.timestamp(a.started_at)}
-        </Copy> : null}
-      </Card></Entrance> : null}
+      <RequestActions rib={rib} />
+      <Entrance>
+        <Text accessibilityRole="header" style={[c.heading, { color: c.ink, marginBottom: space.sm }]}>Next doses</Text>
+        {cards.length ? <Deck layout={rib.config.layout} noun="card" cards={cards} /> :
+          <Card style={styles.row}>
+            <BusinessArt layout={rib.config.layout} width={96} />
+            <View style={styles.body}>
+              <Copy heading>No upcoming doses</Copy>
+              <Copy muted>{hasCare ? 'No doses scheduled for the rest of today or tomorrow.' : 'No care updates today.'}</Copy>
+            </View>
+          </Card>}
+      </Entrance>
+      <CounterPass code={home.personal_info?.code} open={openPass} />
       {hasCare ?
         <Figures items={[
           { label: 'Doses today', value: `${elapsed}/${doses.length}`, caption: 'Scheduled times passed',
             icon: <DonutRing progress={doses.length ? elapsed / doses.length : 0} size={24} strokeWidth={3} />,
             detail: doses.length ? doses.map((d, i) => <Copy key={`${d.time}/${i}`}>{d.time} · {doseDetail(d.p)}</Copy>) : undefined },
-          { label: 'Bill due', value: hidden ? hiddenFigure : <CountUp amount={billDue} format={rib.shortMoney} />, a11yValue: money(billDue),
+          { label: 'Bill due', icon: SolidReceipt, value: hidden ? hiddenFigure : <CountUp amount={billDue} format={rib.shortMoney} />, a11yValue: money(billDue),
             caption: 'Settle at billing desk', detail: home.bills?.length ? home.bills.map(b => (
               <View key={b.number}>{billRow(rib, b, clock.day)}</View>
             )) : undefined },
         ]} />
         : null}
-      <RequestActions rib={rib} />
+      {(a && (admittedDay || noDoses)) || showReminderHint ? <Entrance><Card>
+        {a && admittedDay ? <Copy muted>{admissionStatus} of admission · Since {rib.timestamp(a.started_at)}</Copy> : null}
+        {a && noDoses ? <Copy muted>No upcoming doses scheduled.</Copy> : null}
+        {showReminderHint ? <Copy muted>Turn on reminders in Profile.</Copy> : null}
+      </Card></Entrance> : null}
       {hasCare ? <SoftBarChart title="Daily dose schedule" bars={bars} unit="doses" selectedIndex={timeWindow(toMinutes(clock.time))} accent={accent} /> : null}
       {home.diet_plan ? <NutritionTargets diet={home.diet_plan} /> : null}
       {!!doses.length && (
@@ -349,6 +397,16 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
         </Entrance>
       )}
       <Section
+        title="Tomorrow’s dose schedule"
+        revisions={tomorrowDoses}
+        rows={tomorrowDoses.map(({ p, time }, index) => (
+          <View key={time + '/' + index} style={{ gap: 2 }}>
+            <Copy heading>{time} · {p.medicine}</Copy>
+            <Copy muted>{[p.dose, p.route, p.food, p.notes].filter(Boolean).join(' · ')}</Copy>
+          </View>
+        ))}
+      />
+      <Section
         title="As needed"
         revisions={asNeeded}
         rows={asNeeded.map((p) => {
@@ -377,13 +435,12 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
           total={money(items.reduce((sum, charge) => sum + charge.amount, 0))}>
           {items.map(charge => <Entrance key={charge.number}>
             <RefreshRow revision={charge}>
-              <LedgerRow icon={ReceiptText} title={`Stay charge #${charge.number}`}
+              <LedgerRow icon={<SolidReceipt size={18} color={c.ink} />} title={`Stay charge #${charge.number}`}
                 meta={rib.timestamp(charge.created_at)} amount={money(charge.amount)} />
             </RefreshRow>
           </Entrance>)}
         </DateGroupCard>
       </Entrance>)}
-      {!hasCare ? <EmptyState text="No care updates today." /> : null}
     </>
   );
 }

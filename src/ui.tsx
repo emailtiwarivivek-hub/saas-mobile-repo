@@ -224,14 +224,14 @@ export function AddStepper({ qty, add, remove, label, accent, disabled = false, 
     <Animated.View pointerEvents={qty > 0 ? 'none' : 'auto'} style={[small ? { position: 'absolute', top: 0, right: 0, bottom: 0, width: 56 } : StyleSheetFill, { opacity: Animated.subtract(1, shown) }]}>
       <NativePressable {...handlers} hitSlop={hit} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Add ' + label} accessibilityState={{ disabled }} onPress={add}
         style={[center, { flex: 1, borderRadius: 999, borderWidth: 1, backgroundColor: c.dark ? c.paper : blend(accent), borderColor: c.dark ? c.ink : accent }]}>
-        <Text style={{ color: c.dark ? c.ink : accent, fontSize: 13, fontWeight: '700', letterSpacing: 0.3 }}>ADD</Text>
+        <Text style={{ color: c.dark ? c.ink : accent, fontSize: 13, fontWeight: '600', letterSpacing: 0.3 }}>ADD</Text>
       </NativePressable>
     </Animated.View>
     <Animated.View pointerEvents={qty > 0 ? 'auto' : 'none'} style={[StyleSheetFill, row, { gap: 0, borderRadius: 999, backgroundColor: accent, opacity: shown,
       transform: [{ scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]}>
       <NativePressable {...handlers} hitSlop={hit} accessibilityRole="button" accessibilityLabel={(qty === 1 ? 'Remove ' : 'Remove one ') + label} onPress={remove} style={[center, { flex: 1, alignSelf: 'stretch' }]}>
         {qty === 1 ? <Trash2 size={15} color={fg} strokeWidth={2.5} /> : <Minus size={16} color={fg} strokeWidth={3} />}</NativePressable>
-      <AnimatedText accessibilityLiveRegion="polite" accessibilityLabel={qty + ' in cart'} style={[type.label, type.mono, { color: fg, fontWeight: '700', minWidth: 20, textAlign: 'center', transform: [{ scale: bump }] }]}>{qty}</AnimatedText>
+      <AnimatedText accessibilityLiveRegion="polite" accessibilityLabel={qty + ' in cart'} style={[type.label, type.mono, { color: fg, fontWeight: '600', minWidth: 20, textAlign: 'center', transform: [{ scale: bump }] }]}>{qty}</AnimatedText>
       <NativePressable {...handlers} hitSlop={hit} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Add one more ' + label} onPress={add} style={[center, { flex: 1, alignSelf: 'stretch', opacity: disabled ? 0.5 : 1 }]}>
         <Plus size={16} color={fg} strokeWidth={3} /></NativePressable>
     </Animated.View>
@@ -461,7 +461,7 @@ const uiStyles = StyleSheet.create({
     flexShrink: 1,
     fontSize: 24,
     lineHeight: 30,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: -0.5,
   },
   tabBar: {
@@ -641,7 +641,7 @@ export function HeroFigure({ value, decimals, unit, hidden = false, size: fontSi
   const baseStyle: TextStyle = {
     fontSize,
     lineHeight: Math.round(fontSize * 1.18),
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: -0.8,
     color: c.ink,
   };
@@ -718,10 +718,8 @@ export function PeriodPill({ label, onPress, accessibilityLabel, disabled = fals
 
 export function SectionLink({ label, onPress }: { label: string; onPress: () => void }) {
   const c = useTheme();
-  const config = useContext(BusinessStyle);
-  const accent = config ? c.dark ? config.tint : config.accent : c.ink;
   return <Pressable accessibilityRole="button" onPress={onPress} style={[center, { minHeight: 44, paddingHorizontal: space.xs }]}>
-    <Text style={[type.label, { color: accent, fontWeight: '600' }]}>{label}</Text>
+    <Text style={[type.label, { color: c.ink, fontWeight: '600' }]}>{label}</Text>
   </Pressable>;
 }
 
@@ -787,12 +785,12 @@ export function DateGroupCard({ date, total, dateLabel = 'Date', totalLabel = 'T
       <View style={uiStyles.dateHeader}>
         <View style={uiStyles.dateCol}>
           <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '500', color: c.muted }}>{dateLabel}</Text>
-          <Text accessibilityRole="header" style={{ fontSize: 16, lineHeight: 22, fontWeight: '700', color: c.ink }}>{date}</Text>
+          <Text accessibilityRole="header" style={{ fontSize: 16, lineHeight: 22, fontWeight: '600', color: c.ink }}>{date}</Text>
         </View>
         {hasTotal ? (
           <View style={uiStyles.totalCol}>
             <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '500', color: c.muted }}>{totalLabel}</Text>
-            <ValuePill><Text style={[type.mono, { fontSize: 14, fontWeight: '700', color: c.ink }]}>{total}</Text></ValuePill>
+            <ValuePill><Text style={[type.mono, { fontSize: 14, fontWeight: '600', color: c.ink }]}>{total}</Text></ValuePill>
           </View>
         ) : null}
       </View>
@@ -844,7 +842,7 @@ export const LedgerRow = memo(function LedgerRow({
   footer,
 }: LedgerRowProps) {
   const c = useTheme();
-  const box = [uiStyles.ledgerRow, { backgroundColor: c.paper, borderColor: c.line }, !c.dark && shadow];
+  const box = [uiStyles.ledgerRow, { borderWidth: 0, backgroundColor: c.paper }];
   // With a footer the border moves to the outer box, so the row and its buttons share it without nesting buttons.
   const surface = footer ? [uiStyles.ledgerRow, { borderWidth: 0 }] : box;
   const withFooter = (node: ReactElement) => footer ? (
@@ -863,7 +861,7 @@ export const LedgerRow = memo(function LedgerRow({
         </View>
       ) : null}
       <View style={uiStyles.ledgerBody}>
-        <Text style={[type.label, { fontWeight: '700', color: c.ink }]}>{title}</Text>
+        <Text style={[type.label, { fontWeight: '600', color: c.ink }]}>{title}</Text>
         {meta ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: c.muted }}>{meta}</Text> : null}
       </View>
       {amount !== undefined || chip !== undefined ? (
@@ -920,7 +918,7 @@ export function InfoRow({ icon, label, subtitle, value, onPress, trailing, acces
     <>
       {iconNode ? <View style={[uiStyles.ledgerIcon, { backgroundColor: c.tile }]}>{iconNode}</View> : null}
       <View style={uiStyles.ledgerBody}>
-        <Text style={[type.label, { fontWeight: '700', color: c.ink }]}>{label}</Text>
+        <Text style={[type.label, { fontWeight: '600', color: c.ink }]}>{label}</Text>
         {subtitle ? <Text style={[type.caption, { color: c.muted }]}>{subtitle}</Text> : null}
       </View>
       {value !== undefined && value !== null && value !== '' ? <View style={uiStyles.ledgerRight}>

@@ -1,15 +1,16 @@
 /** School: Home, timetable and fees. */
 import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, ChevronDown, ChevronRight } from 'lucide-react-native';
+import { ChevronDown, ChevronRight } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Entrance, CountUp, RefreshRow } from '../../../motion';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../text';
+import { SolidBook, SolidCalendar, SolidWallet } from '../../../solid-icons';
 import { message } from '../../../lib/api';
 import type { Due, Home, Homework, Lesson } from '../../../lib/portal';
 import { buildReceiptHtml, shareReceipt } from '../../../lib/receipt';
-import { Action, EmptyState, Pressable, Card, Checkbox, Copy, DetailSheet, HeroFigure, LedgerRow, ListPage, Notice, PeriodPill } from '../../../ui';
+import { Action, EmptyState, Pressable, Card, Checkbox, Copy, DetailSheet, HeroFigure, LedgerRow, ListPage, Notice, PeriodPill, SectionLink } from '../../../ui';
 import { hiddenFigure, inkOn, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import { showToast } from '../../../toast';
 import { RequestActions } from '../../customer-notifications/router';
@@ -18,44 +19,34 @@ import { pastels, verticalConfig } from '../../../verticals';
 import { type Portal } from '../interactor';
 import { total } from './shared';
 import { SoftBarChart, TrendAreaChart } from './chart';
+import { BusinessArt } from './art';
+import { CounterPass } from './barcode';
+import { Deck, DeckPill, type DeckCard } from './deck';
 
 const percent = (value: number) => Number(value.toFixed(1)) + '%';
 const school = verticalConfig('school');
 const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const byTime = (a: Lesson, b: Lesson) => a.starts_at.localeCompare(b.starts_at);
-const subjectTint = (subject: string, dark: boolean) => {
-  const tints = dark ? school.tints!.dark : school.tints!.light;
-  let h = 0;
-  for (const ch of subject) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return tints[h % tints.length];
-};
+const lessonKey = (lesson: Lesson) => JSON.stringify([
+  lesson.weekday, lesson.starts_at, lesson.ends_at, lesson.subject, lesson.teacher, lesson.room,
+]);
 function LessonRow({ lesson, highlight }: { lesson: Lesson; highlight: boolean }) {
   const c = useTheme();
   return (
-    <View style={[styles.lesson, {
-      backgroundColor: subjectTint(lesson.subject, c.dark),
-      borderColor: highlight ? (c.dark ? school.tint : school.accent) : c.line,
-    }]}>
-      <LessonText lesson={lesson} highlight={highlight} />
-    </View>
-  );
-}
-function LessonText({ lesson, highlight }: { lesson: Lesson; highlight: boolean }) {
-  return (
-    <>
-      <Copy muted>
+    <View style={[styles.lesson, { backgroundColor: c.paper }]}>
+      <Text style={[type.label, { color: highlight ? (c.dark ? school.tint : school.accent) : c.muted }]}>
         {highlight ? 'Next lesson · ' : ''}
         {lesson.starts_at.slice(0, 5)}–{lesson.ends_at.slice(0, 5)}
-      </Copy>
+      </Text>
       <Copy heading={highlight}>{lesson.subject}</Copy>
       {(lesson.teacher || lesson.room) && (
         <Copy muted>{[lesson.teacher, lesson.room].filter(Boolean).join(' · ')}</Copy>
       )}
-    </>
+    </View>
   );
 }
 function lessonRows(lessons: Lesson[], next?: Lesson) {
-  return lessons.map((l) => <LessonRow key={[l.weekday, l.starts_at, l.subject].join('/')} lesson={l} highlight={l === next} />);
+  return lessons.map((l) => <LessonRow key={lessonKey(l)} lesson={l} highlight={l === next} />);
 }
 export function TimetableRouter({ rib, home }: { rib: Portal; home: Home }) {
   const c = useTheme();
@@ -388,48 +379,79 @@ function HomeworkCard({ rib, homework, today }: { rib: Portal; homework: Homewor
   </>;
 }
 
-export function SchoolHome({ rib, home, timetable, fees }: { rib: Portal; home: Home; fees: () => void; timetable: () => void }) {
+export function SchoolHome({ rib, home, timetable, fees, openPass }: {
+  rib: Portal; home: Home; fees: () => void; timetable: () => void; openPass: () => void;
+}) {
+  const c = useTheme();
   const hidden = useBalanceHidden();
   const clock = rib.clock();
   const today = new Date(clock.day).getUTCDay() || 7;
   const week = home.timetable_week ?? [];
   const lessons = [...(home.timetable_today?.length ? home.timetable_today : week.filter((lesson) => lesson.weekday === today))].sort(byTime);
-  const nextToday = lessons.find((lesson) => lesson.starts_at.slice(0, 5) >= clock.time);
-  let next = nextToday;
-  for (let offset = 1; !next && offset <= 7; offset++) {
+  const remaining = lessons.filter((lesson) => lesson.starts_at.slice(0, 5) >= clock.time);
+  const nextToday = remaining[0];
+  let upcoming = remaining;
+  for (let offset = 1; !upcoming.length && offset <= 7; offset++) {
     const weekday = ((today - 1 + offset) % 7) + 1;
-    next = week.filter((lesson) => lesson.weekday === weekday).sort(byTime)[0];
+    upcoming = week.filter((lesson) => lesson.weekday === weekday).sort(byTime);
   }
+  const cards: DeckCard[] = [...new Map(upcoming.map(lesson => [lessonKey(lesson), lesson]))].slice(0, 5)
+    .map(([id, lesson]) => {
+      const status = nextToday ? 'Today' : weekdays[lesson.weekday - 1];
+      return {
+        id,
+        title: lesson.subject,
+        icon: SolidBook,
+        pill: <DeckPill label={status} />,
+        status,
+        stops: [
+          { caption: lesson.teacher ?? undefined, place: lesson.starts_at.slice(0, 5) + ' – ' + lesson.ends_at.slice(0, 5) },
+          { place: lesson.room ? 'Room ' + lesson.room : undefined },
+        ],
+        plain: true,
+        open: timetable,
+        revision: lesson,
+      };
+    });
   const attendance = home.attendance;
   const recordedDays = attendance?.days.filter(day => day.on_date <= clock.day) ?? [];
   const recorded = new Set(recordedDays.map(day => day.on_date)).size;
   const amount = total(home.fees_due ?? []);
   return (
     <>
-      {next ? (
-        <Entrance><Card band>
-          <Copy muted>{nextToday ? 'Next lesson · Today' : 'Next lesson · ' + weekdays[next.weekday - 1]}</Copy>
-          <Copy heading>{next.subject}</Copy>
-          <Copy>{next.starts_at.slice(0, 5)}–{next.ends_at.slice(0, 5)}</Copy>
-          {next.teacher || next.room ? <Copy muted>{[next.teacher, next.room && 'Room ' + next.room].filter(Boolean).join(' · ')}</Copy> : null}
-          <Action primary label="Full timetable" onPress={timetable} />
-        </Card></Entrance>
-      ) : null}
+      <RequestActions rib={rib} first={[
+        { label: 'Timetable', icon: SolidCalendar, onPress: timetable },
+        { label: 'Fees', icon: SolidWallet, onPress: fees },
+      ]} />
+      <Entrance>
+        <View style={[styles.inline, { justifyContent: 'space-between' }]}>
+          <Text accessibilityRole="header" style={[c.heading, { color: c.ink }]}>Next lessons</Text>
+          <SectionLink label="Full timetable" onPress={timetable} />
+        </View>
+        {cards.length ? <Deck layout={rib.config.layout} noun="lesson" cards={cards} /> :
+          <Card style={styles.inline}>
+            <BusinessArt layout={rib.config.layout} width={96} />
+            <View style={styles.body}>
+              <Copy heading>No upcoming lessons</Copy>
+              <Copy muted>No lessons scheduled.</Copy>
+            </View>
+          </Card>}
+      </Entrance>
+      <CounterPass code={home.personal_info?.code} open={openPass} />
       <Figures items={[
-        { label: 'Attendance', icon: CalendarDays,
+        { label: 'Attendance', icon: SolidCalendar,
           value: recorded > 0 && attendance ? <CountUp amount={attendance.pct} format={percent} /> : '—',
           a11yValue: recorded > 0 && attendance ? percent(attendance.pct) : 'No attendance recorded',
           caption: recorded + (recorded === 1 ? ' recorded day' : ' recorded days'),
           detail: recorded > 0 ? recordedDays.map(day => <Copy key={day.on_date}>{rib.date(day.on_date)} · {day.status}</Copy>) : undefined },
-        { label: 'Fees due', value: hidden ? hiddenFigure : <CountUp amount={amount} format={rib.shortMoney} />, a11yValue: hidden ? hiddenFigure : rib.money(amount),
+        { label: 'Fees due', icon: SolidWallet, value: hidden ? hiddenFigure : <CountUp amount={amount} format={rib.shortMoney} />, a11yValue: hidden ? hiddenFigure : rib.money(amount),
           caption: 'Pay at school office', open: fees },
       ]} />
       {attendance ? <AttendanceCard rib={rib} attendance={attendance} today={clock.day} /> : null}
       {home.exam_marks?.length ? <ExamMarks key={home.exam_marks[0].exam} marks={home.exam_marks} /> : null}
       <Section title="Today’s lessons" revisions={lessons}
-        rows={next && !lessons.length ? [<Copy key="empty" muted>No lessons scheduled today.</Copy>] : lessonRows(lessons, nextToday)} />
+        rows={upcoming.length && !lessons.length ? [<Copy key="empty" muted>No lessons scheduled today.</Copy>] : lessonRows(lessons, nextToday)} />
       {home.homework ? <HomeworkCard rib={rib} homework={home.homework} today={clock.day} /> : null}
-      <RequestActions rib={rib} />
       {home.fees_due?.length || home.fee_schedules?.length ? <FeesRouter rib={rib} home={home} /> : null}
       {week.length > 0 && (
         <Entrance><Pressable onPress={timetable} accessibilityRole="button"><Card>
@@ -447,7 +469,7 @@ export function SchoolHome({ rib, home, timetable, fees }: { rib: Portal; home: 
           <Copy muted>Lessons per day</Copy>
         </Card></Pressable></Entrance>
       )}
-      {!next && !lessons.length && !home.fee_schedules?.length && !attendance && !home.fees_due?.length && !home.exam_marks?.length && !home.homework && (
+      {!upcoming.length && !lessons.length && !home.fee_schedules?.length && !attendance && !home.fees_due?.length && !home.exam_marks?.length && !home.homework && (
         <EmptyState text="No school updates today." action={<Action compact label="View timetable" onPress={timetable} />} />
       )}
     </>
@@ -459,7 +481,7 @@ const styles = StyleSheet.create({
   homeworkRow: { borderTopWidth: 1 },
   homeworkTitle: { flexDirection: 'row', gap: space.sm, alignItems: 'center', minHeight: 44, paddingVertical: space.xs },
   inline: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
-  lesson: { borderRadius: space.sm, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth,
+  lesson: { borderRadius: space.sm, borderCurve: 'continuous',
     paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.xs },
   feeRow: { borderTopWidth: StyleSheet.hairlineWidth, paddingBottom: space.sm },
   dayStrip: { flexGrow: 1, gap: space.xs },

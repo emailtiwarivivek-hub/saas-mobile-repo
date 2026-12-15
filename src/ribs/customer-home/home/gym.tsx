@@ -5,48 +5,26 @@ import { StyleSheet, View } from 'react-native';
 import { CountUp, Entrance, RefreshRow } from '../../../motion';
 import type { Due, Home } from '../../../lib/portal';
 import { buildReceiptHtml, shareReceipt } from '../../../lib/receipt';
-import { Action, Card, Copy, DateGroupCard, EmptyState, HeroFigure, LedgerRow, Notice, Pill } from '../../../ui';
+import { Action, Card, Copy, DateGroupCard, EmptyState, LedgerRow, Notice } from '../../../ui';
 import { hiddenFigure, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import { Text } from '../../../text';
+import { SolidCalendar, SolidDumbbell, SolidWallet } from '../../../solid-icons';
 import { RequestActions } from '../../customer-notifications/router';
 import { Figures, Section } from '../view';
-import { CustomerClassesRouter } from '../../customer-classes/router';
+import { byClassTime, CustomerClassesRouter, hasStarted } from '../../customer-classes/router';
 import { MyWorkouts } from '../../customer-fitness/router';
 import type { Portal } from '../interactor';
 import { dayDiff, bounded, groupByDay, total } from './shared';
-import { DonutRing, SoftBarChart } from './chart';
+import { SoftBarChart } from './chart';
+import { BusinessArt } from './art';
+import { CounterPass } from './barcode';
+import { Deck, DeckPill, type DeckCard } from './deck';
 
 const weekLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const activityPeriods = ['8 Weeks', 'This week'] as const;
 const dayMs = 86400000;
 const checkInLimit = 20;
 const visitLabel = (count: number) => count + (count === 1 ? ' visit' : ' visits');
-
-function MembershipBand({ rib, membership, today, classes }: {
-  rib: Portal;
-  membership: NonNullable<Home['membership']>;
-  today: string;
-  classes: () => void;
-}) {
-  const c = useTheme();
-  const days = dayDiff(membership.ends_on, today);
-  const duration = Math.max(1, dayDiff(membership.ends_on, membership.starts_on));
-  const status = membership.status.charAt(0).toUpperCase() + membership.status.slice(1);
-  return (
-    <>
-      <View style={styles.row}>
-        <View style={styles.body}>
-          <View style={styles.badge}><Pill text={status} accent={c.ink} /></View>
-          <Copy heading>{membership.plan_name}</Copy>
-          <HeroFigure value={days} unit={days === 1 ? 'day left' : 'days left'} />
-          <Copy muted>{rib.date(membership.starts_on)} – {rib.date(membership.ends_on)}</Copy>
-        </View>
-        <DonutRing progress={days / duration} accent={c.ink} trackColor={c.line} accessibilityLabel="Membership time remaining" />
-      </View>
-      <Action primary label="Book a class" onPress={classes} />
-    </>
-  );
-}
 
 function GymDueRow({ rib, due, today }: { rib: Portal; due: Due; today: string }) {
   const c = useTheme();
@@ -138,10 +116,48 @@ function GymActivity({ rib, weeks, days, today, checkInCount }: {
   );
 }
 
-export function GymHome({ rib, home, classes, refresh }: { rib: Portal; home: Home; refresh: () => Promise<unknown>; classes: () => void }) {
+export function GymHome({ rib, home, classes, refresh, openPass }: {
+  rib: Portal; home: Home; refresh: () => Promise<unknown>; classes: () => void; openPass: () => void;
+}) {
   const c = useTheme();
   const hidden = useBalanceHidden();
-  const today = rib.clock().day;
+  const clock = rib.clock();
+  const today = clock.day;
+  const cards: DeckCard[] = (home.class_bookings ?? [])
+    .filter(item => !hasStarted(item, clock))
+    .sort(byClassTime)
+    .slice(0, 4)
+    .map(item => ({
+      id: 'class/' + item.id,
+      title: item.name,
+      icon: SolidCalendar,
+      pill: <DeckPill label="Booked" />,
+      status: 'Booked',
+      stops: [
+        { caption: rib.date(item.on_date), place: item.starts_at.slice(0, 5) },
+        { caption: item.trainer ? 'With ' + item.trainer : undefined, place: item.site ?? undefined },
+      ],
+      open: classes,
+      revision: item,
+    }));
+  const membership = home.membership;
+  if (membership) {
+    const days = dayDiff(membership.ends_on, today);
+    const status = membership.status.charAt(0).toUpperCase() + membership.status.slice(1);
+    cards.unshift({
+      id: 'membership/' + membership.starts_on,
+      title: membership.plan_name,
+      icon: SolidDumbbell,
+      pill: <DeckPill label={status} />,
+      status,
+      stops: [
+        { caption: 'Started', place: rib.date(membership.starts_on) },
+        { caption: membership.ends_on === today ? 'Last day' : days + (days === 1 ? ' day left' : ' days left'),
+          place: rib.date(membership.ends_on) },
+      ],
+      revision: membership,
+    });
+  }
   const dues = home.dues ?? [];
   const owing = total(dues);
   const checkIns = groupByDay(home.checkins ?? [], (visit) => visit.at, rib)
@@ -152,22 +168,29 @@ export function GymHome({ rib, home, classes, refresh }: { rib: Portal; home: Ho
   const hasActivity = home.checkins !== undefined || !!home.visits_by_week?.length;
   return (
     <>
-      {home.membership ? (
-        <Entrance><Card band>
-          <MembershipBand rib={rib} membership={home.membership} today={today} classes={classes} />
-        </Card></Entrance>
-      ) : null}
+      <RequestActions rib={rib} first={[{ label: 'Book a class', icon: SolidCalendar, onPress: classes }]} />
+      <Entrance>
+        <Text accessibilityRole="header" style={[c.heading, { color: c.ink, marginBottom: space.sm }]}>My membership</Text>
+        {cards.length ? <Deck layout={rib.config.layout} noun="card" cards={cards} /> :
+          <Card style={styles.row}>
+            <BusinessArt layout={rib.config.layout} width={96} />
+            <View style={styles.body}>
+              <Copy heading>No membership</Copy>
+              <Copy muted>No upcoming bookings.</Copy>
+            </View>
+          </Card>}
+      </Entrance>
+      <CounterPass code={home.personal_info?.code} open={openPass} />
       <Figures items={[
-        { label: 'Visits (30d)', icon: Activity, value: <CountUp amount={visits.length} format={(count) => String(bounded(Math.round(count), checkInLimit))} />,
+        { label: 'Visits (30d)', icon: SolidDumbbell, value: <CountUp amount={visits.length} format={(count) => String(bounded(Math.round(count), checkInLimit))} />,
           a11yValue: String(visitsLabel), detail: visits.length ? visits.map((v) => <Copy key={v.id}>{rib.timestamp(v.at)} {v.site}</Copy>) : undefined },
         { label: 'Dues', value: hidden ? hiddenFigure : <CountUp amount={owing} format={rib.shortMoney} />, a11yValue: hidden ? hiddenFigure : rib.money(owing),
           caption: owing === 0 ? 'All clear' : 'Pay at front desk',
-          icon: owing === 0 ? <Check size={16} color={c.success} /> : undefined,
+          icon: owing === 0 ? <Check size={16} color={c.success} /> : SolidWallet,
           detail: dues.length ? <Section title="Outstanding" rows={dues.map((due) => <GymDueRow key={due.number} rib={rib} due={due} today={today} />)} /> : undefined },
       ]} />
       {hasActivity ? <GymActivity rib={rib} weeks={home.visits_by_week} days={visitCounts} today={today} checkInCount={home.checkins?.length ?? 0} /> : null}
       <MyWorkouts rib={rib} home={home} />
-      <RequestActions rib={rib} />
       <CustomerClassesRouter rib={rib} home={home} refresh={refresh} preview open={classes} />
       <Section
         title={<>Dues · {hidden ? hiddenFigure : <CountUp amount={owing} format={rib.money} />}</>}
@@ -203,7 +226,6 @@ export function GymHome({ rib, home, classes, refresh }: { rib: Portal; home: Ho
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  body: { flex: 1, gap: space.sm },
-  badge: { alignSelf: 'flex-start' },
+  body: { flex: 1 },
   stack: { gap: space.md },
 });
