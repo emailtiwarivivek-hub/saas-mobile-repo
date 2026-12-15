@@ -9,6 +9,8 @@ import { Text, TextInput } from '../../../text';
 import { Action, Card, Copy, DateGroupCard, DetailSheet, EmptyState, HeroFigure, IconButton, LedgerRow, ListPage, Notice, PeriodPill, Pressable, SectionLink, Skeleton } from '../../../ui';
 import { hiddenFigure, setBalanceHidden, shadow, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import { Ticket } from '../../customer-orders/router';
+import { TableBookings } from '../../customer-booking/view';
+import { RequestActions } from '../../customer-notifications/router';
 import { Figures, Hero, Section } from '../view';
 import type { Item } from '../../customer-menu/interactor';
 import { iconFor } from '../../customer-menu/router';
@@ -557,7 +559,10 @@ export function FoodHome({
       )}
       {home ? (
         hotel ? (
-          <StayHub rib={rib} home={home} outlet={outlet} orders={orders} orderFood={orderFood} reorder={reorder} />
+          <>
+            <StayHub rib={rib} home={home} outlet={outlet} orders={orders} orderFood={orderFood} reorder={reorder} />
+            <RequestActions rib={rib} />
+          </>
         ) : (
           <>
             <Entrance>
@@ -571,6 +576,7 @@ export function FoodHome({
               { label: 'Loyalty points', value: home.points_balance == null ? '—' : hidden ? hiddenFigure : home.points_balance, icon: Star,
                 open: () => setActivity('points') },
             ]} />
+            {rib.profile.vertical !== 'hotel' ? <TableBookings rib={rib} home={home} /> : null}
             <HomeSpending rib={rib} home={home} orders={orders} outlet={outlet} reorder={reorder} />
             {activity ? <WalletActivitySheet rib={rib} home={home} orders={orders} initialTab={activity} close={() => setActivity(null)} /> : null}
           </>

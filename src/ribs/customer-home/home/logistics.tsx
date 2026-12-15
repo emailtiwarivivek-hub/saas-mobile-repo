@@ -8,6 +8,7 @@ import type { Home } from '../../../lib/portal';
 import { openWebPage, webPageUrl } from '../../../lib/web';
 import { Action, Card, Copy, DateGroupCard, DetailSheet, Dot, EmptyState, FilterChip, HeroFigure, LedgerRow, ListPage, Notice, Pill } from '../../../ui';
 import { OnBand, space, type, useTheme } from '../../../theme';
+import { RequestActions } from '../../customer-notifications/router';
 import { Figures } from '../view';
 import { shipmentLabel, type Portal } from '../interactor';
 import { SoftBarChart } from './chart';
@@ -294,6 +295,7 @@ export function ShipmentsHome({ rib, home }: { rib: Portal; home: Home }) {
         { label: 'On the way', value: moving.length, caption: recentOnly, icon: Truck, open: () => openBucket('moving') },
         { label: 'Delivered (30d)', value: delivered.length, caption: recentOnly, icon: PackageCheck, open: () => openBucket('delivered') },
       ]} />
+      <RequestActions rib={rib} />
       <SoftBarChart key={period} title={period === 'Monthly' ? 'Deliveries per month' : 'Recent shipments by status'}
         bars={period === 'Monthly' ? monthBars : statusBars} selectedIndex={period === 'Monthly' ? 5 : 0}
         period={period} periods={periods} onPeriod={setPeriod} unit={period === 'Monthly' ? 'delivered' : 'parcels'}

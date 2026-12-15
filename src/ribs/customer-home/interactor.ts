@@ -23,6 +23,9 @@ export class CustomerHomeInteractor {
     dateStyle: 'medium',
     timeZone: 'UTC',
   });
+  private readonly dayFormat = new Intl.DateTimeFormat(undefined, {
+    weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC',
+  });
   constructor(
     readonly deps: Dependencies,
     readonly profile: PortalProfile,
@@ -78,6 +81,8 @@ export class CustomerHomeInteractor {
     new Intl.NumberFormat(undefined, { style: 'currency', currency: this.profile.currency, notation: 'compact', maximumFractionDigits: 1 }).format(amount);
   date = (value: string) =>
     (value.length === 10 ? this.calendarDateFormat : this.dateFormat).format(new Date(value));
+  /** Weekday, day and month of a calendar date, for day buttons. */
+  weekday = (day: string) => this.dayFormat.format(new Date(day));
   timestamp = (value: string) => this.timestampFormat.format(new Date(value));
   clock = (at = Date.now()) => {
     const parts = this.clockFormat.formatToParts(at);

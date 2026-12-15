@@ -1,13 +1,18 @@
 /** School: Home, timetable and fees. */
 import { useRef, useState } from 'react';
-import { CalendarDays } from 'lucide-react-native';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { CalendarDays, ChevronDown, ChevronRight } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Entrance, CountUp, RefreshRow } from '../../../motion';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../text';
-import type { Due, Home, Lesson } from '../../../lib/portal';
+import { message } from '../../../lib/api';
+import type { Due, Home, Homework, Lesson } from '../../../lib/portal';
 import { buildReceiptHtml, shareReceipt } from '../../../lib/receipt';
-import { Action, EmptyState, Pressable, Card, Copy, HeroFigure, LedgerRow, Notice, PeriodPill } from '../../../ui';
+import { Action, EmptyState, Pressable, Card, Checkbox, Copy, DetailSheet, HeroFigure, LedgerRow, ListPage, Notice, PeriodPill } from '../../../ui';
 import { hiddenFigure, inkOn, space, type, useBalanceHidden, useTheme } from '../../../theme';
+import { showToast } from '../../../toast';
+import { RequestActions } from '../../customer-notifications/router';
 import { Figures, Section } from '../view';
 import { pastels, verticalConfig } from '../../../verticals';
 import { type Portal } from '../interactor';
@@ -308,6 +313,81 @@ function ExamMarks({ marks }: { marks: ExamMark[] }) {
   );
 }
 
+function HomeworkCard({ rib, homework, today }: { rib: Portal; homework: Homework[]; today: string }) {
+  const c = useTheme();
+  const insets = useSafeAreaInsets();
+  const client = useQueryClient();
+  const homeKey = ['portal', rib.profile.person_id, 'home'];
+  const [selected, setSelected] = useState<string | null>(null);
+  const [showDone, setShowDone] = useState(false);
+  const saving = useRef(false);
+  const change = useMutation({
+    mutationFn: ({ id, done }: { id: string; done: boolean }) => rib.setHomeworkDone(id, done),
+    onSuccess: async ({ done }, { id }) => {
+      await client.cancelQueries({ queryKey: homeKey, exact: true });
+      client.setQueryData<Home>(homeKey, data => data && ({
+        ...data, homework: data.homework?.map(item => item.id === id ? { ...item, done } : item),
+      }));
+      void client.invalidateQueries({ queryKey: homeKey, exact: true });
+      showToast(done ? 'Homework marked done' : 'Homework marked to do');
+    },
+    onSettled: () => { saving.current = false; },
+  });
+  const toggle = (id: string, done: boolean) => {
+    if (saving.current) return;
+    saving.current = true;
+    change.mutate({ id, done });
+  };
+  const date = new Date(today);
+  date.setUTCDate(date.getUTCDate() + (7 - (date.getUTCDay() || 7)));
+  const weekEnd = date.toISOString().slice(0, 10);
+  const groups = { Overdue: [] as Homework[], Today: [] as Homework[], 'This week': [] as Homework[], Later: [] as Homework[], Done: [] as Homework[] };
+  const pending = change.isPending ? change.variables : undefined;
+  for (const item of homework) {
+    const done = pending?.id === item.id ? pending.done : item.done;
+    const group = done ? 'Done' : item.due_on < today ? 'Overdue' : item.due_on === today ? 'Today' : item.due_on <= weekEnd ? 'This week' : 'Later';
+    groups[group].push(item);
+  }
+  const active = homework.find(item => item.id === selected);
+  const error = change.error ? message(change.error) : '';
+  const renderRow = (item: Homework, done: boolean) => <Entrance key={item.id}>
+    <View style={[styles.homeworkRow, { borderColor: c.line }]}>
+      <Pressable accessibilityRole="button" style={styles.homeworkTitle} onPress={() => setSelected(item.id)}>
+        <View style={styles.body}>
+          <Copy>{item.title}</Copy>
+          <Copy muted>{item.subject} · Due {rib.date(item.due_on)}</Copy>
+        </View>
+        <ChevronRight size={18} color={c.muted} />
+      </Pressable>
+      <Checkbox label="Done" checked={done} disabled={change.isPending} change={checked => toggle(item.id, checked)} />
+    </View>
+  </Entrance>;
+
+  return <>
+    <Entrance><Card>
+      <Copy heading>Homework</Copy>
+      {change.isPending ? <ActivityIndicator color={c.ink} accessibilityLabel="Saving homework" style={{ alignSelf: 'flex-start' }} /> : null}
+      <Notice text={error} />
+      {!homework.length ? <Copy muted>No homework yet.</Copy> : null}
+      {Object.entries(groups).map(([label, items]) => items.length ? <View key={label} style={{ gap: space.xs }}>
+        {label === 'Done' ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: showDone }}
+          style={styles.homeworkTitle} onPress={() => setShowDone(!showDone)}>
+          <View style={styles.body}><Copy heading>Done ({items.length})</Copy></View>
+          {showDone ? <ChevronDown size={18} color={c.muted} /> : <ChevronRight size={18} color={c.muted} />}
+        </Pressable> : <Text accessibilityRole="header" style={[type.label, { color: label === 'Overdue' ? c.danger : c.muted }]}>{label}</Text>}
+        {label !== 'Done' || showDone ? items.map(item => renderRow(item, label === 'Done')) : null}
+      </View> : null)}
+    </Card></Entrance>
+    {active ? <DetailSheet close={() => setSelected(null)}>
+      <View style={{ flex: 1, paddingBottom: insets.bottom }}><ListPage><Card>
+        <Copy heading>{active.title}</Copy>
+        <Copy muted>{active.subject} · Due {rib.date(active.due_on)}</Copy>
+        <Copy>{active.details || 'No extra details.'}</Copy>
+      </Card></ListPage></View>
+    </DetailSheet> : null}
+  </>;
+}
+
 export function SchoolHome({ rib, home, timetable, fees }: { rib: Portal; home: Home; fees: () => void; timetable: () => void }) {
   const hidden = useBalanceHidden();
   const clock = rib.clock();
@@ -348,6 +428,8 @@ export function SchoolHome({ rib, home, timetable, fees }: { rib: Portal; home: 
       {home.exam_marks?.length ? <ExamMarks key={home.exam_marks[0].exam} marks={home.exam_marks} /> : null}
       <Section title="Today’s lessons" revisions={lessons}
         rows={next && !lessons.length ? [<Copy key="empty" muted>No lessons scheduled today.</Copy>] : lessonRows(lessons, nextToday)} />
+      {home.homework ? <HomeworkCard rib={rib} homework={home.homework} today={clock.day} /> : null}
+      <RequestActions rib={rib} />
       {home.fees_due?.length || home.fee_schedules?.length ? <FeesRouter rib={rib} home={home} /> : null}
       {week.length > 0 && (
         <Entrance><Pressable onPress={timetable} accessibilityRole="button"><Card>
@@ -365,7 +447,7 @@ export function SchoolHome({ rib, home, timetable, fees }: { rib: Portal; home: 
           <Copy muted>Lessons per day</Copy>
         </Card></Pressable></Entrance>
       )}
-      {!next && !lessons.length && !home.fee_schedules?.length && !attendance && !home.fees_due?.length && !home.exam_marks?.length && (
+      {!next && !lessons.length && !home.fee_schedules?.length && !attendance && !home.fees_due?.length && !home.exam_marks?.length && !home.homework && (
         <EmptyState text="No school updates today." action={<Action compact label="View timetable" onPress={timetable} />} />
       )}
     </>
@@ -374,6 +456,8 @@ export function SchoolHome({ rib, home, timetable, fees }: { rib: Portal; home: 
 
 const styles = StyleSheet.create({
   body: { flex: 1 },
+  homeworkRow: { borderTopWidth: 1 },
+  homeworkTitle: { flexDirection: 'row', gap: space.sm, alignItems: 'center', minHeight: 44, paddingVertical: space.xs },
   inline: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
   lesson: { borderRadius: space.sm, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.xs },

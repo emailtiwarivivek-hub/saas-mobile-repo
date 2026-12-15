@@ -1,9 +1,12 @@
+import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../text';
 import { showToast } from '../../toast';
 import type { GymClass, Home } from '../../lib/portal';
 import { message } from '../../lib/api';
+import { addToCalendar } from '../../lib/calendar';
+import { businessInstant } from '../../lib/reminders';
 import { Action, Card, EmptyState, Pressable, Copy, Notice, SectionLink } from '../../ui';
 import type { Portal } from '../customer-home/interactor';
 
@@ -38,6 +41,23 @@ function FullPill() {
 
 function BookingButton({ booked, busy, change, loading }: { booked: boolean; busy: boolean; change: () => void; loading: boolean }) {
   return <Action compact primary={!booked} label={booked ? 'Cancel booking' : 'Book class'} disabled={busy} loading={loading} onPress={change} />;
+}
+
+function CalendarAction({ rib, item, disabled }: { rib: Portal; item: GymClass; disabled: boolean }) {
+  const share = useMutation({
+    mutationFn: () => addToCalendar(
+      item.name,
+      new Date(businessInstant(item.on_date, item.starts_at, rib.profile.timezone)),
+      item.minutes,
+      item.site,
+      [rib.profile.tenant_id, item.class_id, item.on_date].join('/') + '@blade',
+    ),
+    onSuccess: () => showToast('Calendar file ready'),
+  });
+  return <View style={styles.leading}>
+    <Action compact label="Add to calendar" disabled={disabled} loading={share.isPending} onPress={() => share.mutate()} />
+    <Notice text={share.isError ? message(share.error) : ''} />
+  </View>;
 }
 
 export function CustomerClassesRouter({
@@ -126,6 +146,7 @@ export function CustomerClassesRouter({
               <BookingButton booked={!!booking} busy={busy} loading={pending === classKey(next)} change={() => void change(next, booking?.id)} />
             )}
           </View>
+          {booking ? <CalendarAction key={booking.id} rib={rib} item={next} disabled={busy} /> : null}
           <Notice text={error} />
         </Card></Entrance>
         {soon.length > 0 && (
@@ -234,6 +255,7 @@ export function CustomerClassesRouter({
                         )}
                       </View>
                     ) : null}
+                    {booking && !started ? <CalendarAction rib={rib} item={item} disabled={busy} /> : null}
                   </Card>
                 </RefreshRow>
               </Entrance>

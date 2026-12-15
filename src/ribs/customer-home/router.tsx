@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../text';
 import { useQuery } from '@tanstack/react-query';
-import { Bell } from 'lucide-react-native';
+import { Bell, QrCode } from 'lucide-react-native';
 import { Action, BadgeIconButton, EmptyState, Pressable, SuccessMoment, Card, Copy, ListPage, Notice, PillTabBar, Skeleton, VerticalMark } from '../../ui';
 import { BusinessStyle, space, type, useTheme } from '../../theme';
 import { EntranceGroup, Entrance, TabContent } from '../../motion';
@@ -19,6 +19,7 @@ import { CustomerNotificationsSheet, useCustomerNotifications, type Notification
 import { CustomerMenuRouter } from '../customer-menu/router';
 import { isItemInPeriod, resolveMealPeriod, type Item, type MenuInteractor } from '../customer-menu/interactor';
 import { CustomerOrdersRouter } from '../customer-orders/router';
+import { CustomerPassSheet } from '../customer-pass/router';
 import { CustomerClassesRouter } from '../customer-classes/router';
 import { NoticesCard } from '../customer-notices/view';
 import { ReminderSync } from '../customer-reminders/sync';
@@ -42,6 +43,7 @@ export function CustomerHomeRouter({
   const { outlet, tokens, pending } = useStore(flow);
   const [tab, select] = useState<Tab>('Home');
   const [notificationsTab, selectNotifications] = useState<NotificationsTab | null>(null);
+  const [passOpen, setPassOpen] = useState(false);
   const [requestedItem, requestItem] = useState<Item | null>(null);
   const [requestedCategory, requestCategory] = useState<string | null>(null);
   const [requestedOrder, requestOrder] = useState<number | null>(null);
@@ -370,6 +372,8 @@ export function CustomerHomeRouter({
             </Text>
           )}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            {config.layout !== 'empty' ? <BadgeIconButton dark icon={QrCode} accessibilityLabel="My pass"
+              onPress={() => setPassOpen(true)} /> : null}
             <BadgeIconButton
               dark
               icon={Bell}
@@ -432,6 +436,7 @@ export function CustomerHomeRouter({
           </TabContent>
           <PillTabBar tabs={config.tabs} active={tab} select={select} />
         </View>
+        {passOpen ? <CustomerPassSheet rib={rib} code={data?.personal_info?.code} close={() => setPassOpen(false)} /> : null}
         {notificationsTab !== null ? <CustomerNotificationsSheet rib={rib} tab={notificationsTab} change={selectNotifications}
           close={() => selectNotifications(null)} notifications={notifications} refreshHome={home.refetch}
           homeLoading={home.isPending} homeError={home.error ? message(home.error) : ''} /> : null}

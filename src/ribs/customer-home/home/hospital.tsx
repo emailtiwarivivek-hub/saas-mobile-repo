@@ -8,7 +8,9 @@ import type { Home } from '../../../lib/portal';
 import { buildReceiptHtml, shareReceipt, type ReceiptLine } from '../../../lib/receipt';
 import { Action, Card, Copy, DateGroupCard, EmptyState, HeroFigure, LedgerRow, Notice, Pill } from '../../../ui';
 import { hiddenFigure, inkOn, space, type, useBalanceHidden, useTheme } from '../../../theme';
+import { RequestActions } from '../../customer-notifications/router';
 import { Figures, Section } from '../view';
+import { reminderKind, useRemindersEnabled } from '../../customer-reminders/preferences';
 import { type Portal } from '../interactor';
 import { DonutRing, SoftBarChart } from './chart';
 import { dayDiff, groupByDay } from './shared';
@@ -130,6 +132,7 @@ function NutritionTargets({ diet }: { diet: NonNullable<Home['diet_plan']> }) {
 export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
   const c = useTheme();
   const hidden = useBalanceHidden();
+  const reminders = useRemindersEnabled(rib);
   const money = (amount: number) => hidden ? hiddenFigure : rib.money(amount);
   const accent = c.dark ? rib.config.tint : rib.config.accent;
   const clock = rib.clock();
@@ -173,6 +176,7 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
             {countdown ? <Pill text={countdown} accent={rib.config.bandInk} /> : null}
           </View>
           <Copy>{doseDetail(next.p)}</Copy>
+          {reminderKind(rib) && reminders === false ? <Copy muted>Turn on reminders in Profile.</Copy> : null}
         </> : <Copy muted>No upcoming doses scheduled.</Copy>}
         {admission ? <Pill text={admission} accent={rib.config.bandInk} /> : null}
         {admittedDay && a ? <Copy muted>
@@ -189,6 +193,7 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
               <View key={b.number}>{billRow(rib, b, clock.day)}</View>
             )) : undefined },
         ]} />
+        <RequestActions rib={rib} />
         <SoftBarChart title="Daily dose schedule" bars={bars} unit="doses" selectedIndex={timeWindow(toMinutes(clock.time))} accent={accent} />
       </> : null}
       {home.diet_plan ? <NutritionTargets diet={home.diet_plan} /> : null}

@@ -1,18 +1,47 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Bed, Building2, EyeOff, Hash, LogOut, Mail, MessageSquare, Moon, Phone, ReceiptText, Repeat, Smartphone, Sun, UserRound, Utensils } from 'lucide-react-native';
+import { useMutation } from '@tanstack/react-query';
+import { Bed, Bell, Building2, EyeOff, Hash, LogOut, Mail, MessageSquare, Moon, Phone, ReceiptText, Repeat, Smartphone, Sun, UserRound, Utensils } from 'lucide-react-native';
+import { message } from '../../lib/api';
 import type { Home } from '../../lib/portal';
 import { Entrance } from '../../motion';
 import { Text } from '../../text';
 import { setBalanceHidden, setThemeMode, space, type, useBalanceHidden, useTheme, useThemeMode, type ThemeMode } from '../../theme';
-import { Card, Copy, InfoRow, Segmented, SettingRow } from '../../ui';
+import { showToast } from '../../toast';
+import { Card, Copy, InfoRow, Notice, Segmented, SettingRow } from '../../ui';
 import type { Portal } from '../customer-home/interactor';
+import { reminderDescription, useRemindersEnabled } from '../customer-reminders/preferences';
+import { changeReminders } from '../customer-reminders/sync';
 
 const modes: { value: ThemeMode; label: string }[] = [
   { value: 'system', label: 'Phone' },
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
 ];
+
+function ReminderPreference({ rib }: { rib: Portal }) {
+  const c = useTheme();
+  const enabled = useRemindersEnabled(rib);
+  const description = reminderDescription(rib);
+  const change = useMutation({
+    mutationFn: (next: boolean) => changeReminders(rib, next),
+    onSuccess: (saved, requested) => {
+      if (saved === requested) showToast(saved ? 'Reminders on' : 'Reminders off');
+    },
+  });
+  if (!description) return null;
+  return <View>
+    <SettingRow icon={Bell} title="Reminders" value={enabled ?? false}
+      accent={c.dark ? rib.config.tint : rib.config.accent}
+      accessibilityLabel={'Reminders, ' + description}
+      disabled={enabled === undefined || change.isPending}
+      onValueChange={change.mutate} />
+    <Copy muted>{change.isPending ? 'Saving reminders…' : description}</Copy>
+    {change.isSuccess && change.variables && !change.data
+      ? <Copy muted>Allow notifications for this app in your phone’s settings.</Copy> : null}
+    <Notice text={change.isError ? message(change.error) : ''} />
+  </View>;
+}
 
 export function CustomerProfileRouter({ rib, busy, figures, orderHistory, className, home, openRequests }: {
   rib: Portal; busy: boolean; figures?: ReactNode; orderHistory?: () => void; className?: string;
@@ -61,6 +90,7 @@ export function CustomerProfileRouter({ rib, busy, figures, orderHistory, classN
     </Card></Entrance>
     <Entrance><Card>
       <Copy heading>Preferences</Copy>
+      <ReminderPreference rib={rib} />
       {!rib.config.hideBalancePreference ? <SettingRow icon={EyeOff} title="Hide balances" value={hidden} onValueChange={setBalanceHidden} /> : null}
       <SettingRow icon={ModeIcon} title="Appearance" />
       <Segmented label="Appearance" options={modes} value={mode} change={setThemeMode} />

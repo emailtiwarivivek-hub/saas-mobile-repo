@@ -8,8 +8,10 @@ import { buildReceiptHtml, shareReceipt } from '../../../lib/receipt';
 import { Action, Card, Copy, DateGroupCard, EmptyState, HeroFigure, LedgerRow, Notice, Pill } from '../../../ui';
 import { hiddenFigure, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import { Text } from '../../../text';
+import { RequestActions } from '../../customer-notifications/router';
 import { Figures, Section } from '../view';
 import { CustomerClassesRouter } from '../../customer-classes/router';
+import { MyWorkouts } from '../../customer-fitness/router';
 import type { Portal } from '../interactor';
 import { dayDiff, bounded, groupByDay, total } from './shared';
 import { DonutRing, SoftBarChart } from './chart';
@@ -164,6 +166,8 @@ export function GymHome({ rib, home, classes, refresh }: { rib: Portal; home: Ho
           detail: dues.length ? <Section title="Outstanding" rows={dues.map((due) => <GymDueRow key={due.number} rib={rib} due={due} today={today} />)} /> : undefined },
       ]} />
       {hasActivity ? <GymActivity rib={rib} weeks={home.visits_by_week} days={visitCounts} today={today} checkInCount={home.checkins?.length ?? 0} /> : null}
+      <MyWorkouts rib={rib} home={home} />
+      <RequestActions rib={rib} />
       <CustomerClassesRouter rib={rib} home={home} refresh={refresh} preview open={classes} />
       <Section
         title={<>Dues · {hidden ? hiddenFigure : <CountUp amount={owing} format={rib.money} />}</>}

@@ -3,22 +3,30 @@ import { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View 
 import * as SecureStore from 'expo-secure-store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, Check, ClipboardList, MessageSquare, Package, Pill, ReceiptText, X } from 'lucide-react-native';
+import { BedDouble, CalendarDays, Check, ClipboardList, Clock, Dumbbell, GraduationCap, MessageSquare, Package, Pill, ReceiptText, Stethoscope, Truck, X } from 'lucide-react-native';
 import { message } from '../../lib/api';
 import type { HelpRequest, Home, RequestInput, Requests } from '../../lib/portal';
 import { Entrance, EntranceGroup, Refreshing, RefreshRow, useCloseSheet } from '../../motion';
 import { Text, TextInput } from '../../text';
 import { radius, space, type, useTheme } from '../../theme';
-import { Action, Card, Copy, DateGroupCard, DetailSheet, EmptyState, FilterChip, IconButton, InfoRow, Notice, Segmented, Skeleton } from '../../ui';
+import { Action, Card, Copy, DateGroupCard, DetailSheet, EmptyState, IconButton, InfoRow, Notice, Pressable, Segmented, Skeleton } from '../../ui';
 import { groupByDay } from '../customer-home/home/shared';
 import { ordersOf, shipmentLabel, type Portal } from '../customer-home/interactor';
 
-const labels = new Map([
-  ['order_issue', 'Order issue'],
-  ['housekeeping', 'Housekeeping'],
-  ['student_leave', 'Student leave'],
-  ['freeze_membership', 'Freeze membership'],
-  ['general', 'General'],
+type RequestCategory = { label: string; icon: typeof ClipboardList; subject?: string; dates?: boolean };
+const requestCategories = new Map<string, RequestCategory>([
+  ['order_issue', { label: 'Order issue', icon: ClipboardList }],
+  ['housekeeping', { label: 'Housekeeping', icon: ClipboardList }],
+  ['student_leave', { label: 'Student leave', icon: ClipboardList, dates: true }],
+  ['freeze_membership', { label: 'Freeze membership', icon: ClipboardList, dates: true }],
+  ['general', { label: 'General', icon: ClipboardList }],
+  ['appointment', { label: 'Appointment', icon: Stethoscope, subject: 'Request an appointment', dates: true }],
+  ['late_checkout', { label: 'Late check-out', icon: Clock, subject: 'Request late check-out' }],
+  ['extend_stay', { label: 'Extend stay', icon: BedDouble, subject: 'Extend my stay', dates: true }],
+  ['trainer_question', { label: 'Trainer question', icon: Dumbbell, subject: 'Question for a trainer' }],
+  ['teacher_message', { label: 'Teacher message', icon: GraduationCap, subject: 'Message for a teacher' }],
+  ['pickup', { label: 'Pickup', icon: Truck, subject: 'Request a pickup', dates: true }],
+  ['delivery_change', { label: 'Delivery change', icon: Package, subject: 'Change a delivery' }],
 ]);
 export type NotificationsTab = 'updates' | 'requests';
 const tabs = [
@@ -158,41 +166,65 @@ export function useCustomerNotifications(rib: Portal, home: Home | undefined, ho
 const keyOf = (row: { id: string }) => row.id;
 const dayKey = (row: { day: string }) => row.day;
 const updateTime = (row: Update) => row.at;
-const calendarDate = /^\d{4}-\d{2}-\d{2}$/;
-function validDate(value: string) {
-  const at = Date.parse(value);
-  return calendarDate.test(value) && Number.isFinite(at) && !value.startsWith('0000') &&
-    new Date(at).toISOString().slice(0, 10) === value;
-}
+const addDays = (day: string, days: number) => new Date(Date.parse(day) + days * 86400000).toISOString().slice(0, 10);
 
-function RequestForm({ categories, submit, sending, error, cancel }: {
-  categories: string[]; submit: (input: RequestInput) => void; sending: boolean; error: string; cancel: () => void;
+/** A row of days to swipe through and tap, so nobody types a date. */
+function DayPicker({ rib, label, first, count, selected, select, disabled }: {
+  rib: Portal; label: string; first: string; count: number; selected: string; select: (day: string) => void; disabled: boolean;
 }) {
   const c = useTheme();
-  const [category, setCategory] = useState(categories[0] ?? 'general');
-  const [subject, setSubject] = useState('');
+  const today = rib.clock().day;
+  return <View style={styles.field}>
+    <Text style={[type.label, { color: c.ink }]}>{label}</Text>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.days}>
+      {Array.from({ length: count }, (_, index) => {
+        const day = addDays(first, index);
+        const active = day === selected;
+        const name = day === today ? 'Today' : rib.weekday(day);
+        return <Pressable key={day} accessibilityRole="button" accessibilityLabel={label + ', ' + name} accessibilityState={{ selected: active, disabled }}
+          disabled={disabled} onPress={() => select(day)}
+          style={[styles.category, { borderColor: active ? c.cta : c.line, backgroundColor: active ? c.cta : c.paper, borderRadius: c.buttonRadius }]}>
+          <Text style={[type.label, { color: active ? c.ctaInk : c.ink }]}>{name}</Text>
+        </Pressable>;
+      })}
+    </ScrollView>
+  </View>;
+}
+
+function RequestForm({ rib, categories, submit, sending, error, cancel, preset }: {
+  rib: Portal; categories: string[]; submit: (input: RequestInput) => void; sending: boolean; error: string; cancel: () => void;
+  preset?: string;
+}) {
+  const c = useTheme();
+  const [category, setCategory] = useState(preset ?? categories[0] ?? 'general');
+  const [subject, setSubject] = useState(requestCategories.get(category)?.subject ?? '');
   const [body, setBody] = useState('');
   const [reference, setReference] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [validation, setValidation] = useState('');
   const [focused, setFocused] = useState('');
-  const needsDates = category === 'student_leave' || category === 'freeze_membership';
+  const needsDates = requestCategories.get(category)?.dates;
+  // Leave is often reported after a day at home; everything else is about days to come.
+  const firstDay = addDays(rib.clock().day, category === 'student_leave' ? -3 : 0);
+  const changeCategory = (next: string) => {
+    if (!subject.trim() || subject === requestCategories.get(category)?.subject) {
+      setSubject(requestCategories.get(next)?.subject ?? '');
+    }
+    setCategory(next);
+    setFrom('');
+    setTo('');
+    setValidation('');
+  };
   const send = () => {
     if (!subject.trim() || !body.trim()) return setValidation('Enter a subject and details.');
-    const date_from = from.trim();
-    const date_to = to.trim();
-    if (needsDates) {
-      if (!validDate(date_from) || !validDate(date_to)) return setValidation('Enter both dates in YYYY-MM-DD format.');
-      if (date_to < date_from) return setValidation('End date must be on or after the start date.');
-      if (Date.parse(date_to) - Date.parse(date_from) > 365 * 86400000) return setValidation('Choose a date range of 365 days or fewer.');
-    }
+    if (needsDates && (!from || !to)) return setValidation('Choose the first and last day.');
     setValidation('');
     submit({ category, subject: subject.trim(), body: body.trim(),
       ...(category === 'order_issue' && reference.trim() ? { ref_number: reference.trim() } : {}),
-      ...(needsDates ? { date_from, date_to } : {}) });
+      ...(needsDates ? { date_from: from, date_to: to } : {}) });
   };
-  const field = (label: string, value: string, change: (value: string) => void, maxLength: number, options?: { multiline?: boolean; placeholder?: string }) =>
+  const field = (label: string, value: string, change: (value: string) => void, maxLength: number, options?: { multiline?: boolean }) =>
     <View style={styles.field}>
       <Text style={[type.label, { color: c.ink }]}>{label}</Text>
       <TextInput accessibilityLabel={label} editable={!sending} value={value} onChangeText={change} maxLength={maxLength}
@@ -200,20 +232,33 @@ function RequestForm({ categories, submit, sending, error, cancel }: {
         style={[type.text, styles.input, { color: c.ink, backgroundColor: c.tile, borderColor: focused === label ? c.focus : c.line }, options?.multiline ? styles.details : undefined]} />
     </View>;
   return <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={false} contentContainerStyle={styles.list}>
-    <Copy heading>New request</Copy>
+    <Copy heading>{preset ? requestCategories.get(preset)?.subject : 'New request'}</Copy>
     <Copy muted>Your request goes to the front desk.</Copy>
-    <View style={styles.field}>
+    {!preset ? <View style={styles.field}>
       <Text style={[type.label, { color: c.ink }]}>Category</Text>
       <View style={styles.chips}>
-        {categories.map(key => <FilterChip key={key} label={labels.get(key) ?? shipmentLabel(key)} selected={key === category} onPress={sending ? undefined : () => setCategory(key)} />)}
+        {categories.map(key => {
+          const option = requestCategories.get(key);
+          const Icon = option?.icon ?? ClipboardList;
+          const selected = key === category;
+          const color = selected ? c.ctaInk : c.ink;
+          return <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected, disabled: sending }}
+            disabled={sending} onPress={() => changeCategory(key)}
+            style={[styles.category, { borderColor: selected ? c.cta : c.line, backgroundColor: selected ? c.cta : c.paper, borderRadius: c.buttonRadius }]}>
+            <Icon size={16} color={color} />
+            <Text style={[type.label, styles.confirmationText, { color }]}>{option?.label ?? shipmentLabel(key)}</Text>
+          </Pressable>;
+        })}
       </View>
-    </View>
+    </View> : null}
     {field('Subject', subject, setSubject, 120)}
     {field('Details', body, setBody, 2000, { multiline: true })}
     {category === 'order_issue' ? field('Order reference (optional)', reference, setReference, 40) : null}
     {needsDates ? <>
-      {field('Start date', from, setFrom, 10, { placeholder: 'YYYY-MM-DD' })}
-      {field('End date', to, setTo, 10, { placeholder: 'YYYY-MM-DD' })}
+      <DayPicker rib={rib} label="First day" first={firstDay} count={90} selected={from} disabled={sending}
+        select={day => { setFrom(day); if (!to || to < day) setTo(day); setValidation(''); }} />
+      <DayPicker key={from} rib={rib} label="Last day" first={from || firstDay} count={90} selected={to} disabled={sending || !from}
+        select={day => { setTo(day); setValidation(''); }} />
     </> : null}
     <Notice text={validation || error} />
     <Action primary label="Send request" loading={sending} onPress={send} />
@@ -221,16 +266,8 @@ function RequestForm({ categories, submit, sending, error, cancel }: {
   </ScrollView>;
 }
 
-export function CustomerNotificationsSheet({ rib, tab, change, close, notifications, refreshHome, homeLoading, homeError }: {
-  rib: Portal; tab: NotificationsTab; change: (tab: NotificationsTab) => void; close: () => void;
-  notifications: ReturnType<typeof useCustomerNotifications>; refreshHome: () => Promise<unknown>;
-  homeLoading: boolean; homeError: string;
-}) {
-  const { requests, updates, upcoming } = notifications;
+function useSendRequest(rib: Portal, onSent: (number: number) => void) {
   const client = useQueryClient();
-  const [compose, setCompose] = useState(false);
-  const [sent, setSent] = useState<number | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
   const submitting = useRef(false);
   const mutation = useMutation({
     mutationFn: rib.sendRequest,
@@ -241,17 +278,29 @@ export function CustomerNotificationsSheet({ rib, tab, change, close, notificati
         ...data, requests: [created, ...(data.requests ?? []).filter(row => row.id !== created.id)].slice(0, 50),
       }));
       void client.invalidateQueries({ queryKey: key });
-      setSent(created.number);
-      setCompose(false);
+      onSent(created.number);
     },
     onSettled: () => { submitting.current = false; },
   });
-  const start = () => { mutation.reset(); setSent(null); setCompose(true); };
   const submit = (input: RequestInput) => {
     if (submitting.current) return;
     submitting.current = true;
     mutation.mutate(input);
   };
+  return { mutation, submit };
+}
+
+export function CustomerNotificationsSheet({ rib, tab, change, close, notifications, refreshHome, homeLoading, homeError }: {
+  rib: Portal; tab: NotificationsTab; change: (tab: NotificationsTab) => void; close: () => void;
+  notifications: ReturnType<typeof useCustomerNotifications>; refreshHome: () => Promise<unknown>;
+  homeLoading: boolean; homeError: string;
+}) {
+  const { requests, updates, upcoming } = notifications;
+  const [compose, setCompose] = useState(false);
+  const [sent, setSent] = useState<number | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const { mutation, submit } = useSendRequest(rib, number => { setSent(number); setCompose(false); });
+  const start = () => { mutation.reset(); setSent(null); setCompose(true); };
   const refresh = async () => {
     setRefreshing(true);
     try { await Promise.all([requests.refetch(), tab === 'updates' ? refreshHome() : undefined]); }
@@ -274,7 +323,7 @@ export function CustomerNotificationsSheet({ rib, tab, change, close, notificati
         <Segmented label="Notifications" options={tabs} value={tab} change={change} />
       </View> : null}
       <Refreshing.Provider value={refreshing}><EntranceGroup>
-        {compose ? <RequestForm categories={categories} sending={mutation.isPending} submit={submit} cancel={() => setCompose(false)}
+        {compose ? <RequestForm rib={rib} categories={categories} sending={mutation.isPending} submit={submit} cancel={() => setCompose(false)}
           error={mutation.error ? message(mutation.error) : ''} /> :
           tab === 'updates' ? <FlatList key="updates" data={groups} keyExtractor={dayKey} renderItem={renderUpdates} refreshing={refreshing} onRefresh={refresh}
             contentContainerStyle={styles.list}
@@ -297,8 +346,9 @@ export function CustomerNotificationsSheet({ rib, tab, change, close, notificati
 
 const RequestRow = memo(function RequestRow({ item, rib }: { item: HelpRequest; rib: Portal }) {
   const revision = `${item.status}|${item.replied_at ?? ''}|${item.reply ?? ''}`;
+  const category = requestCategories.get(item.category);
   return <Entrance><RefreshRow revision={revision}><Card>
-    <InfoRow icon={ClipboardList} label={'#' + item.number + ' · ' + (labels.get(item.category) ?? item.category) + ' · ' + shipmentLabel(item.status)}
+    <InfoRow icon={category?.icon ?? ClipboardList} label={'#' + item.number + ' · ' + (category?.label ?? item.category) + ' · ' + shipmentLabel(item.status)}
       value={item.subject} />
     <Copy muted>{rib.timestamp(item.created_at)}</Copy>
     <Copy>{item.body}</Copy>
@@ -308,15 +358,47 @@ const RequestRow = memo(function RequestRow({ item, rib }: { item: HelpRequest; 
   </Card></RefreshRow></Entrance>;
 });
 
-function NotificationsContent({ close, locked, children }: { close: () => void; locked: boolean; children: ReactNode }) {
+const shortcuts = ['appointment', 'late_checkout', 'extend_stay', 'trainer_question', 'teacher_message', 'pickup', 'delivery_change'];
+
+/** Buttons on Home for the requests this business takes, so they aren't only behind the bell. */
+export function RequestActions({ rib }: { rib: Portal }) {
+  // Read the categories the front desk accepts for this profile, using the notifications cache.
+  const categories = useQuery({ queryKey: rib.requestsKey, queryFn: rib.listRequests, select: data => data.categories, retry: false });
+  const [category, setCategory] = useState<string | null>(null);
+  const available = shortcuts.filter(key => categories.data?.includes(key));
+  return <>
+    {available.length ? <Entrance><Card>
+      {available.map(key => <Action key={key} label={requestCategories.get(key)!.subject!} onPress={() => setCategory(key)} />)}
+    </Card></Entrance> : null}
+    {category ? <RequestSheet rib={rib} category={category} close={() => setCategory(null)} /> : null}
+  </>;
+}
+
+function RequestSheet({ rib, category, close }: { rib: Portal; category: string; close: () => void }) {
+  const [sent, setSent] = useState<number | null>(null);
+  const { mutation, submit } = useSendRequest(rib, setSent);
+  return <DetailSheet close={close} locked={mutation.isPending}>
+    <NotificationsContent title="Request" close={close} locked={mutation.isPending}>
+      {sent === null ? <RequestForm rib={rib} categories={[category]} preset={category} sending={mutation.isPending}
+        submit={submit} cancel={close} error={mutation.error ? message(mutation.error) : ''} /> : <View style={styles.list}>
+        <RequestSent number={sent} />
+        <Action primary label="Done" onPress={close} />
+      </View>}
+    </NotificationsContent>
+  </DetailSheet>;
+}
+
+function NotificationsContent({ close, locked, children, title = 'Notifications' }: {
+  close: () => void; locked: boolean; children: ReactNode; title?: string;
+}) {
   const c = useTheme();
   const dismiss = useCloseSheet(close);
   const insets = useSafeAreaInsets();
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
     style={[styles.content, { backgroundColor: c.page, paddingBottom: insets.bottom }]}>
     <View style={styles.header}>
-      <Copy heading>Notifications</Copy>
-      <IconButton label="Close notifications" onPress={dismiss} disabled={locked}><X size={20} color={c.ink} /></IconButton>
+      <View style={styles.confirmationText}><Copy heading>{title}</Copy></View>
+      <IconButton label={`Close ${title.toLowerCase()}`} onPress={dismiss} disabled={locked}><X size={20} color={c.ink} /></IconButton>
     </View>
     {children}
   </KeyboardAvoidingView>;
@@ -337,6 +419,8 @@ const styles = StyleSheet.create({
   list: { gap: space.md, padding: space.lg },
   field: { gap: space.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  days: { gap: space.sm },
+  category: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, paddingHorizontal: space.md, paddingVertical: space.sm, borderWidth: 1 },
   input: { minHeight: 48, borderWidth: 1, borderRadius: radius, borderCurve: 'continuous', paddingHorizontal: space.md, paddingVertical: space.sm },
   details: { minHeight: 104, textAlignVertical: 'top' },
   confirmation: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
