@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -166,29 +166,42 @@ export function useCustomerNotifications(rib: Portal, home: Home | undefined, ho
 const keyOf = (row: { id: string }) => row.id;
 const dayKey = (row: { day: string }) => row.day;
 const updateTime = (row: Update) => row.at;
-const addDays = (day: string, days: number) => new Date(Date.parse(day) + days * 86400000).toISOString().slice(0, 10);
+const dayMs = 86400000;
+const addDays = (day: string, days: number) => new Date(Date.parse(day) + days * dayMs).toISOString().slice(0, 10);
+const daysBetween = (first: string, last: string) => (Date.parse(last) - Date.parse(first)) / dayMs;
+const dateLimit = 365;
+const lastRequestDay = (today: string, first: string) => addDays(first < today ? first : today, dateLimit);
 
 /** A row of days to swipe through and tap, so nobody types a date. */
-function DayPicker({ rib, label, first, count, selected, select, disabled }: {
-  rib: Portal; label: string; first: string; count: number; selected: string; select: (day: string) => void; disabled: boolean;
+function DayPicker({ rib, label, today, first, last, selected, select, disabled }: {
+  rib: Portal; label: string; today: string; first: string; last: string; selected: string; select: (day: string) => void; disabled: boolean;
 }) {
   const c = useTheme();
-  const today = rib.clock().day;
+  const { fontScale } = useWindowDimensions();
+  const width = Math.ceil(116 * Math.max(1, fontScale));
+  const days = useMemo(() => Array.from({ length: daysBetween(first, last) + 1 }, (_, index) => addDays(first, index)), [first, last]);
+  const initialDay = selected || today;
+  const initialIndex = Math.max(0, Math.min(days.length - 1, daysBetween(first, initialDay)));
   return <View style={styles.field}>
     <Text style={[type.label, { color: c.ink }]}>{label}</Text>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.days}>
-      {Array.from({ length: count }, (_, index) => {
-        const day = addDays(first, index);
+    <FlatList horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+      data={days} keyExtractor={day => day} initialScrollIndex={initialIndex}
+      ItemSeparatorComponent={DaySeparator}
+      getItemLayout={(_, index) => ({ length: width, offset: (width + space.sm) * index, index })}
+      renderItem={({ item: day }) => {
         const active = day === selected;
         const name = day === today ? 'Today' : rib.weekday(day);
-        return <Pressable key={day} accessibilityRole="button" accessibilityLabel={label + ', ' + name} accessibilityState={{ selected: active, disabled }}
+        return <Pressable accessibilityRole="button" accessibilityLabel={label + ', ' + name} accessibilityState={{ selected: active, disabled }}
           disabled={disabled} onPress={() => select(day)}
-          style={[styles.category, { borderColor: active ? c.cta : c.line, backgroundColor: active ? c.cta : c.paper, borderRadius: c.buttonRadius }]}>
+          style={[styles.category, styles.day, { width, borderColor: active ? c.cta : c.line, backgroundColor: active ? c.cta : c.paper, borderRadius: c.buttonRadius }]}>
           <Text style={[type.label, { color: active ? c.ctaInk : c.ink }]}>{name}</Text>
         </Pressable>;
-      })}
-    </ScrollView>
+      }} />
   </View>;
+}
+
+function DaySeparator() {
+  return <View style={styles.dayGap} />;
 }
 
 function RequestForm({ rib, categories, submit, sending, error, cancel, preset }: {
@@ -206,7 +219,9 @@ function RequestForm({ rib, categories, submit, sending, error, cancel, preset }
   const [focused, setFocused] = useState('');
   const needsDates = requestCategories.get(category)?.dates;
   // Leave is often reported after a day at home; everything else is about days to come.
-  const firstDay = addDays(rib.clock().day, category === 'student_leave' ? -3 : 0);
+  const today = rib.clock().day;
+  const firstDay = addDays(today, category === 'student_leave' ? -14 : 0);
+  const lastDay = addDays(today, dateLimit);
   const changeCategory = (next: string) => {
     if (!subject.trim() || subject === requestCategories.get(category)?.subject) {
       setSubject(requestCategories.get(next)?.subject ?? '');
@@ -255,9 +270,14 @@ function RequestForm({ rib, categories, submit, sending, error, cancel, preset }
     {field('Details', body, setBody, 2000, { multiline: true })}
     {category === 'order_issue' ? field('Order reference (optional)', reference, setReference, 40) : null}
     {needsDates ? <>
-      <DayPicker rib={rib} label="First day" first={firstDay} count={90} selected={from} disabled={sending}
-        select={day => { setFrom(day); if (!to || to < day) setTo(day); setValidation(''); }} />
-      <DayPicker key={from} rib={rib} label="Last day" first={from || firstDay} count={90} selected={to} disabled={sending || !from}
+      <DayPicker key={firstDay} rib={rib} label="First day" today={today} first={firstDay} last={lastDay} selected={from} disabled={sending}
+        select={day => {
+          setFrom(day);
+          if (!to || to < day || to > lastRequestDay(today, day)) setTo(day);
+          setValidation('');
+        }} />
+      <DayPicker key={firstDay + '/' + from} rib={rib} label="Last day" today={today} first={from || firstDay}
+        last={from ? lastRequestDay(today, from) : lastDay} selected={to} disabled={sending || !from}
         select={day => { setTo(day); setValidation(''); }} />
     </> : null}
     <Notice text={validation || error} />
@@ -419,7 +439,8 @@ const styles = StyleSheet.create({
   list: { gap: space.md, padding: space.lg },
   field: { gap: space.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  days: { gap: space.sm },
+  day: { justifyContent: 'center' },
+  dayGap: { width: space.sm },
   category: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, paddingHorizontal: space.md, paddingVertical: space.sm, borderWidth: 1 },
   input: { minHeight: 48, borderWidth: 1, borderRadius: radius, borderCurve: 'continuous', paddingHorizontal: space.md, paddingVertical: space.sm },
   details: { minHeight: 104, textAlignVertical: 'top' },

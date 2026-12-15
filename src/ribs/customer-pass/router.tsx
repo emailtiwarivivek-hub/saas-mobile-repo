@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react-native';
 import createQrCode from 'qrcode-generator';
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useState } from 'react';
 import { Animated, AppState, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -44,61 +44,65 @@ function PassContent({ rib, code, close }: { rib: Portal; code?: string | null; 
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const dismiss = useCloseSheet(close);
-  const [now, setNow] = useState(Date.now);
-  const [foregroundSince, setForegroundSince] = useState(() => AppState.currentState === 'active' ? Date.now() : null);
-  const queryKey = useMemo(() => ['portal', rib.profile.tenant_id, rib.profile.person_id, 'pass'], [rib]);
+  const [now, setNow] = useState(() => performance.now());
+  const [foreground, setForeground] = useState(() => ({ active: AppState.currentState === 'active', generation: 0 }));
+  const sheetId = useId();
+  const queryKey = useMemo(() => ['portal', rib.profile.tenant_id, rib.profile.person_id, 'pass', sheetId, foreground.generation],
+    [rib, sheetId, foreground.generation]);
   const query = useQuery({
     queryKey,
-    queryFn: rib.pass,
+    queryFn: async () => {
+      // The request can spend part of the refresh window in transit. Use a monotonic clock.
+      const startedAt = performance.now();
+      const pass = await rib.pass();
+      const refreshAt = startedAt + Math.max(1000, (pass.refresh_seconds || 1) * 1000);
+      return { pass: performance.now() < refreshAt ? pass : null, startedAt, refreshAt };
+    },
     enabled: false,
     retry: false,
     gcTime: 0,
   });
-  const { data, dataUpdatedAt, errorUpdatedAt, isFetching, refetch } = query;
-  const active = foregroundSince !== null;
-  const currentResponse = active && dataUpdatedAt >= foregroundSince;
-  const error = active && errorUpdatedAt >= foregroundSince ? query.error : null;
-  const refreshMs = Math.max(1000, (data?.refresh_seconds || 1) * 1000);
-  // Count from when the pass arrived, not from expires_at: the phone's own clock may be wrong. The server keeps each code
-  // valid a little longer than refresh_seconds, so it is always replaced before it runs out.
-  const refreshAt = dataUpdatedAt + refreshMs;
+  const { data: response, isFetching, refetch } = query;
+  const data = response?.pass;
+  const error = foreground.active ? query.error : null;
   const qr = useMemo(() => encodePass(data?.payload), [data?.payload]);
   const retry = () => void refetch();
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => {
-      const changedAt = Date.now();
-      setForegroundSince(previous => state === 'active' ? previous ?? changedAt : null);
+      const active = state === 'active';
+      setForeground(previous => active === previous.active ? previous
+        : { active, generation: previous.generation + (active ? 1 : 0) });
     });
     return () => subscription.remove();
   }, []);
 
   useLayoutEffect(() => {
-    if (foregroundSince === null) return;
+    if (!foreground.active) return;
     void refetch();
     return () => { void client.cancelQueries({ queryKey, exact: true }); };
-  }, [client, foregroundSince, queryKey, refetch]);
+  }, [client, foreground.active, queryKey, refetch]);
 
   useEffect(() => {
-    if (!currentResponse || !data || error || isFetching) return;
-    const tick = () => setNow(Date.now());
+    if (!foreground.active || !response || error || isFetching) return;
+    const tick = () => setNow(performance.now());
     tick();
     const bar = setInterval(tick, 250);
     const refresh = setTimeout(() => {
       tick();
       void refetch();
-    }, Math.max(0, refreshAt - Date.now()));
+    }, Math.max(0, response.refreshAt - performance.now()));
     return () => {
       clearInterval(bar);
       clearTimeout(refresh);
     };
-  }, [currentResponse, data, error, isFetching, refreshAt, refetch]);
+  }, [foreground.active, response, error, isFetching, refetch]);
 
   const unavailable = error instanceof ApiError && error.status === 503;
   const issue = error ? message(error)
-    : currentResponse && data && !qr ? 'The QR code could not be shown.' : '';
-  const showPass = currentResponse && !!data && !error && !isFetching && Math.max(now, foregroundSince) < refreshAt;
-  const countdown = Math.max(0, Math.min(1, (refreshAt - now) / Math.max(1, refreshAt - dataUpdatedAt)));
+    : foreground.active && data && !qr ? 'The QR code could not be shown.' : '';
+  const showPass = foreground.active && !!data && !error && !isFetching && now < response.refreshAt;
+  const countdown = response ? Math.max(0, Math.min(1, (response.refreshAt - now) / (response.refreshAt - response.startedAt))) : 0;
   const progress = useTransition(countdown, false);
   const qrSize = Math.max(0, Math.min(260, width - insets.left - insets.right - space.section * 2));
   const accent = c.dark ? rib.config.tint : rib.config.accent;

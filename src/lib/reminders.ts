@@ -1,7 +1,7 @@
 import type { Home } from './portal';
 
 export type ReminderKind = 'gym' | 'hospital' | 'school' | 'food';
-type Reminder = { at: number; title: string; body?: string };
+type Reminder = { id: string; at: number; title: string; body?: string };
 
 const hour = 60 * 60 * 1000;
 const day = 24 * hour;
@@ -51,7 +51,10 @@ export function planReminders(home: Home, kind: ReminderKind, timeZone: string, 
   const planned = new Map<string, Reminder>();
   const end = now + 7 * day;
   const add = (id: string, at: number, title: string, body?: string) => {
-    if (at > now && at <= end) planned.set(id, { at, title, body });
+    if (at > now && at <= end) {
+      const identifier = id + '/' + at;
+      planned.set(identifier, { id: identifier, at, title, body });
+    }
   };
 
   switch (kind) {
@@ -67,7 +70,7 @@ export function planReminders(home: Home, kind: ReminderKind, timeZone: string, 
           if (date < prescription.starts_on || (prescription.ends_on && date > prescription.ends_on)) continue;
           for (const time of prescription.times) {
             const at = clock.instant(date, time);
-            add(String(at), at, 'Time for your medicine');
+            add('dose', at, 'Time for your medicine');
           }
         }
       }

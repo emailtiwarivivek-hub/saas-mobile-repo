@@ -17,6 +17,14 @@ import { FitnessField, FitnessSheet, FitnessSuccess, fitnessStyles, refreshFitne
 const tabs = [{ value: 'workouts', label: 'Workouts' }, { value: 'progress', label: 'Progress' }] as const;
 type Tab = typeof tabs[number]['value'];
 type Weight = Fitness['body_weights'][number];
+const weightChartLimit = 30;
+
+function weightChartEntries(weights: Weight[]) {
+  if (weights.length <= weightChartLimit) return weights;
+  return Array.from({ length: weightChartLimit }, (_, index) =>
+    weights[Math.round(index * (weights.length - 1) / (weightChartLimit - 1))]);
+}
+
 type DeleteTarget = { kind: 'workout'; workout: Workout } | { kind: 'weight'; weight: Weight };
 type ProgressRow =
   | { kind: 'weight'; weight: Weight }
@@ -92,7 +100,7 @@ export function WorkoutHistory({ rib, home, today, fitness, close }: {
     .sort((a, b) => b.day.localeCompare(a.day)), [fitness.data?.workouts, rib]);
   const weights = fitness.data?.body_weights;
   const savedToday = weights?.find(weight => weight.on_date === today);
-  const points = useMemo(() => (weights ?? []).map(weight => {
+  const points = useMemo(() => weightChartEntries(weights ?? []).map(weight => {
     const date = rib.date(weight.on_date);
     return { label: weight.on_date.slice(5), tagLabel: date, value: weight.kg, display: weight.kg + ' kg', caption: date };
   }), [rib, weights]);

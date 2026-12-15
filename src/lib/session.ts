@@ -7,7 +7,7 @@ const empty: Session = { generation: 0, token: null };
 const key = 'blade.session';
 
 export class SessionStore extends Store<Session> {
-  constructor() { super(empty); }
+  constructor(private readonly onClear: () => Promise<void>) { super(empty); }
 
   async restore() {
     const raw = Platform.OS === 'web' ? localStorage.getItem(key) : await SecureStore.getItemAsync(key);
@@ -30,7 +30,9 @@ export class SessionStore extends Store<Session> {
       if (Platform.OS === 'web') localStorage.removeItem(key);
       else await SecureStore.deleteItemAsync(key);
     } finally {
+      const cleanup = this.onClear();
       this.update({ ...empty, generation: this.state.generation + 1 });
+      await cleanup;
     }
   }
 }

@@ -183,7 +183,7 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
           Day {dayDiff(clock.day, admittedDay) + 1} of admission · Since {rib.timestamp(a.started_at)}
         </Copy> : null}
       </Card></Entrance> : null}
-      {hasCare ? <>
+      {hasCare ?
         <Figures items={[
           { label: 'Doses today', value: `${elapsed}/${doses.length}`, caption: 'Scheduled times passed',
             icon: <DonutRing progress={doses.length ? elapsed / doses.length : 0} size={24} strokeWidth={3} />,
@@ -193,9 +193,9 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
               <View key={b.number}>{billRow(rib, b, clock.day)}</View>
             )) : undefined },
         ]} />
-        <RequestActions rib={rib} />
-        <SoftBarChart title="Daily dose schedule" bars={bars} unit="doses" selectedIndex={timeWindow(toMinutes(clock.time))} accent={accent} />
-      </> : null}
+        : null}
+      <RequestActions rib={rib} />
+      {hasCare ? <SoftBarChart title="Daily dose schedule" bars={bars} unit="doses" selectedIndex={timeWindow(toMinutes(clock.time))} accent={accent} /> : null}
       {home.diet_plan ? <NutritionTargets diet={home.diet_plan} /> : null}
       {!!doses.length && (
         <Entrance>

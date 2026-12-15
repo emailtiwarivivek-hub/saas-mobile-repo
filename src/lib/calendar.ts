@@ -50,7 +50,8 @@ export async function addToCalendar(title: string, start: Date, minutes: number,
     'END:VCALENDAR',
     '',
   ].map(fold).join('\r\n');
-  const name = 'blade-event.ics';
+  const safeUid = uid.replace(/[^a-z0-9-]/g, character => '_' + character.charCodeAt(0).toString(16) + '_');
+  const name = 'blade-event-' + safeUid + '.ics';
 
   if (Platform.OS === 'web') {
     const url = URL.createObjectURL(new Blob([ics], { type: mimeType + ';charset=utf-8' }));

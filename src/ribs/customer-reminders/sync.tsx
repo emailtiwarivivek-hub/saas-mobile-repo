@@ -5,7 +5,8 @@ import { planReminders } from '../../lib/reminders';
 import type { Portal } from '../customer-home/interactor';
 import { reminderKey, reminderKind, setRemindersEnabled, useRemindersEnabled } from './preferences';
 
-const channel = 'blade-reminders';
+// Android cannot raise the importance of the old channel after it is created.
+const channel = 'blade-reminders-alerts';
 const prefix = 'blade.reminder/';
 type Local = typeof import('./local');
 type Permissions = Awaited<ReturnType<Local['getPermissionsAsync']>>;
@@ -18,7 +19,7 @@ function allowed(local: Local, permission: Permissions) {
 async function ensureChannel(local: Local) {
   if (Platform.OS === 'android') {
     await local.setNotificationChannelAsync(channel, {
-      name: 'Reminders', importance: local.AndroidImportance.DEFAULT,
+      name: 'Reminders', importance: local.AndroidImportance.HIGH,
     });
   }
 }
@@ -42,17 +43,30 @@ function enqueue(work: () => Promise<void>) {
   queue = queue.then(work).catch(error => {
     console.warn('Could not sync local reminders.', error);
   });
+  return queue;
 }
 
-async function cancelReminders(local: Local, matches: (identifier: string) => boolean = () => true) {
-  const scheduled = await local.getAllScheduledNotificationsAsync();
-  const results = await Promise.allSettled(scheduled
-    .filter(({ identifier }) => identifier.startsWith(prefix) && matches(identifier))
-    .map(({ identifier }) => local.cancelScheduledNotificationAsync(identifier)));
+async function cancelReminders(local: Local, identifiers: string[]) {
+  const results = await Promise.allSettled(identifiers.map(id => local.cancelScheduledNotificationAsync(id)));
   // Wait for every cancellation, even if one fails, before another run starts.
   for (const result of results) {
     if (result.status === 'rejected') throw result.reason;
   }
+}
+
+async function cancelMatching(matches: (identifier: string) => boolean = () => true) {
+  const local = await import('./local');
+  const scheduled = await local.getAllScheduledNotificationsAsync();
+  await cancelReminders(local, scheduled.map(({ identifier }) => identifier)
+    .filter(id => id.startsWith(prefix) && matches(id)));
+}
+
+export function initializeReminders() {
+  if (isPhone) void enqueue(async () => { await import('./local'); });
+}
+
+export async function clearReminders() {
+  if (isPhone) await enqueue(() => cancelMatching());
 }
 
 /** Keeps the phone's scheduled reminders in step with the latest Home data. Draws nothing. */
@@ -64,35 +78,45 @@ export function ReminderSync({ rib, home }: { rib: Portal; home?: Home }) {
 
   useEffect(() => {
     if (!isPhone) return;
-    enqueue(async () => cancelReminders(await import('./local'), id => !id.startsWith(owner)));
+    void enqueue(() => cancelMatching(id => !id.startsWith(owner)));
     // This component stays mounted across tabs and leaves with the customer profile.
-    return () => enqueue(async () => cancelReminders(await import('./local')));
+    return () => { void clearReminders(); };
   }, [owner]);
 
   useEffect(() => {
     if (!isPhone) return;
     let revision = 0;
+    const session = rib.deps.session.snapshot();
     const sync = () => {
       const current = ++revision;
-      enqueue(async () => {
-        if (current !== revision) return;
-        const local = await import('./local');
-        if (current !== revision) return;
+      const isCurrent = () => current === revision && !!session.token && rib.deps.session.snapshot() === session;
+      void enqueue(async () => {
+        if (!isCurrent()) return;
         if (!kind || enabled === false) {
-          await cancelReminders(local);
+          await cancelMatching();
           return;
         }
         if (!enabled || !home) return;
-        await cancelReminders(local, id => id.startsWith(owner));
-        if (current !== revision) return;
+        const local = await import('./local');
         await ensureChannel(local);
-        if (!allowed(local, await local.getPermissionsAsync())) return;
-        const reminders = planReminders(home, kind, timeZone);
-        for (const [index, reminder] of reminders.entries()) {
-          if (current !== revision) return;
+        const permitted = allowed(local, await local.getPermissionsAsync());
+        const reminders = permitted ? planReminders(home, kind, timeZone) : [];
+        const pending = new Map(reminders.map(reminder => [owner + reminder.id, reminder]));
+        const scheduled = await local.getAllScheduledNotificationsAsync();
+        if (!isCurrent()) return;
+        const obsolete = scheduled.filter(({ identifier, content }) => {
+          if (!identifier.startsWith(owner)) return false;
+          const reminder = pending.get(identifier);
+          if (!reminder || content.title !== reminder.title || (content.body ?? undefined) !== reminder.body) return true;
+          pending.delete(identifier);
+          return false;
+        });
+        await cancelReminders(local, obsolete.map(({ identifier }) => identifier));
+        for (const [identifier, reminder] of pending) {
+          if (!isCurrent()) return;
           if (reminder.at <= Date.now()) continue;
           await local.scheduleNotificationAsync({
-            identifier: owner + index,
+            identifier,
             content: { title: reminder.title, body: reminder.body, sound: 'default' },
             trigger: {
               type: local.SchedulableTriggerInputTypes.DATE,
@@ -112,7 +136,7 @@ export function ReminderSync({ rib, home }: { rib: Portal; home?: Home }) {
       revision++;
       subscription.remove();
     };
-  }, [enabled, home, kind, owner, timeZone]);
+  }, [enabled, home, kind, owner, rib, timeZone]);
 
   return null;
 }

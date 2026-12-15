@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
 import { Keyboard, ScrollView, View } from 'react-native';
-import { message } from '../../lib/api';
-import type { Fitness } from '../../lib/portal';
+import { ApiError, message } from '../../lib/api';
+import type { Fitness, WorkoutInput } from '../../lib/portal';
 import { Entrance, EntranceGroup } from '../../motion';
 import { showToast } from '../../toast';
 import { space } from '../../theme';
@@ -37,6 +37,7 @@ export function LogWorkout({ rib, today, fitness, close }: {
   const [exercises, setExercises] = useState<DraftExercise[]>([]);
   const [error, setError] = useState('');
   const [confirmClose, setConfirmClose] = useState(false);
+  const [retryInput, setRetryInput] = useState<WorkoutInput | null>(null);
   const key = useRef(0);
   const saving = useRef(false);
   const save = useMutation({
@@ -52,7 +53,8 @@ export function LogWorkout({ rib, today, fitness, close }: {
       showToast('Workout saved');
     },
   });
-  const dirty = !!(title || (date && date !== today) || minutes || exerciseName || exercises.length);
+  const fieldsLocked = save.isPending || !!retryInput;
+  const dirty = !!(retryInput || title || (date && date !== today) || minutes || exerciseName || exercises.length);
   const past = useMemo(() => pastExercises(fitness.data?.workouts ?? []), [fitness.data?.workouts]);
   const search = exerciseKey(exerciseName);
   const personal = [...past.values()].map(({ name }) => name);
@@ -63,7 +65,7 @@ export function LogWorkout({ rib, today, fitness, close }: {
 
   function addExercise(rawName: string) {
     const name = rawName.trim();
-    if (!name || save.isPending) return;
+    if (!name || fieldsLocked) return;
     if ([...name].length > workoutLimits.name) { setError('Enter an exercise name from 1 to 80 characters.'); return; }
     if (exercises.length >= workoutLimits.exercises) { setError('You can add up to 30 exercises.'); return; }
     const exercise = { key: ++key.current, name, sets: [blankSet()] };
@@ -83,15 +85,22 @@ export function LogWorkout({ rib, today, fitness, close }: {
 
   async function submit() {
     if (saving.current) return;
-    if (exerciseName.trim()) { setError('Add the exercise you typed before saving.'); return; }
-    const day = rib.clock().day;
-    const result = validateWorkout({ id, title, on_date: date ?? day, minutes, exercises }, day);
-    if ('error' in result) { setError(result.error); return; }
+    let input = retryInput;
+    if (!input) {
+      if (exerciseName.trim()) { setError('Add the exercise you typed before saving.'); return; }
+      const day = rib.clock().day;
+      const result = validateWorkout({ id, title, on_date: date ?? day, minutes, exercises }, day);
+      if ('error' in result) { setError(result.error); return; }
+      input = result.input;
+    }
     setError('');
     Keyboard.dismiss();
     saving.current = true;
-    try { await save.mutateAsync(result.input); }
-    catch { /* The mutation error is shown below the form. */ }
+    try { await save.mutateAsync(input); }
+    catch (error) {
+      const uncertain = error instanceof ApiError && (error.status === 0 || (error.status >= 500 && error.status < 600));
+      setRetryInput(uncertain ? input : null);
+    }
     finally { saving.current = false; }
   }
 
@@ -102,19 +111,19 @@ export function LogWorkout({ rib, today, fitness, close }: {
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={fitnessStyles.list}>
       <EntranceGroup>
         <Entrance><Card>
-          <FitnessField label="Workout title" value={title} onChangeText={setTitle} editable={!save.isPending} />
+          <FitnessField label="Workout title" value={title} onChangeText={setTitle} editable={!fieldsLocked} />
           <View style={fitnessStyles.wrap}>{titles.map(name => <FitnessChip key={name} label={name} selected={title === name}
-            disabled={save.isPending} onPress={() => setTitle(name)} />)}</View>
+            disabled={fieldsLocked} onPress={() => setTitle(name)} />)}</View>
           <Copy muted>Date</Copy>
           <View style={fitnessStyles.wrap}>
             {Array.from({ length: workoutLimits.daysBack + 1 }, (_, index) => {
               const day = daysAgo(today, index);
               return <FitnessChip key={day} label={index === 0 ? 'Today' : index === 1 ? 'Yesterday' : rib.weekday(day)}
-                selected={(date ?? today) === day} disabled={save.isPending} onPress={() => setDate(index === 0 ? null : day)} />;
+                selected={(retryInput?.on_date ?? date ?? today) === day} disabled={fieldsLocked} onPress={() => setDate(index === 0 ? null : day)} />;
             })}
           </View>
           <FitnessField label="Minutes (optional)" keyboardType="number-pad" value={minutes}
-            onChangeText={setMinutes} editable={!save.isPending} />
+            onChangeText={setMinutes} editable={!fieldsLocked} />
         </Card></Entrance>
         <View style={{ gap: space.md, marginTop: space.md }}>
           <Copy heading>Exercises</Copy>
@@ -128,38 +137,38 @@ export function LogWorkout({ rib, today, fitness, close }: {
                 <View style={fitnessStyles.wrap}>
                   <View style={{ flex: 1, minWidth: 80 }}>
                     <FitnessField label="Reps" accessibilityLabel={`${exercise.name}, set ${index + 1}, reps`}
-                      value={set.reps} keyboardType="number-pad" editable={!save.isPending}
+                      value={set.reps} keyboardType="number-pad" editable={!fieldsLocked}
                       onChangeText={reps => changeSet(exercise, set, { reps })} />
                   </View>
                   <View style={{ flex: 1, minWidth: 80 }}>
                     <FitnessField label="kg (optional)" accessibilityLabel={`${exercise.name}, set ${index + 1}, kg optional`}
-                      value={set.kg} keyboardType="decimal-pad" editable={!save.isPending}
+                      value={set.kg} keyboardType="decimal-pad" editable={!fieldsLocked}
                       onChangeText={kg => changeSet(exercise, set, { kg })} />
                   </View>
                 </View>
                 <View style={fitnessStyles.wrap}>
-                  {index > 0 ? <Action compact label="Copy previous set" disabled={save.isPending} onPress={() => {
+                  {index > 0 ? <Action compact label="Copy previous set" disabled={fieldsLocked} onPress={() => {
                     const { reps, kg } = exercise.sets[index - 1];
                     changeSet(exercise, set, { reps, kg });
                   }} /> : null}
-                  {exercise.sets.length > 1 ? <Action compact label={`Remove set ${index + 1}`} disabled={save.isPending}
+                  {exercise.sets.length > 1 ? <Action compact label={`Remove set ${index + 1}`} disabled={fieldsLocked}
                     onPress={() => changeSets(exercise, exercise.sets.filter(item => item.key !== set.key))} /> : null}
                 </View>
               </View>)}
               <View style={fitnessStyles.wrap}>
-                <Action compact label="Add set" disabled={save.isPending || exercise.sets.length >= workoutLimits.sets}
+                <Action compact label="Add set" disabled={fieldsLocked || exercise.sets.length >= workoutLimits.sets}
                   onPress={() => changeSets(exercise, [...exercise.sets, blankSet()])} />
-                <Action compact label="Remove exercise" disabled={save.isPending}
+                <Action compact label="Remove exercise" disabled={fieldsLocked}
                   onPress={() => setExercises(current => current.filter(item => item.key !== exercise.key))} />
               </View>
             </Card></Entrance>;
           })}
           <Entrance><Card>
-            <FitnessField label="Exercise name" value={exerciseName} onChangeText={setExerciseName} editable={!save.isPending}
+            <FitnessField label="Exercise name" value={exerciseName} onChangeText={setExerciseName} editable={!fieldsLocked}
               returnKeyType="done" onSubmitEditing={() => addExercise(exerciseName)} />
-            {exerciseName.trim() ? <Action compact label="Add exercise" disabled={save.isPending} onPress={() => addExercise(exerciseName)} /> : null}
+            {exerciseName.trim() ? <Action compact label="Add exercise" disabled={fieldsLocked} onPress={() => addExercise(exerciseName)} /> : null}
             <View style={fitnessStyles.wrap}>{suggestions.map(name => <FitnessChip key={name} label={name}
-              disabled={save.isPending} onPress={() => addExercise(name)} />)}</View>
+              disabled={fieldsLocked} onPress={() => addExercise(name)} />)}</View>
             {fitness.error ? <>
               <Notice text={message(fitness.error)} />
               <Action compact label="Retry exercise history" loading={fitness.isFetching} onPress={() => void fitness.refetch()} />
@@ -167,11 +176,14 @@ export function LogWorkout({ rib, today, fitness, close }: {
           </Card></Entrance>
         </View>
       </EntranceGroup>
-      <Notice text={error || (save.error ? message(save.error) : '')} />
+      <Notice text={retryInput ? "We're not sure this was saved. Try again to finish." : error || (save.error ? message(save.error) : '')} />
       <Action primary label="Save workout" loading={save.isPending} onPress={() => void submit()} />
     </ScrollView>
     <ConfirmDialog visible={confirmClose} title="Discard workout?" detail="Your changes will be lost."
-      confirmLabel="Discard" dismissLabel="Keep editing" onConfirm={close}
+      confirmLabel="Discard" dismissLabel="Keep editing" onConfirm={() => {
+        if (retryInput) void fitness.refetch();
+        close();
+      }}
       onDismiss={() => setConfirmClose(false)} loading={false} error="" />
   </FitnessSheet>;
 }
