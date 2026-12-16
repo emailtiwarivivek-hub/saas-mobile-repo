@@ -8,7 +8,7 @@ import { size, space, useTheme } from '../../theme';
 import { Sheet, useCloseSheet } from '../../motion';
 import { BACKDROP_BASE, TypeRepeater } from './type-repeater';
 
-export function AuthLayout({ children, back, welcome = false }: { children: ReactNode; back?: () => void; welcome?: boolean }) {
+export function AuthLayout({ children, back }: { children: ReactNode; back?: () => void }) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
   const close = useCloseSheet(back);
@@ -19,34 +19,6 @@ export function AuthLayout({ children, back, welcome = false }: { children: Reac
     const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboard(false));
     return () => { show.remove(); hide.remove(); };
   }, [ios]);
-  if (welcome) {
-    return <View style={styles.root}>
-      <StatusBar style="light" />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentInsetAdjustmentBehavior="never"
-        alwaysBounceVertical={false}
-        contentContainerStyle={styles.scrollContent}
-      >
-        <View style={[styles.welcomeHeader, {
-          paddingTop: insets.top + space.md,
-          paddingLeft: insets.left + space.xl,
-          paddingRight: insets.right + space.xl,
-        }]}>
-          <Brand />
-        </View>
-        {/* Takes the room the text leaves; inside the scroll, so long text (large system font) never sits on the letters. */}
-        <View style={styles.welcomeType}><TypeRepeater /></View>
-        <View style={[styles.welcomeBody, {
-          paddingLeft: insets.left + space.xl,
-          paddingRight: insets.right + space.xl,
-          paddingBottom: Math.max(space.xl, insets.bottom + space.md),
-        }]}>
-          {children}
-        </View>
-      </ScrollView>
-    </View>;
-  }
   return <View style={styles.root}>
     <StatusBar style="light" />
     <KeyboardAvoidingView behavior={ios ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} style={styles.fill}>
@@ -83,11 +55,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: BACKDROP_BASE },
   fill: { flex: 1 },
   scrollContent: { flexGrow: 1, overflow: 'hidden' },
-  welcomeHeader: { alignSelf: 'center', width: '100%', maxWidth: size.page },
-  welcomeType: { flexGrow: 1, minHeight: 132, marginTop: space.md, marginBottom: space.xl },
   // Stops short of the sheet: white letters would run into its white edge.
   sheetType: { position: 'absolute', left: 0, right: 0, bottom: space.xl },
-  welcomeBody: { width: '100%', maxWidth: size.form, alignSelf: 'center', gap: space.xl },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   sheetBody: { width: '100%', maxWidth: size.form, alignSelf: 'center', gap: 8 },
 });

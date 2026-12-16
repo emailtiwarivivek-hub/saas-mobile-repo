@@ -9,9 +9,12 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 
 ## Foundations
 - **Font:** Poppins inside a business, mostly 400 and 500, with 600 only for the key thing on a card; Plus Jakarta Sans on the
-  screens before it (get started, sign in, profile picker). Import `Text`, `TextInput` and `AnimatedText` from `src/text.tsx`,
-  never from react-native: it turns `fontWeight` into the matching font file. Never set `fontFamily`.
-- **Get started, sign in, code:** black with rows of white BLADE letters (`logged-out/type-repeater.tsx`) that stretch and squeeze in a
+  screens before it (sign in, profile picker); get started has its own pair, Space Grotesk titles and Inter text (`introFont`). Import `Text`, `TextInput` and `AnimatedText` from `src/text.tsx`,
+  never from react-native: it turns `fontWeight` into the matching font file. Never set `fontFamily` elsewhere.
+- **Get started:** three swipeable pages on black (`welcome/view.tsx`): a small phone stays on a dashed orbit while its screen fades and each page's
+  pastel circles (`welcome/art.tsx`) slide past and float a few points; dots, title, one sentence and the button sit on a white sheet. Skip
+  goes straight to sign in. Promise only what the app does. Everything stands still with reduced motion.
+- **Sign in, code:** black with rows of white BLADE letters (`logged-out/type-repeater.tsx`) that stretch and squeeze in a
   wave while the rows drift left and right, in a 7 s loop. They stop 24 px above the sheet and stand still with reduced motion.
 - **Top bar:** only the page name (28 px, 500, white) and two outlined 56 px round buttons: pass and notifications. It has the
   page colour in dark mode and is near-black in light mode.

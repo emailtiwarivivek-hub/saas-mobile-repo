@@ -4,9 +4,13 @@ import {
   PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold,
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold } from '@expo-google-fonts/poppins';
+import { SpaceGrotesk_600SemiBold } from '@expo-google-fonts/space-grotesk';
+import { Inter_400Regular, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { BusinessStyle } from './theme';
 
-export const fonts = { Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold };
+export const fonts = { Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold, SpaceGrotesk_600SemiBold, Inter_400Regular, Inter_600SemiBold };
+/** Get started only: its own lettering, passed as fontFamily. */
+export const introFont = { title: 'SpaceGrotesk_600SemiBold', body: 'Inter_400Regular', strong: 'Inter_600SemiBold' };
 const poppins: Record<string, string> = {
   '400': 'Poppins_400Regular', normal: 'Poppins_400Regular', '500': 'Poppins_500Medium',
   '600': 'Poppins_600SemiBold', '700': 'Poppins_700Bold', bold: 'Poppins_700Bold', '800': 'Poppins_700Bold', '900': 'Poppins_700Bold',
