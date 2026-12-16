@@ -1,14 +1,16 @@
 /** The drawing on the get started screen, measured on a 390 pt wide phone: a small phone on a dashed orbit, with each page's own circles around it. */
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useReducedMotion } from '../../motion';
+import { introFont, Text } from '../../text';
+import { space } from '../../theme';
 
 export const INK = '#0a0a0b';
 // A web loop marked for the native driver stops after one round.
 export const NATIVE = Platform.OS !== 'web';
 /** The drawing's height at full size, and the half of it above the phone's middle. */
-export const ART_HEIGHT = 396;
+const ART_HEIGHT = 396;
 const ABOVE = 208;
 const FLOAT = 6000;
 const inputRange = Array.from({ length: 17 }, (_, n) => n / 16);
@@ -64,11 +66,12 @@ const bubbles: Bubble[][] = [
   ],
 ];
 
-/** One loop that every circle floats on, and one run that pops them in. Both rest with reduced motion. */
-function useFloat() {
-  const reduced = useReducedMotion();
+/** One loop that every circle floats on, and one run that pops them in. Both rest when still or with reduced motion. */
+function useFloat(still: boolean) {
+  const calm = useReducedMotion();
+  const reduced = still || calm;
   const [time] = useState(() => new Animated.Value(0));
-  const [pop] = useState(() => new Animated.Value(0));
+  const [pop] = useState(() => new Animated.Value(still ? 1 : 0));
   useEffect(() => {
     if (reduced === null) return;
     if (reduced) { time.setValue(0); pop.setValue(1); return; }
@@ -117,18 +120,44 @@ function Phone({ width, scroll }: { width: number; scroll: Swipe }) {
   </View>;
 }
 
-/** `width` is the page's width in the drawing's own points, before it is scaled to fit. */
-export function Art({ width, scroll }: { width: number; scroll: Swipe }) {
-  const { time, pop } = useFloat();
-  return <>
-    <Phone width={width} scroll={scroll} />
-    {bubbles.map((group, page) => <Animated.View key={page} pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ translateX: scroll.interpolate({ inputRange: [0, width], outputRange: [page * width, (page - 1) * width] }) }] }]}>
-      {group.map((bubble, index) => <Floating key={bubble.icon} bubble={bubble} index={index} page={page} width={width} scroll={scroll} time={time} pop={pop} />)}
-    </Animated.View>)}
-  </>;
+/**
+ * The drawing, scaled to the room its parent leaves. `swipe` is how far the pages have moved, in screen points;
+ * without it the first page stands still.
+ */
+export function Artwork({ swipe }: { swipe?: Animated.Value }) {
+  const { width } = useWindowDimensions();
+  const [height, setHeight] = useState(0);
+  const [rest] = useState(() => new Animated.Value(0));
+  const { time, pop } = useFloat(!swipe);
+  // Too small to read, as above an open keyboard: draw nothing.
+  const fit = height < 140 ? 0 : Math.min(width / 390, height / ART_HEIGHT, 1.3);
+  // The drawing works in its own points, so it gets the swipe in those too.
+  const page = fit ? width / fit : 0;
+  const scroll = useMemo(() => (swipe ?? rest).interpolate({ inputRange: [0, width], outputRange: [0, page] }), [page, rest, swipe, width]);
+  return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden style={styles.stage} onLayout={event => setHeight(event.nativeEvent.layout.height)}>
+    {fit ? <View style={{ position: 'absolute', width: page, height: ART_HEIGHT, left: (width - page) / 2, top: (height - ART_HEIGHT) / 2, transform: [{ scale: fit }] }}>
+      <Phone width={page} scroll={scroll} />
+      {(swipe ? bubbles : bubbles.slice(0, 1)).map((group, n) => <Animated.View key={n} style={[StyleSheet.absoluteFill, { transform: [{ translateX: scroll.interpolate({ inputRange: [0, page], outputRange: [n * page, (n - 1) * page] }) }] }]}>
+        {group.map((bubble, index) => <Floating key={bubble.icon} bubble={bubble} index={index} page={n} width={page} scroll={scroll} time={time} pop={pop} />)}
+      </Animated.View>)}
+    </View> : null}
+  </View>;
+}
+
+/** The ringed mark and name on the black screens before sign-in. */
+export function IntroBrand() {
+  return <View style={styles.brand}>
+    <View style={styles.ring}><Image accessible={false} source={require('../../../assets/razorbill-black.png')} style={styles.mark} /></View>
+    <Text style={styles.name}>Blade</Text>
+  </View>;
 }
 
 const styles = StyleSheet.create({
+  stage: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 },
+  ring: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: '#3a3a40', alignItems: 'center', justifyContent: 'center' },
+  mark: { width: 33, height: 33 },
+  name: { fontFamily: introFont.title, fontSize: 18, lineHeight: 24, color: '#ffffff' },
   bubble: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   phone: { position: 'absolute', top: ABOVE - 93, width: 114, height: 186, padding: 6, borderRadius: 31, borderCurve: 'continuous', backgroundColor: '#1c1c1f', borderWidth: 1, borderColor: '#3a3a40' },
   glass: { flex: 1, borderRadius: 24, borderCurve: 'continuous', backgroundColor: '#ffffff', overflow: 'hidden' },

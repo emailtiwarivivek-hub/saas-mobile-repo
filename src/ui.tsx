@@ -104,15 +104,15 @@ export function StatCard({ label, value, icon, unit, caption, change, trend, onP
     <View accessible={!!accessibilityLabel} accessibilityLabel={accessibilityLabel}>{card}</View>;
 }
 
-export function Action({ label, onPress, disabled = false, primary = false, compact = false, loading = false, muted = false, destructive = false }: {
-  label: string; onPress: () => void; disabled?: boolean; primary?: boolean; compact?: boolean; loading?: boolean; muted?: boolean; destructive?: boolean;
+export function Action({ label, onPress, disabled = false, primary = false, compact = false, loading = false, muted = false, destructive = false, large = false }: {
+  label: string; onPress: () => void; disabled?: boolean; primary?: boolean; compact?: boolean; loading?: boolean; muted?: boolean; destructive?: boolean; large?: boolean;
 }) {
   const c = useTheme();
   const fill = destructive ? (c.dark ? '#ef4444' : '#dc2626') : primary ? (c.onBand ? c.ink : c.cta) : undefined;
   const ink = destructive ? '#fff' : primary ? (c.onBand ? inkOn(c.ink) : c.ctaInk) : muted ? c.muted : c.ink;
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled, busy: loading }} disabled={disabled || loading} onPress={onPress}
-    style={({ pressed }) => ({ ...center, minHeight: compact ? 44 : Math.max(48, size.control), paddingHorizontal: compact ? space.md : space.lg,
-      borderRadius: c.buttonRadius, borderCurve: 'continuous',
+    style={({ pressed }) => ({ ...center, minHeight: large ? 56 : compact ? 44 : Math.max(48, size.control), paddingHorizontal: compact ? space.md : space.lg,
+      borderRadius: large ? 20 : c.buttonRadius, borderCurve: 'continuous',
       backgroundColor: fill ?? 'transparent', borderWidth: fill ? 0 : 1, borderColor: c.line, opacity: disabled && !loading ? 0.5 : pressed ? 0.85 : 1 })}>
     <View style={row}>{loading ? <ActivityIndicator size="small" color={ink} /> : null}
       <Text style={[type.label, { fontSize: compact ? 13 : 15, lineHeight: compact ? 18 : 20, fontWeight: '600', color: ink }]}>{label}</Text></View>

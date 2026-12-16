@@ -5,7 +5,7 @@ import { Mail } from 'lucide-react-native';
 import { Action, Notice } from '../../ui';
 import { radius, space, type, useTheme } from '../../theme';
 import { Entrance, EntranceGroup } from '../../motion';
-import { AuthLayout } from '../logged-out/view';
+import { AuthLayout, introCopy } from '../logged-out/view';
 import type { SignInInteractor } from './interactor';
 
 export function SignInView(props: Pick<SignInInteractor, 'submit'> & {
@@ -16,7 +16,8 @@ export function SignInView(props: Pick<SignInInteractor, 'submit'> & {
   const [focused, setFocused] = useState(false);
   const submit = () => props.submit(email);
   return <AuthLayout back={props.back}><EntranceGroup>
-    <Entrance><Text accessibilityRole="header" style={[type.heading, { color: c.ink }]}>Sign in</Text></Entrance>
+    <Entrance><Text accessibilityRole="header" style={[introCopy.title, { color: c.ink }]}>Sign in</Text></Entrance>
+    <Entrance><Text style={[introCopy.text, { color: c.muted, marginBottom: space.sm }]}>We&apos;ll email you a 6-digit code</Text></Entrance>
     <Entrance><View style={{ gap: space.xs }}>
       <Text style={[type.label, { color: c.ink }]}>Email</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md,
@@ -27,8 +28,7 @@ export function SignInView(props: Pick<SignInInteractor, 'submit'> & {
           returnKeyType="go" onSubmitEditing={submit} />
       </View>
     </View></Entrance>
-    <Entrance><Text style={[type.text, { color: c.muted }]}>We&apos;ll email you a 6-digit code</Text></Entrance>
     <Notice text={props.error} />
-    <Entrance><Action primary loading={props.busy} label={props.busy ? 'Sending code' : 'Send code'} onPress={submit} /></Entrance>
+    <Entrance><View style={{ marginTop: space.lg }}><Action primary large loading={props.busy} label={props.busy ? 'Sending code' : 'Send code'} onPress={submit} /></View></Entrance>
   </EntranceGroup></AuthLayout>;
 }

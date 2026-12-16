@@ -5,7 +5,7 @@ import { Action, Notice } from '../../ui';
 import { radius, space, type, useTheme } from '../../theme';
 import { Check } from 'lucide-react-native';
 import { Entrance, EntranceGroup, useBump, useCloseSheet, useShake } from '../../motion';
-import { AuthLayout } from '../logged-out/view';
+import { AuthLayout, introCopy } from '../logged-out/view';
 import type { PendingCodeOperation } from './interactor';
 
 export function CustomerCodeView({ email, code, error, pending, resendAt, enter, resend, back }: {
@@ -29,10 +29,10 @@ export function CustomerCodeView({ email, code, error, pending, resendAt, enter,
     return () => clearInterval(timer);
   }, [resendAt]);
   return <AuthLayout back={back}><EntranceGroup>
-    <Entrance><Text accessibilityRole="header" style={[type.heading, { color: c.ink }]}>Enter your code</Text></Entrance>
-    <Animated.View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, transform: [{ scale: resent }] }}>
+    <Entrance><Text accessibilityRole="header" style={[introCopy.title, { color: c.ink }]}>Enter your code</Text></Entrance>
+    <Animated.View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, transform: [{ scale: resent }] }}>
       <Check size={16} color={c.success} strokeWidth={3} />
-      <Text accessibilityLiveRegion="polite" style={[type.text, { color: c.muted, flexShrink: 1 }]}>{resendAt !== firstSend ? 'New code sent to ' : 'Sent to '}{email}</Text>
+      <Text accessibilityLiveRegion="polite" style={[introCopy.text, { color: c.muted, flexShrink: 1 }]}>{resendAt !== firstSend ? 'New code sent to ' : 'Sent to '}{email}</Text>
     </Animated.View>
     <Entrance><Animated.View style={{ flexDirection: 'row', gap: space.sm, marginVertical: space.lg, transform: [{ translateX: shake }] }}>
       {Array.from({ length: 6 }, (_, i) => {
@@ -45,8 +45,8 @@ export function CustomerCodeView({ email, code, error, pending, resendAt, enter,
         editable={!busy} selectTextOnFocus caretHidden onFocus={() => focus(true)} onBlur={() => focus(false)} style={[StyleSheet.absoluteFill, { opacity: 0.02, color: c.paper }]}/>
     </Animated.View></Entrance>
     <Notice text={error} />
-    <Entrance><Action primary loading={busy} disabled={seconds > 0}
+    <Entrance><Action primary large loading={busy} disabled={seconds > 0}
       label={pending === 'verify' ? 'Checking code' : pending === 'resend' ? 'Sending a new code' : seconds > 0 ? 'Resend code in ' + seconds + 's' : 'Resend code'} onPress={resend} /></Entrance>
-    <Action label="Use a different email" onPress={close}/>
+    <Action large label="Use a different email" onPress={close}/>
   </EntranceGroup></AuthLayout>;
 }

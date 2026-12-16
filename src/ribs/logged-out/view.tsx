@@ -3,10 +3,11 @@ import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View 
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft } from 'lucide-react-native';
-import { Brand, IconButton } from '../../ui';
+import { IconButton } from '../../ui';
+import { introFont, IntroType } from '../../text';
 import { size, space, useTheme } from '../../theme';
 import { Sheet, useCloseSheet } from '../../motion';
-import { BACKDROP_BASE, TypeRepeater } from './type-repeater';
+import { Artwork, INK, IntroBrand } from '../welcome/art';
 
 export function AuthLayout({ children, back }: { children: ReactNode; back?: () => void }) {
   const c = useTheme();
@@ -34,9 +35,9 @@ export function AuthLayout({ children, back }: { children: ReactNode; back?: () 
       }}>
         <View style={styles.headerRow}>
           {back ? <IconButton dark label="Go back" onPress={close}><ArrowLeft color="#fff" size={20}/></IconButton> : null}
-          <Brand />
+          <IntroBrand />
         </View>
-        <View style={[styles.sheetType, { top: insets.top + 68 }]}><TypeRepeater /></View>
+        <View style={[styles.art, { top: insets.top + 68 }]}><Artwork /></View>
       </View>
       <Sheet dismiss={back} fit>
         <View style={[styles.sheetBody, {
@@ -44,7 +45,7 @@ export function AuthLayout({ children, back }: { children: ReactNode; back?: () 
           paddingRight: insets.right + 24,
           paddingBottom: keyboard ? 16 : Math.max(24, insets.bottom + 12),
           backgroundColor: c.paper,
-        }]}>{children}</View>
+        }]}><IntroType.Provider value>{children}</IntroType.Provider></View>
       </Sheet>
     </ScrollView>
     </KeyboardAvoidingView>
@@ -52,11 +53,16 @@ export function AuthLayout({ children, back }: { children: ReactNode; back?: () 
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: BACKDROP_BASE },
+  root: { flex: 1, backgroundColor: INK },
   fill: { flex: 1 },
   scrollContent: { flexGrow: 1, overflow: 'hidden' },
-  // Stops short of the sheet: white letters would run into its white edge.
-  sheetType: { position: 'absolute', left: 0, right: 0, bottom: space.xl },
+  art: { position: 'absolute', left: 0, right: 0, bottom: space.md },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   sheetBody: { width: '100%', maxWidth: size.form, alignSelf: 'center', gap: 8 },
 });
+
+/** The centred title and sentence on the sheet, as on get started. */
+export const introCopy = {
+  title: { fontFamily: introFont.title, fontSize: 28, lineHeight: 34, letterSpacing: -0.5, textAlign: 'center' },
+  text: { fontSize: 15, lineHeight: 22, textAlign: 'center' },
+} as const;

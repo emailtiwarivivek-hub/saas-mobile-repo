@@ -1,12 +1,12 @@
-import { useMemo, useRef, useState } from 'react';
-import { Animated, Image, ScrollView, StyleSheet, type ScrollViewInstance, useWindowDimensions, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Animated, ScrollView, StyleSheet, type ScrollViewInstance, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { introFont, Text } from '../../text';
 import { Pressable } from '../../ui';
 import { size, space } from '../../theme';
 import { Entrance, EntranceGroup, useReducedMotion, useTransition } from '../../motion';
-import { Art, ART_HEIGHT, INK, NATIVE } from './art';
+import { Artwork, INK, IntroBrand, NATIVE } from './art';
 
 const pages = [
   { title: 'Every place you belong', text: 'Café, hotel, gym, school, hospital and courier, all in one app.' },
@@ -29,29 +29,19 @@ export function WelcomeView({ start }: { start: () => void }) {
   const reduced = useReducedMotion();
   const pager = useRef<ScrollViewInstance>(null);
   const [page, setPage] = useState(0);
-  const [height, setHeight] = useState(0);
   const last = page === pages.length - 1;
-  const fit = height ? Math.min(width / 390, height / ART_HEIGHT, 1.3) : 0;
   const [swipe] = useState(() => new Animated.Value(0));
-  // The drawing works in its own points, so it gets the swipe in those too.
-  const artWidth = fit ? width / fit : 0;
-  const scroll = useMemo(() => swipe.interpolate({ inputRange: [0, width], outputRange: [0, artWidth] }), [artWidth, swipe, width]);
   const next = () => last ? start() : pager.current?.scrollTo({ x: (page + 1) * width, animated: reduced === false });
 
   return <View style={styles.root}>
     <StatusBar style="light" />
     <ScrollView alwaysBounceVertical={false} contentInsetAdjustmentBehavior="never" showsVerticalScrollIndicator={false} contentContainerStyle={styles.grow}>
       <View style={[styles.header, { paddingTop: insets.top + space.md, paddingLeft: insets.left + space.xl, paddingRight: insets.right + space.lg }]}>
-        <View style={styles.brand}>
-          <View style={styles.ring}><Image accessible={false} source={require('../../../assets/razorbill-black.png')} style={styles.mark} /></View>
-          <Text style={styles.name}>Blade</Text>
-        </View>
+        <IntroBrand />
         {last ? null : <Pressable accessibilityRole="button" accessibilityLabel="Skip the introduction" onPress={start} style={styles.skip}><Text style={styles.skipText}>Skip</Text></Pressable>}
       </View>
-      <View style={styles.stage} onLayout={event => setHeight(event.nativeEvent.layout.height)}>
-        {fit ? <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden style={[styles.art, {
-          width: artWidth, left: (width - artWidth) / 2, top: (height - ART_HEIGHT) / 2, transform: [{ scale: fit }],
-        }]}><Art width={artWidth} scroll={scroll} /></View> : null}
+      <View style={styles.stage}>
+        <Artwork swipe={swipe} />
         <Animated.ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} bounces={false} overScrollMode="never" scrollEventThrottle={16}
           accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden style={StyleSheet.absoluteFill}
           onLayout={() => pager.current?.scrollTo({ x: page * width, animated: false })}
@@ -80,14 +70,9 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: INK },
   grow: { flexGrow: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 },
-  ring: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: '#3a3a40', alignItems: 'center', justifyContent: 'center' },
-  mark: { width: 33, height: 33 },
-  name: { fontFamily: introFont.title, fontSize: 18, lineHeight: 24, color: '#ffffff' },
   skip: { minWidth: 48, minHeight: 44, paddingHorizontal: space.md, alignItems: 'center', justifyContent: 'center' },
   skipText: { fontFamily: introFont.strong, fontSize: 15, lineHeight: 20, color: '#ffffff' },
   stage: { flexGrow: 1, minHeight: 240, marginVertical: space.md, overflow: 'hidden' },
-  art: { position: 'absolute', height: ART_HEIGHT },
   sheet: { paddingTop: space.xl, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderCurve: 'continuous', backgroundColor: '#ffffff' },
   body: { width: '100%', maxWidth: size.form, alignSelf: 'center' },
   dots: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 6 },
