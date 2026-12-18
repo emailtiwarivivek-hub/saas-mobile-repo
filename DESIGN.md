@@ -12,7 +12,7 @@ We copy no brand: no names, logos, colours or artwork from any other app.
   profile picker; get started, sign in and code have their own pair, Space Grotesk titles and Inter text (`introFont`). Import `Text`, `TextInput` and `AnimatedText` from `src/text.tsx`,
   never from react-native: it turns `fontWeight` into the matching font file. Never set `fontFamily` elsewhere.
 - **Get started:** three swipeable pages on black (`welcome/view.tsx`): a small phone stays on a dashed orbit while its screen fades and each page's
-  pastel circles (`welcome/art.tsx`) slide past and float a few points; dots, title, one sentence and the button sit on a white sheet. Skip
+  pastel circles (`welcome/art.tsx`), each holding one of the 3D objects, slide past and float a few points; dots, title, one sentence and the button sit on a white sheet. Skip
   goes straight to sign in. Promise only what the app does. Everything stands still with reduced motion.
 - **Sign in, code:** the same drawing above the sheet, standing still with no pages; it hides when the keyboard leaves too little room.
   Centred title and sentence, then the fields and a 56 px button (`Action large`).
@@ -40,9 +40,10 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 - **One Home for every business:** the same order top to bottom. Shortcut tiles (`RequestActions`: the business's
   own, then the requests its desk accepts; none when there are neither; the courier puts parcel search above them), then the
   `Deck`: coloured cards for what matters now (parcels, live orders, the stay, the membership, next lessons, next doses),
-  swiped or tapped through, each with the business's drawing cut off in its corner (`home/art.tsx`: box, burger, suitcase,
+  swiped or tapped through, each with the business's 3D object running off its corner (`home/art.tsx`: parcel, coffee cup, bell,
   dumbbell, books, medicine). Then the customer number as a barcode (`CounterPass`), the figure tiles, graphs and lists.
-  The drawings are our own and carry no brand marks; the medicine has a green cross because the red one is protected.
+  The objects (`src/art.tsx`) are our own models in glossy black, white and chrome, rendered by `scripts/render-art.py`
+  in Blender, so they sit on any card colour. No brand marks; the medicine's cross is black because the red one is protected.
 - **Statuses:** one colour each, from `statusFill` in `src/verticals.ts`, as a filled pill with dark text: yellow waiting (placed,
   booked, open), violet under way (preparing, in transit), mint nearly there (ready, out for delivery), green done (delivered,
   resolved), coral went wrong (cancelled, failed, overdue). On a deck card the pill is only outlined, as the card is coloured.
@@ -87,16 +88,16 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 
 ## Per business
 
-Every business shares the type, layout and parts; only the deck colours, the graph colour, the drawing and the icon change.
+Every business shares the type, layout and parts; only the deck colours, the graph colour, the object and the icon change.
 
-| Business | Deck colours, in order | Graph | Drawing |
+| Business | Deck colours, in order | Graph | Object |
 |---|---|---|---|
-| Café / restaurant | yellow, violet, mint | coral | burger |
-| Hotel | mint, yellow, violet | teal | suitcase |
+| Café / restaurant | yellow, violet, mint | coral | coffee cup |
+| Hotel | mint, yellow, violet | teal | reception bell |
 | Gym | coral, yellow, violet | coral | dumbbell |
-| School | violet, yellow, coral | violet | books and an apple |
+| School | violet, yellow, coral | violet | books and a graduation cap |
 | Hospital | teal, violet, yellow | teal | medicine bottle |
-| Courier | yellow, violet, coral | violet | cardboard box |
+| Courier | yellow, violet, coral | violet | parcel |
 
 ### Where each business lives
 

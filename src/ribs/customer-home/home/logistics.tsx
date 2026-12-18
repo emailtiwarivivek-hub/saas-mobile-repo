@@ -15,7 +15,7 @@ import { Figures } from '../view';
 import { SoftBarChart } from './chart';
 import { CounterPass } from './barcode';
 import { DashedLine, Deck } from './deck';
-import { ParcelArt } from './parcel-art';
+import { BusinessArt } from './art';
 import { SolidBox } from '../../../solid-icons';
 import {
   activeParcels, bookedAt, deliveredAt, emptyShipments, eventsOf, isActive, isLate, latestUpdate, matchesFilter,
@@ -146,7 +146,7 @@ export function ShipmentsHome({ rib, home, openParcel, showParcels, openPass, co
       <ParcelDeck shipments={active} rib={rib} today={today} open={openParcel} />
     </Entrance> : shipments.length ? <Entrance>
       <Card style={parcelStyles.row}>
-        <ParcelArt width={96} />
+        <BusinessArt layout="logistics" width={96} />
         <View style={{ flex: 1 }}><Copy heading>Nothing on the way</Copy><Copy muted>Parcels you book will show up here.</Copy></View>
       </Card>
     </Entrance> : <EmptyState text="No parcels yet." />}

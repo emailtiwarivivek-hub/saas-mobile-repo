@@ -2,6 +2,7 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Animated, Easing, Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { Art, type ArtName } from '../../art';
 import { useReducedMotion } from '../../motion';
 import { introFont, Text } from '../../text';
 import { space } from '../../theme';
@@ -16,36 +17,17 @@ const FLOAT = 6000;
 const inputRange = Array.from({ length: 17 }, (_, n) => n / 16);
 
 const tint = { peach: '#ffe4d6', aqua: '#d6f4f2', sky: '#dcebff', mint: '#ddf5e3', lilac: '#eadfff', rose: '#ffe0e8', lemon: '#fff3c4' };
-// Line icons on a 24 × 24 grid.
-const icons = {
-  cup: 'M4 9H18V14A7 7 0 0 1 4 14ZM18 11H19.5A2.5 2.5 0 0 1 19.5 16H17.6M9 3V6.5M13 3V6.5',
-  cutlery: 'M7 3V21M4 3V8A3 3 0 0 0 10 8V3M17 21V11H14C14 7.5 15 5 17 3.2',
-  bed: 'M4 6V18M4 13.5H20M20 18V12.5C20 11 19 10 17.5 10H11.5V13.5',
-  dumbbell: 'M6 5V19M18 5V19M6 12H18M3 8.5V15.5M21 8.5V15.5',
-  cap: 'M12 5L22 10.3L12 15.6L2 10.3ZM6 12.8V17C8.5 19.3 15.5 19.3 18 17V12.8',
-  cross: 'M9 3H15V9H21V15H15V21H9V15H3V9H9Z',
-  box: 'M12 3L20 7.5V16.5L12 21L4 16.5V7.5ZM4 7.5L12 12L20 7.5M12 12V21',
-  bag: 'M5 8H19L20 21H4ZM8.5 11V6.5A3.5 3.5 0 0 1 15.5 6.5V11',
-  calendar: 'M4 5.5H20V20H4ZM4 10.5H20M8.5 3V7.5M15.5 3V7.5M9 15L11.2 17.2L15.5 13',
-  bell: 'M6 16V10.5A6 6 0 0 1 18 10.5V16L20 18.5H4ZM10 21.5H14',
-  pin: 'M12 21.5C8 17 5 13.5 5 10A7 7 0 0 1 19 10C19 13.5 16 17 12 21.5ZM9.5 10A2.5 2.5 0 1 0 14.5 10A2.5 2.5 0 1 0 9.5 10',
-  star: 'M12 3L14.8 8.9L21 9.7L16.4 14L17.6 20.4L12 17.2L6.4 20.4L7.6 14L3 9.7L9.2 8.9Z',
-  wallet: 'M4 7.5H20V20H4ZM4 7.5L16 4V7.5M15 13.8H16.5',
-  bill: 'M6 3H18V21L15 19L12 21L9 19L6 21ZM9.5 8H14.5M9.5 12.5H14.5',
-  ticket: 'M3 6H21V10A2 2 0 0 0 21 14V18H3V14A2 2 0 0 0 3 10ZM14.5 9V15',
-  tick: 'M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3ZM8 12.3L11 15L16 9.5',
-};
 type Swipe = Animated.AnimatedInterpolation<number>;
-type Bubble = { icon: keyof typeof icons; fill: string; x: number; y: number; d: number };
+type Bubble = { icon: ArtName; fill: string; x: number; y: number; d: number };
 // x and y: from the phone's middle to the circle's middle.
 const bubbles: Bubble[][] = [
   [
     { icon: 'cup', fill: tint.peach, x: -21, y: -151, d: 100 },
-    { icon: 'bed', fill: tint.sky, x: 109, y: -95, d: 58 },
+    { icon: 'bell', fill: tint.sky, x: 109, y: -95, d: 58 },
     { icon: 'dumbbell', fill: tint.mint, x: 132, y: 26, d: 80 },
-    { icon: 'box', fill: tint.lemon, x: 35, y: 157, d: 48 },
-    { icon: 'cross', fill: tint.rose, x: -54, y: 141, d: 76 },
-    { icon: 'cap', fill: tint.lilac, x: -134, y: 33, d: 88 },
+    { icon: 'parcel', fill: tint.lemon, x: 35, y: 157, d: 48 },
+    { icon: 'medicine', fill: tint.rose, x: -54, y: 141, d: 76 },
+    { icon: 'books', fill: tint.lilac, x: -134, y: 33, d: 88 },
     { icon: 'cutlery', fill: tint.aqua, x: -105, y: -99, d: 62 },
   ],
   [
@@ -53,7 +35,7 @@ const bubbles: Bubble[][] = [
     { icon: 'calendar', fill: tint.lilac, x: 124, y: -62, d: 92 },
     { icon: 'star', fill: tint.mint, x: 113, y: 70, d: 54 },
     { icon: 'pin', fill: tint.sky, x: 18, y: 147, d: 84 },
-    { icon: 'box', fill: tint.rose, x: -112, y: 88, d: 66 },
+    { icon: 'parcel', fill: tint.rose, x: -112, y: 88, d: 66 },
     { icon: 'bag', fill: tint.peach, x: -125, y: -56, d: 100 },
   ],
   [
@@ -95,11 +77,10 @@ function Floating({ bubble: { icon, fill, x, y, d }, index, page, width, scroll,
       scale: pop.interpolate({ inputRange: [from, from + 0.3, from + 0.45].map(n => Math.min(n, 1)), outputRange: [0, 1.08, 1], extrapolate: 'clamp' }),
     };
   }, [d, index, page, pop, scroll, time, width]);
-  const glyph = 16 + d * 0.18;
   return <Animated.View style={[styles.bubble, {
     width: d, height: d, borderRadius: d / 2, backgroundColor: fill, left: width / 2 + x - d / 2, top: ABOVE + y - d / 2,
     transform: [{ translateX: moving.slide }, { translateY: moving.float }, { scale: moving.scale }],
-  }]}><Svg width={glyph} height={glyph} viewBox="0 0 24 24" fill="none"><Path d={icons[icon]} stroke={INK} strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" /></Svg></Animated.View>;
+  }]}><Art name={icon} size={d * 0.66} /></Animated.View>;
 }
 
 const Bar = ({ w, dark = false }: { w: number; dark?: boolean }) => <View style={{ width: w, height: 4, borderRadius: 2, backgroundColor: dark ? INK : '#c9cbd1' }} />;

@@ -1,4 +1,4 @@
-/** The coloured cards Home leads with: one thing per card, swiped or tapped through, with the business's drawing in the corner. */
+/** The coloured cards Home leads with: one thing per card, swiped or tapped through, with the business's object running off the corner. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, PanResponder, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
@@ -71,7 +71,7 @@ export function Deck({ cards, layout, noun }: { cards: DeckCard[]; layout: Layou
   const card = cards[index];
   if (found < 0) choose(card.id);
   const tones = deckTones[layout];
-  const size = width < 380 ? 120 : 168;
+  const size = width < 380 ? 132 : 176;
   const edges = Math.min(cards.length - 1, 2);
   const [offset] = useState(() => new Animated.Value(0));
   const [opacity] = useState(() => new Animated.Value(1));
@@ -112,8 +112,8 @@ export function Deck({ cards, layout, noun }: { cards: DeckCard[]; layout: Layou
       </View>
       {card.pill ? <View style={styles.status}>{card.pill}</View> : null}
     </View>
-    <View style={{ position: 'absolute', right: 0, bottom: -8 }} pointerEvents="none"><BusinessArt layout={layout} width={size} /></View>
-    <View style={{ flexGrow: 1, justifyContent: 'flex-end', marginRight: size - 12 }}>
+    <View style={{ position: 'absolute', right: -22, bottom: -36 }} pointerEvents="none"><BusinessArt layout={layout} width={size} /></View>
+    <View style={{ flexGrow: 1, justifyContent: 'flex-end', marginRight: size - 28 }}>
       <DeckStops stops={card.stops} plain={card.plain} />
     </View>
   </>;
