@@ -15,16 +15,23 @@ function usePaymentLink() {
   const [error, setError] = useState('');
 
   async function open(makeLink: () => Promise<{ url: string }>) {
-    if (busyRef.current) return;
+    if (busyRef.current) return false;
     busyRef.current = true;
     setBusy(true);
     setError('');
     try {
       const { url } = await makeLink();
-      if (!/^https?:\/\//i.test(url)) throw new Error('not a web address');
-      await Linking.openURL(url);
+      try {
+        if (!/^https?:\/\//i.test(url)) throw new Error('not a web address');
+        await Linking.openURL(url);
+      } catch {
+        setError('Couldn’t open the payment page in your browser. Please try again.');
+        return false;
+      }
+      return true;
     } catch (e) {
       setError(message(e));
+      return false;
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -39,7 +46,7 @@ export const payable = (due: Due) => !!due.id && due.amount >= 1;
 export function PayDue({ rib, due }: { rib: Portal; due: Due }) {
   const { busy, error, open } = usePaymentLink();
   return <View style={{ gap: space.sm }}>
-    <Action compact primary label="Pay now" loading={busy} onPress={() => void open(() => rib.payBill(due.id!))} />
+    <Action compact primary label="Pay now" accessibilityLabel={'Pay ' + due.title + ' now'} loading={busy} onPress={() => void open(() => rib.payBill(due.id!))} />
     <Notice text={error} />
   </View>;
 }
@@ -47,15 +54,15 @@ export function PayDue({ rib, due }: { rib: Portal; due: Due }) {
 export function TopUp({ rib }: { rib: Portal }) {
   const { busy, error, setError, open } = usePaymentLink();
   const [text, setText] = useState('');
-  function submit() {
+  async function submit() {
     const amount = /^\d+(\.\d{1,2})?$/.test(text.trim()) ? Math.round(Number(text) * 100) : 0;
     if (amount < 100 || amount > 10_000_000) return setError('Enter an amount from ₹1 to ₹1,00,000.');
-    void open(() => rib.topUp(amount));
+    if (await open(() => rib.topUp(amount))) setText(''); // so coming back can't add the same amount again by accident
   }
   return <View style={{ gap: space.sm }}>
     <FitnessField label="Amount to add (₹)" keyboardType="decimal-pad" value={text} editable={!busy} maxLength={9}
-      onChangeText={value => { setText(value); setError(''); }} onSubmitEditing={submit} />
-    <Action primary label="Top up" loading={busy} disabled={!text.trim()} onPress={submit} />
+      onChangeText={value => { setText(value); setError(''); }} onSubmitEditing={() => void submit()} />
+    <Action primary label="Top up" loading={busy} disabled={!text.trim()} onPress={() => void submit()} />
     <Notice text={error} />
     <Copy muted>Opens a secure payment page in your browser.</Copy>
   </View>;

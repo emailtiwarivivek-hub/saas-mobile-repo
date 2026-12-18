@@ -447,7 +447,7 @@ export function SchoolHome({ rib, home, timetable, fees, openPass }: {
           caption: recorded + (recorded === 1 ? ' recorded day' : ' recorded days'),
           detail: recorded > 0 ? recordedDays.map(day => <Copy key={day.on_date}>{rib.date(day.on_date)} · {day.status}</Copy>) : undefined },
         { label: 'Fees due', icon: SolidWallet, value: hidden ? hiddenFigure : <CountUp amount={amount} format={rib.shortMoney} />, a11yValue: hidden ? hiddenFigure : rib.money(amount),
-          caption: home.online_payment_available ? 'Pay online or at the office' : 'Pay at school office', open: fees },
+          caption: amount === 0 ? 'All clear' : home.online_payment_available ? 'Pay online or at the office' : 'Pay at school office', open: fees },
       ]} />
       {attendance ? <AttendanceCard rib={rib} attendance={attendance} today={clock.day} /> : null}
       {home.exam_marks?.length ? <ExamMarks key={home.exam_marks[0].exam} marks={home.exam_marks} /> : null}

@@ -67,7 +67,7 @@ export function Figures({ items }: { items: (Figure | false | undefined | null)[
     })}
     {figures.length % 2 === 1 ? <View style={figureColumn} /> : null}
   </View>{current ? <DetailSheet close={() => select('')}><ListPage>
-    <Copy heading>{current.label}</Copy>{current.detail}
+    <Copy heading>{current.label}</Copy>{current.detail ?? (current.caption ? <Copy muted>{current.caption}</Copy> : null)}
   </ListPage></DetailSheet> : null}</Entrance>;
 }
 
