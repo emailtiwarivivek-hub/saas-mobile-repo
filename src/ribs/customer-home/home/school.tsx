@@ -21,6 +21,7 @@ import { lessonsOn, total } from './shared';
 import { SoftBarChart, TrendAreaChart } from './chart';
 import { BusinessArt } from './art';
 import { CounterPass } from './barcode';
+import { PayDue, payable } from './pay';
 import { Deck, DeckPill, type DeckCard } from './deck';
 
 const percent = (value: number) => Number(value.toFixed(1)) + '%';
@@ -156,7 +157,7 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
           <Card>
             <Copy heading>Fees due</Copy>
             <HeroFigure hidden={hidden} value={<CountUp amount={amount} format={rib.money} />} accessibilityLabel={hidden ? 'Balance hidden' : rib.money(amount) + ' due'} />
-            <Copy muted>Pay at school office</Copy>
+            <Copy muted>{home.online_payment_available ? 'Pay online or at the school office' : 'Pay at school office'}</Copy>
             {dues.map((d) => (
               <Entrance key={d.number}>
                 <RefreshRow revision={d}>
@@ -169,6 +170,7 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
                       chipTone={statusFill('overdue')}
                     />
                     <View style={styles.inline}>
+                      {home.online_payment_available && payable(d) ? <PayDue rib={rib} due={d} /> : null}
                       <Action compact label="Share PDF" loading={busyNumber === d.number} disabled={busyNumber !== null} onPress={() => void shareFee(d)} />
                       {readyNumber === d.number ? <Text accessibilityLiveRegion="polite" style={[type.label, { color: c.success }]}>✓ PDF ready</Text> : null}
                     </View>
@@ -445,7 +447,7 @@ export function SchoolHome({ rib, home, timetable, fees, openPass }: {
           caption: recorded + (recorded === 1 ? ' recorded day' : ' recorded days'),
           detail: recorded > 0 ? recordedDays.map(day => <Copy key={day.on_date}>{rib.date(day.on_date)} · {day.status}</Copy>) : undefined },
         { label: 'Fees due', icon: SolidWallet, value: hidden ? hiddenFigure : <CountUp amount={amount} format={rib.shortMoney} />, a11yValue: hidden ? hiddenFigure : rib.money(amount),
-          caption: 'Pay at school office', open: fees },
+          caption: home.online_payment_available ? 'Pay online or at the office' : 'Pay at school office', open: fees },
       ]} />
       {attendance ? <AttendanceCard rib={rib} attendance={attendance} today={clock.day} /> : null}
       {home.exam_marks?.length ? <ExamMarks key={home.exam_marks[0].exam} marks={home.exam_marks} /> : null}

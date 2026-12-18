@@ -19,6 +19,7 @@ import { dayDiff, bounded, groupByDay, total } from './shared';
 import { SoftBarChart } from './chart';
 import { BusinessArt } from './art';
 import { CounterPass } from './barcode';
+import { PayDue, payable } from './pay';
 import { Deck, DeckPill, type DeckCard } from './deck';
 
 const weekLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -27,7 +28,7 @@ const dayMs = 86400000;
 const checkInLimit = 20;
 const visitLabel = (count: number) => count + (count === 1 ? ' visit' : ' visits');
 
-function GymDueRow({ rib, due, today }: { rib: Portal; due: Due; today: string }) {
+function GymDueRow({ rib, due, today, online }: { rib: Portal; due: Due; today: string; online?: boolean }) {
   const c = useTheme();
   const hidden = useBalanceHidden();
   const busyRef = useRef(false);
@@ -71,7 +72,8 @@ function GymDueRow({ rib, due, today }: { rib: Portal; due: Due; today: string }
         chip={overdue ? 'Overdue' : undefined}
         chipTone={statusFill('overdue')}
       />
-      <View style={styles.row}>
+      <View style={[styles.row, { flexWrap: 'wrap' }]}>
+        {online && payable(due) ? <PayDue rib={rib} due={due} /> : null}
         <Action compact label="Share PDF" loading={busy} onPress={() => void onShare()} />
         {shared ? <Text accessibilityLiveRegion="polite" style={[type.label, { color: c.success }]}>✓ PDF ready</Text> : null}
       </View>
@@ -186,9 +188,9 @@ export function GymHome({ rib, home, classes, refresh, openPass }: {
         { label: 'Visits (30d)', icon: SolidDumbbell, value: <CountUp amount={visits.length} format={(count) => String(bounded(Math.round(count), checkInLimit))} />,
           a11yValue: String(visitsLabel), detail: visits.length ? visits.map((v) => <Copy key={v.id}>{rib.timestamp(v.at)} {v.site}</Copy>) : undefined },
         { label: 'Dues', value: hidden ? hiddenFigure : <CountUp amount={owing} format={rib.shortMoney} />, a11yValue: hidden ? hiddenFigure : rib.money(owing),
-          caption: owing === 0 ? 'All clear' : 'Pay at front desk',
+          caption: owing === 0 ? 'All clear' : home.online_payment_available ? 'Pay online or at the desk' : 'Pay at front desk',
           icon: owing === 0 ? <Check size={16} color={c.success} /> : SolidWallet,
-          detail: dues.length ? <Section title="Outstanding" rows={dues.map((due) => <GymDueRow key={due.number} rib={rib} due={due} today={today} />)} /> : undefined },
+          detail: dues.length ? <Section title="Outstanding" rows={dues.map((due) => <GymDueRow key={due.number} rib={rib} due={due} today={today} online={home.online_payment_available} />)} /> : undefined },
       ]} />
       {hasActivity ? <GymActivity rib={rib} weeks={home.visits_by_week} days={visitCounts} today={today} checkInCount={home.checkins?.length ?? 0} /> : null}
       <MyWorkouts rib={rib} home={home} />
@@ -196,7 +198,7 @@ export function GymHome({ rib, home, classes, refresh, openPass }: {
       <Section
         title={<>Dues · {hidden ? hiddenFigure : <CountUp amount={owing} format={rib.money} />}</>}
         revisions={dues}
-        rows={dues.map((due) => <GymDueRow key={due.number} rib={rib} due={due} today={today} />)}
+        rows={dues.map((due) => <GymDueRow key={due.number} rib={rib} due={due} today={today} online={home.online_payment_available} />)}
       />
       {checkIns.length ? (
         <Entrance>

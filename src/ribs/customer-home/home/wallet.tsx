@@ -7,6 +7,7 @@ import { CountUp, Entrance, EntranceGroup } from '../../../motion';
 import { hiddenFigure, space, useBalanceHidden, useTheme } from '../../../theme';
 import { Card, changeTrend, Copy, DateGroupCard, DetailSheet, EmptyState, HeroFigure, LedgerRow, Segmented } from '../../../ui';
 import { shipmentLabel, type Portal } from '../interactor';
+import { TopUp } from './pay';
 import { groupByDay, type DayGroup } from './shared';
 
 export type ActivityTab = 'wallet' | 'points';
@@ -74,6 +75,7 @@ export function WalletActivitySheet({ rib, home, orders, initialTab, close }: {
           keyExtractor={dayKey}
           renderItem={renderGroup}
           style={{ backgroundColor: c.page }}
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.list}
           ListHeaderComponent={
             <View style={styles.header}>
@@ -87,7 +89,7 @@ export function WalletActivitySheet({ rib, home, orders, initialTab, close }: {
                     unit={!wallet && balance != null ? 'pts' : undefined}
                     hidden={hidden && balance != null}
                   />
-                  {wallet ? <Copy muted>Top up at the front desk.</Copy> : null}
+                  {!wallet ? null : home.online_payment_available ? <TopUp rib={rib} /> : <Copy muted>Top up at the front desk.</Copy>}
                 </Card>
               </Entrance>
             </View>

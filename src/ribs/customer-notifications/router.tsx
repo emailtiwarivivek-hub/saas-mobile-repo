@@ -83,7 +83,7 @@ function reminders(rib: Portal, home: Home | undefined, day: string, time: strin
     const first = due[0]!;
     const more = due.length > 1 ? ' · ' + (due.length - 1) + ' more' : '';
     result.push({ id: 'due', title: 'Payment reminder', icon: ReceiptText,
-      detail: first.title + ' · Due ' + rib.date(first.due_on) + more + '. Pay at the front desk.' });
+      detail: first.title + ' · Due ' + rib.date(first.due_on) + more + (home.online_payment_available && !('due' in first) ? '. Pay online or at the front desk.' : '. Pay at the front desk.') });
   }
   return result;
 }

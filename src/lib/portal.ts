@@ -60,7 +60,7 @@ export type OrderSummary = {
   }[];
 };
 
-export type Due = { number: number; title: string; amount: number; due_on: DateOnly };
+export type Due = { id?: ID; number: number; title: string; amount: number; due_on: DateOnly };
 export type StayCharge = { stay_id: ID; number: number; created_at: Timestamp; amount: number };
 
 export type GymClass = {
@@ -136,6 +136,7 @@ export type Pass = {
 };
 
 export type Home = {
+  online_payment_available?: boolean; // Dues and wallet top-ups can be paid online
   notices?: Notice[]; // Newest first
   homework?: Homework[]; // School student: due soonest first, plus the last 14 days
   table_bookings?: TableBooking[]; // Cafe and restaurant: upcoming, soonest first

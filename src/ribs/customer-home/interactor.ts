@@ -74,6 +74,8 @@ export class CustomerHomeInteractor {
   cancelTable = (id: string) => this.deps.api.request<void>(this.base + '/table-bookings/' + encodeURIComponent(id), 'DELETE');
   cancelOrder = (number: number) =>
     this.deps.api.request<{ status: 'cancelled' }>(this.base + '/orders/' + number + '/cancel', 'POST');
+  payBill = (id: string) => this.deps.api.request<{ url: string }>(this.base + '/bills/' + encodeURIComponent(id) + '/payment_link', 'POST');
+  topUp = (amount_paise: number) => this.deps.api.request<{ url: string }>(this.base + '/wallet/payment_link', 'POST', { amount_paise });
   menu = () => this.deps.api.request<Menu>(this.base + '/menu');
   money = (amount: number) => this.currencyFormat.format(amount);
   // Short form for the small figure tiles, e.g. ₹15K, so a figure never wraps.
