@@ -64,14 +64,15 @@ export function DeckPill({ label, icon: Icon }: { label: string; icon?: ParcelIc
 export function Deck({ cards, layout, noun }: { cards: DeckCard[]; layout: Layout; noun: string }) {
   const c = useTheme();
   const reduced = useReducedMotion();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const [chosen, choose] = useState(cards[0].id);
   const found = cards.findIndex(item => item.id === chosen);
   const index = Math.max(found, 0);
   const card = cards[index];
   if (found < 0) choose(card.id);
   const tones = deckTones[layout];
-  const size = width < 380 ? 132 : 176;
+  // Large text needs the room more than the object does.
+  const size = Math.max(96, (width < 380 ? 132 : 176) / Math.max(1, fontScale));
   const edges = Math.min(cards.length - 1, 2);
   const [offset] = useState(() => new Animated.Value(0));
   const [opacity] = useState(() => new Animated.Value(1));

@@ -93,7 +93,7 @@ Every business shares the type, layout and parts; only the deck colours, the gra
 | Business | Deck colours, in order | Graph | Object |
 |---|---|---|---|
 | Café / restaurant | yellow, violet, mint | coral | coffee cup |
-| Hotel | mint, yellow, violet | teal | reception bell |
+| Hotel (guests and residents; staff and other customers see the café row) | mint, yellow, violet | teal | reception bell |
 | Gym | coral, yellow, violet | coral | dumbbell |
 | School | violet, yellow, coral | violet | books and a graduation cap |
 | Hospital | teal, violet, yellow | teal | medicine bottle |
