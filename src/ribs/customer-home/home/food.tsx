@@ -155,7 +155,7 @@ function StayChargesSheet({ rib, stay, charges, close }: {
               {stay.room_total ? <Copy muted>{'Includes ' + (hidden ? hiddenFigure : rib.money(stay.room_total)) + ' for room nights so far'}</Copy> : null}
             </Card></Entrance>
           }
-          ListEmptyComponent={<EmptyState text="Nothing charged to your room yet." />}
+          ListEmptyComponent={<EmptyState text="No food charged to your room yet." />}
         />
       </EntranceGroup>
     </DetailSheet>

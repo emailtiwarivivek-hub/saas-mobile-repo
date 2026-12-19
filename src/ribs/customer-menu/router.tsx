@@ -1012,10 +1012,10 @@ export function CustomerMenuRouter({
                   </View>
                   <Animated.View style={{ flex: 1, gap: 1, transform: [{ scale: cartScale }] }}>
                     <Text numberOfLines={1} style={[type.mono, { fontSize: 14, lineHeight: 18, fontWeight: '600', color: fg }]}>
-                      {itemCount} {itemCount === 1 ? 'item' : 'items'} · {rib.money(total)}{state.cart.coupon.trim() ? ' before offer' : ''}
+                      {itemCount} {itemCount === 1 ? 'item' : 'items'} · {rib.money(total)}
                     </Text>
                     <Text numberOfLines={1} style={[type.mono, { fontSize: 11, lineHeight: 14, fontWeight: '500', color: fg, opacity: 0.88 }]}>
-                      {tax > 0 ? 'Incl. ' + rib.money(tax) + ' tax' : 'Tax ' + rib.money(0)}
+                      {state.cart.coupon.trim() ? 'Before offer' : tax > 0 ? 'Incl. ' + rib.money(tax) + ' tax' : 'Tax ' + rib.money(0)}
                     </Text>
                   </Animated.View>
                   <View
