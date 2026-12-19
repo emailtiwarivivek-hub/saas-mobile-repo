@@ -284,6 +284,8 @@ function OrderReceipt({ rib, order }: { rib: Portal; order: OrderSummary }) {
 
 function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: OrderSummary; token?: string; reorder?: () => void }) {
   const c = useTheme();
+  const hidden = useBalanceHidden();
+  const money = (amount: number) => hidden ? hiddenFigure : rib.money(amount);
   const [error, setError] = useState('');
   const accent = c.dark ? rib.config.tint : rib.config.accent;
   const cancelled = order.status === 'cancelled';
@@ -293,14 +295,15 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
   const charges = Math.round((order.total - itemsTotal) * 100) / 100;
   const count = order.items.reduce((n, item) => n + item.qty, 0);
   // Only cash is still owed, and only until the order is handed over.
-  const toPay = openOrder(order) && (order.payment_mode ?? 'cash') === 'cash';
+  const toPay = openOrder(order) && order.payment_mode === 'cash' ? order.to_pay : undefined;
+  const covered = toPay === undefined ? 0 : Math.round((order.total - toPay) * 100) / 100;
   // Cards on the sheet, like a delivery app's cart: status, items, note, bill.
   return <Entrance><RefreshRow revision={order}><View style={{ gap: 12 }}>
     <Card style={{ gap: 12 }}>
       <View style={{ gap: 2 }}>
         <Text style={[type.label, { color: c.muted }]}>{[rib.profile.business, order.outlet].filter(Boolean).join(' · ')}</Text>
         <Text accessibilityRole="header" style={{ fontSize: 30, lineHeight: 36, fontWeight: '600', letterSpacing: -0.8, color: c.ink }}>Order #{order.number}</Text>
-        <Text style={mutedText}>{rib.money(order.total)} · {rib.timestamp(order.created_at)}</Text>
+        <Text style={mutedText}>{money(order.total)} · {rib.timestamp(order.created_at)}</Text>
       </View>
       {order.status === 'cancelled' ? <View style={{ gap: 2 }}>
         <View accessibilityLiveRegion="polite"><StatusPill status={order.status} /></View>
@@ -323,7 +326,7 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
             {[item.options, item.free_qty > 0 && `${item.free_qty} free`].filter(Boolean).join(' · ')}</Text>}
         </View>
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
-          <Text style={[type.label, type.mono, { color: c.ink, fontWeight: '600' }]}>{rib.money(item.line_total)}</Text>
+          <Text style={[type.label, type.mono, { color: c.ink, fontWeight: '600' }]}>{money(item.line_total)}</Text>
           <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>× {item.qty}</Text>
         </View>
       </View>)}
@@ -339,20 +342,21 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
       <Text style={[c.heading, { color: c.ink, marginBottom: 4 }]}>Bill details</Text>
       {hasBreakdown ? (
         <>
-          <Line name="Subtotal" value={rib.money(order.subtotal ?? itemsTotal)} />
-          {!!order.discount && <Line name="Discount" value={'−' + rib.money(order.discount)} color={accent} />}
+          <Line name="Subtotal" value={money(order.subtotal ?? itemsTotal)} />
+          {!!order.discount && <Line name="Discount" value={'−' + money(order.discount)} color={accent} />}
           {order.tax !== undefined && (order.tax !== 0 || order.subtotal !== undefined) && (
-            <Line name="Tax" value={rib.money(order.tax)} />
+            <Line name="Tax" value={money(order.tax)} />
           )}
         </>
       ) : (
         <>
-          <Line name="Item total" value={rib.money(itemsTotal)} />
-          {charges !== 0 && <Line name={charges > 0 ? 'Taxes and charges' : 'Discount'} value={(charges < 0 ? '−' : '') + rib.money(Math.abs(charges))}
+          <Line name="Item total" value={money(itemsTotal)} />
+          {charges !== 0 && <Line name={charges > 0 ? 'Taxes and charges' : 'Discount'} value={(charges < 0 ? '−' : '') + money(Math.abs(charges))}
             color={charges < 0 ? accent : undefined} />}
         </>
       )}
-      <Line strong name={toPay ? 'To pay' : 'Total'} value={rib.money(order.total)} color={cancelled ? c.muted : toPay ? c.success : c.ink} />
+      {covered > 0 && <Line name="Meal allowance and points" value={'−' + money(covered)} color={accent} />}
+      <Line strong name={toPay === undefined ? 'Total' : 'To pay'} value={money(toPay ?? order.total)} color={cancelled ? c.muted : toPay === undefined ? c.ink : c.success} />
     </Card>
     {!openOrder(order) ? <OrderReceipt key={order.number} rib={rib} order={order} /> : null}
     {order.status === 'delivered' && reorder && <Action primary label="Reorder" onPress={reorder} />}
@@ -550,7 +554,8 @@ export function CustomerOrdersRouter({
     .filter(({ order, day }) => order.status !== 'cancelled' && day.startsWith(monthKey))
     .map(({ order }) => order);
   const monthTotal = monthOrders.reduce((sum, o) => sum + o.total, 0);
-  const oldestDay = orderDays.reduce((oldest, { day }) => day && day < oldest ? day : oldest, today);
+  // Hotels add older room orders to the list, so only the newest ten say how far back it is complete.
+  const oldestDay = orderDays.slice(0, 10).reduce((oldest, { day }) => day && day < oldest ? day : oldest, today);
   const recent = orders.length >= 10;
   const statementPartial = recent && oldestDay >= monthKey;
 
@@ -686,7 +691,7 @@ export function CustomerOrdersRouter({
           <Entrance>
             <View style={[row, historyStyles.summary]}>
               <Text accessibilityRole="header" style={[c.heading, { color: c.ink }]}>Earlier</Text>
-              {recent ? <Text style={[type.label, { color: c.muted }]}>Latest 10 orders</Text> : null}
+              {recent ? <Text style={[type.label, { color: c.muted }]}>Latest orders</Text> : null}
             </View>
           </Entrance>
           <View style={{ gap: space.md, paddingBottom: space.md }}>{groups.map(renderDay)}</View>

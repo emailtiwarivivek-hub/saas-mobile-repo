@@ -44,7 +44,7 @@ export function FoodFigures({ rib, home, orders, outlet, hotel, orderHistory }: 
     <>
       <Figures items={hotel ? [
         typeof nights === 'number' && { label: 'Stay', value: nights, unit: nights === 1 ? 'night left' : 'nights left', detail: <Copy>Room {stay!.room} · Check-out {rib.date(stay!.check_out!)}</Copy> },
-        stay && { label: 'Bill so far', value: hidden ? hiddenFigure : <CountUp amount={stay.bill} format={rib.shortMoney}/>, a11yValue: money(stay.bill), detail: <><Copy>Room {stay.room} · {money(stay.bill)}</Copy><Section title="Stay charges" rows={rows(home.stay_charges?.filter(charge => charge.stay_id === stay.id))} /></> },
+        stay && { label: 'Bill so far', value: hidden ? hiddenFigure : <CountUp amount={stay.bill} format={rib.shortMoney}/>, a11yValue: money(stay.bill), detail: <><Copy>Room {stay.room} · {money(stay.bill)}</Copy>{!!stay.room_total && <Copy>Room nights so far · {money(stay.room_total)}</Copy>}<Section title="Stay charges" rows={rows(home.stay_charges?.filter(charge => charge.stay_id === stay.id))} /></> },
         home.room_orders && { label: 'Room orders', value: bounded(home.room_orders.length,10), open: orderHistory },
       ] : [
         balance != null && { label: 'Wallet', value: hidden ? hiddenFigure : <CountUp amount={balance} format={rib.shortMoney}/>, a11yValue: money(balance),
@@ -55,7 +55,7 @@ export function FoodFigures({ rib, home, orders, outlet, hotel, orderHistory }: 
       {hotel && <Section title="Stay charges" rows={rows(home.stay_charges?.filter(charge => !stay || charge.stay_id !== stay.id))} />}
       {hotel && <Section title="Upcoming stays" rows={home.stays?.filter(s => s.status === 'upcoming').map(s => (
         <Copy key={s.id}>
-          Room {s.room} · {rib.timestamp(s.check_in)}{s.check_out ? ' — ' + rib.timestamp(s.check_out) : ''}
+          Room {s.room} · {rib.timestamp(s.check_in)}{s.check_out ? ' — ' + (s.check_out.length === 10 ? rib.date(s.check_out) : rib.timestamp(s.check_out)) : ''}
         </Copy>
       ))} />}
       <Section title="Today’s meals" rows={home.plan_meals?.map(meal => (
@@ -152,9 +152,10 @@ function StayChargesSheet({ rib, stay, charges, close }: {
               <Copy heading>Stay charges</Copy>
               {stay.room ? <Copy muted>Room {stay.room}</Copy> : null}
               <HeroFigure hidden={hidden} value={hidden ? null : <CountUp amount={stay.bill} format={rib.money} />} />
+              {stay.room_total ? <Copy muted>{'Includes ' + (hidden ? hiddenFigure : rib.money(stay.room_total)) + ' for room nights so far'}</Copy> : null}
             </Card></Entrance>
           }
-          ListEmptyComponent={<EmptyState text="No charges posted yet." />}
+          ListEmptyComponent={<EmptyState text="Nothing charged to your room yet." />}
         />
       </EntranceGroup>
     </DetailSheet>

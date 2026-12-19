@@ -47,6 +47,7 @@ export type OrderSummary = {
   discount?: number;
   tax?: number;
   total: number;
+  to_pay?: number; // Total minus the meal allowance and points used
   payment_mode?: 'cash' | 'card' | 'upi' | 'wallet' | 'account';
   created_at: Timestamp;
   items: {
@@ -205,9 +206,10 @@ export type Home = {
     id: ID;
     room: string;
     check_in: Timestamp;
-    check_out: Timestamp | null;
+    check_out: Timestamp | DateOnly | null; // A plain date while it is only planned
     status: 'current' | 'upcoming';
-    bill: number;
+    bill: number; // Room nights and food charged to the room
+    room_total?: number; // The room nights in the bill
   }[];
   room_orders?: OrderSummary[]; // Latest 10 room orders
   stay_charges?: StayCharge[]; // Also returned for hospital patients

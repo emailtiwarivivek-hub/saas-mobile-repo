@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { QrCode } from 'lucide-react-native';
 import { Action, BadgeIconButton, EmptyState, SuccessMoment, Card, Copy, ListPage, Notice, PillTabBar, Skeleton } from '../../ui';
 import { SolidBell } from '../../solid-icons';
-import { BusinessStyle, space, useTheme } from '../../theme';
+import { BusinessStyle, hiddenFigure, space, useBalanceHidden, useTheme } from '../../theme';
 import { EntranceGroup, Entrance, TabContent } from '../../motion';
 import { message } from '../../lib/api';
 import type { OrderSummary } from '../../lib/portal';
@@ -43,6 +43,7 @@ export function CustomerHomeRouter({
 }) {
   const [{ rib, flow }] = useState(build);
   const { outlet, tokens, pending } = useStore(flow);
+  const hidden = useBalanceHidden();
   const [tab, select] = useState<Tab>('Home');
   const [lessonDay, setLessonDay] = useState<number | null>(null);
   const [notificationsTab, selectNotifications] = useState<NotificationsTab | null>(null);
@@ -204,7 +205,7 @@ export function CustomerHomeRouter({
     <Entrance><Card>
       <Copy muted>Your order</Copy>
       <Copy heading>#{pending.number}</Copy>
-      <Copy>{rib.money(pending.total)}</Copy>
+      <Copy>{hidden ? hiddenFigure : rib.money(pending.total)}</Copy>
       <Copy muted>Getting order status…</Copy>
       <Action
         label="Follow order"

@@ -2,17 +2,16 @@ import { Entrance, EntranceGroup, Refreshing, RefreshRow, useBump, useTransition
 import { createElement, memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Animated, FlatList, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { useQuery } from '@tanstack/react-query';
 import { Text, TextInput } from '../../text';
 import {
   Beef, CakeSlice, ChevronRight, Coffee, Cookie, Croissant, CupSoda, Drumstick, Egg, Fish, Heart, IceCreamCone, LayoutGrid,
   Leaf, Percent, Pizza, Salad, Sandwich, Soup, Star, Tag, Wine,
 } from 'lucide-react-native';
 import { AddStepper, Checkbox, EmptyState, Pressable, Action, Card, Chip, Copy, DetailSheet, FilterChip, HeroFigure, ListPage, Notice, SearchField } from '../../ui';
-import { hiddenFigure, inkOn, space, type, useBalanceHidden, useTheme } from '../../theme';
-import type { Home, Menu, PlaceOrderResponse } from '../../lib/portal';
+import { inkOn, space, type, useTheme } from '../../theme';
+import type { Menu, PlaceOrderResponse } from '../../lib/portal';
 import type { Portal } from '../customer-home/interactor';
-import { SolidFood, SolidReceipt, SolidWallet } from '../../solid-icons';
+import { SolidFood, SolidReceipt } from '../../solid-icons';
 import type { ParcelIcon } from '../customer-home/home/parcels';
 import { useStore } from '../core';
 import {
@@ -408,24 +407,19 @@ function CartSheet({
   rib,
   flow,
   outlet,
-  walletBalance,
   close,
   placed,
 }: {
   rib: Portal;
   flow: MenuInteractor;
   outlet: Outlet;
-  walletBalance?: number;
   close: () => void;
   placed: (r: PlaceOrderResponse) => void;
 }) {
   const c = useTheme();
-  const hidden = useBalanceHidden();
   const { cart, busy, error } = useStore(flow);
   const terms = outlet.pages.filter((p) => p.is_terms);
-  const { subtotal, tax, total, totalPaise } = cartTotals(cart.lines);
-  const showWallet = outlet.payment_mode === 'account' && typeof walletBalance === 'number';
-  const shortfall = showWallet ? (totalPaise - Math.round(walletBalance * 100)) / 100 : null;
+  const { subtotal, tax, total } = cartTotals(cart.lines);
   const shake = useBump(error, true);
   const count = cart.lines.reduce((sum, line) => sum + line.qty, 0);
   return (
@@ -516,32 +510,19 @@ function CartSheet({
               <BillRow icon={Percent} label="Tax" value={rib.money(tax)} />
               <BillRow strong label={cart.coupon.trim() ? 'Estimated total before offer' : 'Estimated total'} value={rib.money(total)} />
               {cart.coupon.trim() ? <Copy muted>We check the code when you place the order. Your order then shows the discount.</Copy> : null}
-              {showWallet && shortfall !== null && cart.lines.length > 0 && (
-                <View style={[rowStyle, { minHeight: 28, marginTop: 4, paddingTop: 6, borderTopWidth: 1, borderColor: c.line }]}>
-                  <SolidWallet size={16} color={shortfall > 0 ? c.danger : c.success} />
-                  <Text
-                    style={[
-                      type.mono,
-                      { flex: 1, fontSize: 13, lineHeight: 18, fontWeight: '600', color: shortfall > 0 ? c.danger : c.success },
-                    ]}
-                  >
-                    {shortfall > 0 ? 'Wallet short by ' + (hidden ? hiddenFigure : rib.money(shortfall)) : 'Wallet covers it'}
-                  </Text>
-                  <Text style={[type.mono, { fontSize: 12, lineHeight: 16, color: c.muted }]}>{hidden ? hiddenFigure : rib.money(walletBalance)}</Text>
-                </View>
-              )}
             </Card>
-            {!!error && (
-              <Animated.View style={{ transform: [{ scale: shake }], padding: space.md, borderRadius: space.md, borderCurve: 'continuous', backgroundColor: c.tile }}>
-                <Notice text={error} />
-              </Animated.View>
-            )}
           </View>
         </EntranceGroup>
       </ListPage>
+      {/* Next to the button, so a long cart can't hide why the order didn't go through. */}
+      {!!error && (
+        <Animated.View style={{ transform: [{ scale: shake }], marginHorizontal: space.lg, marginBottom: space.sm, padding: space.md, borderRadius: space.md, borderCurve: 'continuous', backgroundColor: c.tile }}>
+          <Notice text={error} />
+        </Animated.View>
+      )}
       <View style={[menuStyles.cartFooter, { borderColor: c.line, backgroundColor: c.paper }]}>
         <View style={menuStyles.cartTotal}>
-          <Text style={[type.label, { color: c.muted }]}>Estimated total</Text>
+          <Text style={[type.label, { color: c.muted }]}>{cart.coupon.trim() ? 'Before offer' : 'Estimated total'}</Text>
           <HeroFigure value={rib.money(total)} size={type.heading.fontSize} />
         </View>
         <Action primary label={busy ? 'Placing order' : 'Place order'} loading={busy} disabled={cart.lines.length === 0}
@@ -619,7 +600,6 @@ export function CustomerMenuRouter({
   refreshing,
   header,
   buyAgain,
-  walletBalance,
 }: {
   rib: Portal;
   flow: MenuInteractor;
@@ -635,8 +615,6 @@ export function CustomerMenuRouter({
   header?: ReactNode;
   /** Names of items the customer has ordered before: tagged and listed first. */
   buyAgain?: Set<string>;
-  /** Optional override for home wallet balance; otherwise read from cached Home query. */
-  walletBalance?: number;
 }) {
   const state = useStore(flow),
     [category, setCategory] = useState<string | null>(initialCategory),
@@ -647,11 +625,6 @@ export function CustomerMenuRouter({
     [item, setItem] = useState<Item | null>(initialItem),
     [cart, showCart] = useState(false),
     [gridWidth, setGridWidth] = useState(0);
-  const homeQuery = useQuery<Home>(
-    { queryKey: ['portal', rib.profile.person_id, 'home'], queryFn: rib.home, enabled: false },
-    rib.deps.queries,
-  );
-  const resolvedWallet = walletBalance ?? homeQuery.data?.wallet_balance;
   // The parent clears both requests, so the next visit opens on All.
   useEffect(() => { if (initialItem || initialCategory) consumeInitialItem(); }, [initialItem, initialCategory, consumeInitialItem]);
   useEffect(() => {
@@ -1008,7 +981,7 @@ export function CustomerMenuRouter({
         }] }}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={'View cart, ' + itemCount + (itemCount === 1 ? ' item, ' : ' items, ') + rib.money(total)}
+            accessibilityLabel={'View cart, ' + itemCount + (itemCount === 1 ? ' item, ' : ' items, ') + rib.money(total) + (state.cart.coupon.trim() ? ' before offer' : '')}
             onPress={() => showCart(true)}
             style={{
               height: 58,
@@ -1039,7 +1012,7 @@ export function CustomerMenuRouter({
                   </View>
                   <Animated.View style={{ flex: 1, gap: 1, transform: [{ scale: cartScale }] }}>
                     <Text numberOfLines={1} style={[type.mono, { fontSize: 14, lineHeight: 18, fontWeight: '600', color: fg }]}>
-                      {itemCount} {itemCount === 1 ? 'item' : 'items'} · {rib.money(total)}
+                      {itemCount} {itemCount === 1 ? 'item' : 'items'} · {rib.money(total)}{state.cart.coupon.trim() ? ' before offer' : ''}
                     </Text>
                     <Text numberOfLines={1} style={[type.mono, { fontSize: 11, lineHeight: 14, fontWeight: '500', color: fg, opacity: 0.88 }]}>
                       {tax > 0 ? 'Incl. ' + rib.money(tax) + ' tax' : 'Tax ' + rib.money(0)}
@@ -1097,7 +1070,6 @@ export function CustomerMenuRouter({
           rib={rib}
           flow={flow}
           outlet={outlet}
-          walletBalance={resolvedWallet}
           close={() => showCart(false)}
           placed={(receipt) => {
             showCart(false);
