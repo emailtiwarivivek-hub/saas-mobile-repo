@@ -42,8 +42,8 @@ We copy no brand: no names, logos, colours or artwork from any other app.
   `Deck`: coloured cards for what matters now (parcels, live orders, the stay, the membership, next lessons, next doses),
   swiped or tapped through, each with the business's 3D object running off its corner (`home/art.tsx`: parcel, coffee cup, bell,
   dumbbell, books, medicine). Then the customer number as a barcode (`CounterPass`), the figure tiles, graphs and lists.
-  The objects (`src/art.tsx`) are our own models in glossy black, white and chrome, rendered by `scripts/render-art.py`
-  in Blender, so they sit on any card colour. No brand marks; the medicine's cross is black because the red one is protected.
+  The objects (`src/art.tsx`) are our own models in natural, bright colours (kraft parcel, gold bell, orange medicine bottle), rendered by `scripts/render-art.py`
+  in Blender, so they sit on any card colour. No brand marks; the medicine's cross is green because the red one is protected.
 - **Statuses:** one colour each, from `statusFill` in `src/verticals.ts`, as a filled pill with dark text: yellow waiting (placed,
   booked, open), violet under way (preparing, in transit), mint nearly there (ready, out for delivery), green done (delivered,
   resolved), coral went wrong (cancelled, failed, overdue). On a deck card the pill is only outlined, as the card is coloured.

@@ -29,7 +29,7 @@ def material(name, color, rough, metal=0.0, coat=0.0, grain=None):
     if grain:
         scale, strength, height = grain
         coord, bump = nodes.new('ShaderNodeTexCoord'), nodes.new('ShaderNodeBump')
-        tex = nodes.new('ShaderNodeTexVoronoi' if name == 'leather' else 'ShaderNodeTexNoise')
+        tex = nodes.new('ShaderNodeTexVoronoi' if name.startswith('leather') else 'ShaderNodeTexNoise')
         tex.inputs['Scale'].default_value = scale
         links.new(coord.outputs['Object'], tex.inputs['Vector'])
         links.new(tex.outputs[0], bump.inputs['Height'])
@@ -38,17 +38,33 @@ def material(name, color, rough, metal=0.0, coat=0.0, grain=None):
     return m
 
 
+PAINTS = {}
+
+
+def paint(color, rough=0.24, coat=0.55, metal=0.0, grain=None, name='paint'):
+    """A material from a '#rrggbb' colour, made once for each object."""
+    key = (color, rough, coat, metal, grain, name)
+    if key not in PAINTS:
+        srgb = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        linear = tuple(v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in srgb)
+        PAINTS[key] = material(name, linear, rough, metal, coat, grain)
+    return PAINTS[key]
+
+
+RED, YELLOW, TEAL, GREEN, BLUE, VIOLET = '#e2402c', '#ffbc1f', '#0fa391', '#1fb45c', '#2f62e8', '#6c4ef2'
+BROWN, BURGUNDY, NAVY, CREAM = '#6b3b22', '#8c1d33', '#28307a', '#fff3df'
+
+
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    PAINTS.clear()
     g = globals()
+    g['GOLD'] = paint('#ffbe4a', 0.13, 0, 1.0)
     g['WHITE'] = material('white', (0.88, 0.88, 0.90), 0.28, coat=0.5)
     g['PAPER'] = material('paper', (0.84, 0.84, 0.85), 0.75, grain=(60, .12, .01))
-    g['CARD'] = material('card', (0.62, 0.62, 0.64), 0.75, grain=(45, .2, .015))
     g['SHADE'] = material('shade', (0.42, 0.42, 0.45), 0.6)
-    g['BLACK'] = material('black', (0.006, 0.006, 0.008), 0.2, coat=0.6)
     g['SATIN'] = material('satin', (0.011, 0.011, 0.013), 0.42)
     g['RUBBER'] = material('rubber', (0.014, 0.014, 0.016), 0.5, grain=(90, .1, .01))
-    g['LEATHER'] = material('leather', (0.011, 0.011, 0.013), 0.36, grain=(34, .28, .02))
     g['INK'] = material('ink', (0.012, 0.012, 0.015), 0.55)
     g['CHROME'] = material('chrome', (0.88, 0.89, 0.92), 0.07, metal=1.0)
     g['STEEL'] = material('steel', (0.62, 0.63, 0.66), 0.24, metal=1.0)
@@ -300,16 +316,16 @@ def cup():
     # A coffee bean: two halves either side of an S-shaped crease.
     half = lambda s: [(s * .17 * math.cos(a), .25 * math.sin(a)) for a in (R(-80 + 160 * k / 30) for k in range(31))] + [(s * .016 + .045 * math.sin(y * 13), y) for y in (.235 - .47 * k / 20 for k in range(21))]
     group([
-        lathe([(0, .07), (wall(0) - .07, .07), (wall(0) - .06, 0), (wall(0), 0), (wall(2.1), 2.1), (0, 2.1)], WHITE, .025),
+        lathe([(0, .07), (wall(0) - .07, .07), (wall(0) - .06, 0), (wall(0), 0), (wall(2.1), 2.1), (0, 2.1)], paint(CREAM), .025),
         # The corrugated sleeve, its smooth hems and the badge.
-        lathe([(wall(.5) - .05, .5), (wall(.5) + .045, .5), (wall(1.5) + .045, 1.5), (wall(1.5) - .05, 1.5)], SATIN, .03, seg=1008, relief=flutes, fine=.04),
-        *[wrap(plate(ring(.36), .05, WHITE, .015, loc=(0, 0, 1.0)), cone(.06), .06)],
-        *[wrap(plate(half(s), .045, BLACK, .012, loc=(0, -.03, 1.0), rot=(0, 28, 0)), cone(.06), .06) for s in (-1, 1)],
+        lathe([(wall(.5) - .05, .5), (wall(.5) + .045, .5), (wall(1.5) + .045, 1.5), (wall(1.5) - .05, 1.5)], paint(RED, .5, .1), .03, seg=1008, relief=flutes, fine=.04),
+        *[wrap(plate(ring(.36), .05, paint(CREAM), .015, loc=(0, 0, 1.0)), cone(.06), .06)],
+        *[wrap(plate(half(s), .045, paint(BROWN), .012, loc=(0, -.03, 1.0), rot=(0, 28, 0)), cone(.06), .06) for s in (-1, 1)],
         # The lid: a snap rim, a step and a raised rim round the drinking well.
         lathe([(.84, 1.98), (.985, 1.98), (1.0, 2.04), (.985, 2.1), (1.0, 2.15), (.97, 2.21), (.89, 2.23), (.85, 2.5), (.8, 2.56), (.73, 2.55),
-               (.7, 2.44), (.3, 2.42), (.27, 2.45), (0, 2.45)], BLACK, .028, seg=256),
+               (.7, 2.44), (.3, 2.42), (.27, 2.45), (0, 2.45)], paint(BROWN), .028, seg=256),
         plate(ring(.15, squash=.42), .05, INK, .012, loc=(0, -.5, 2.425), rot=(-90, 0, 0)),
-        plate(ring(.2, squash=.5), .035, BLACK, .015, loc=(0, -.5, 2.435), rot=(-90, 0, 0), holes=[ring(.155, squash=.44)]),
+        plate(ring(.2, squash=.5), .035, paint(BROWN), .015, loc=(0, -.5, 2.435), rot=(-90, 0, 0), holes=[ring(.155, squash=.44)]),
         lathe([(0, 0), (.035, 0), (.03, .012), (0, .012)], INK, .004, loc=(0, .5, 2.43)),
     ], rot=(0, 16, 0))
 
@@ -318,13 +334,13 @@ def bell():
     dome = [(1.06, .4), (1.2, .4), (1.235, .45), (1.2, .5), (1.1, .52)] + [(math.cos(a) * 1.02, .56 + math.sin(a) * .98) for a in (R(5 + 85 * k / 200) for k in range(201))]
     groove = lambda a, r, z: -.012 * math.exp(-((z - .76) / .016) ** 2) - .012 * math.exp(-((z - .83) / .012) ** 2)
     group([
-        lathe([(0, 0), (1.28, 0), (1.34, .05), (1.34, .16), (1.28, .2), (0, .2)], BLACK, .04, seg=256),
-        lathe([(1.2, .19), (1.285, .19), (1.285, .245), (1.2, .245)], CHROME, .02, seg=256),
-        lathe([(0, .24), (1.2, .24), (1.16, .34), (.9, .42), (0, .42)], BLACK, .04, seg=256),
-        lathe(dome, CHROME, .02, seg=384, relief=groove),
-        lathe([(0, 1.5), (.27, 1.5), (.27, 1.555), (.2, 1.58), (0, 1.58)], STEEL, .015),
-        lathe([(0, 1.5), (.1, 1.5), (.1, 1.74), (0, 1.74)], CHROME, .01),
-        lathe([(0, 1.71), (.17, 1.71), (.31, 1.78), (.31, 1.86), (.25, 1.91), (.1, 1.885), (0, 1.88)], BLACK, .035),
+        lathe([(0, 0), (1.28, 0), (1.34, .05), (1.34, .16), (1.28, .2), (0, .2)], paint(BURGUNDY), .04, seg=256),
+        lathe([(1.2, .19), (1.285, .19), (1.285, .245), (1.2, .245)], GOLD, .02, seg=256),
+        lathe([(0, .24), (1.2, .24), (1.16, .34), (.9, .42), (0, .42)], paint(BURGUNDY), .04, seg=256),
+        lathe(dome, GOLD, .02, seg=384, relief=groove),
+        lathe([(0, 1.5), (.27, 1.5), (.27, 1.555), (.2, 1.58), (0, 1.58)], GOLD, .015),
+        lathe([(0, 1.5), (.1, 1.5), (.1, 1.74), (0, 1.74)], GOLD, .01),
+        lathe([(0, 1.71), (.17, 1.71), (.31, 1.78), (.31, 1.86), (.25, 1.91), (.1, 1.885), (0, 1.88)], paint(BURGUNDY), .035),
         *[lathe([(0, -.07), (.13, -.07), (.15, .02), (0, .02)], RUBBER, .02, loc=(math.cos(R(a)) * 1.08, math.sin(R(a)) * 1.08, 0)) for a in (-90, -15, 60, 130, 205)],
     ], rot=(0, -12, 0))
 
@@ -334,17 +350,17 @@ def dumbbell():
     thread = lambda a, r, z: .018 * math.cos(a - z * 78) if r > .1 else 0
     side = lambda parts, s: group(parts, rot=(0, 0 if s > 0 else 180, 0))
 
-    def disc(at, r, w):
+    def disc(at, r, w, mat):
         """A cast plate: a fat rounded rim round a dished face."""
         f = at + w / 2
         return lathe([(0, at - w / 2), (r - .04, at - w / 2), (r, at - w / 2 + .05), (r, f - .05), (r - .05, f), (r * .86, f), (r * .8, f - .075), (r * .42, f - .075), (r * .36, f - .02), (0, f - .02)],
-                     BLACK, .04, seg=256)
+                     mat, .04, seg=256)
 
     parts = [lathe([(0, -.56), (.16, -.56), (.185, 0), (.16, .56), (0, .56)], STEEL, .02, seg=360, relief=grip, fine=.009)]
     for s in (-1, 1):
         ends = [
             lathe([(.1, .5), (.27, .5), (.3, .53), (.3, .59), (.27, .62), (.1, .62)], CHROME, .02),
-            disc(.79, .97, .32), disc(1.1, .8, .28),
+            disc(.79, .97, .32, paint(YELLOW)), disc(1.1, .8, .28, paint('#2a2d3a')),
             lathe([(0, 1.2), (.135, 1.2), (.135, 1.57), (.1, 1.61), (0, 1.61)], STEEL, .01, seg=96, relief=thread, fine=.012),
             # The star nut that locks the plates.
             lathe([(0, 1.22), (.3, 1.22), (.31, 1.26), (.31, 1.38), (.27, 1.42), (.2, 1.42), (.2, 1.47), (0, 1.47)], CHROME, .02, seg=288,
@@ -376,36 +392,36 @@ def book(w, d, h, mat, z, turn, trim):
     for k in range(pages):
         inset = .012 * math.sin(k * 2.4) + .006 * math.sin(k * 5.1)
         th = (h - t * 2) / pages
-        parts.append(box((w - .15 + inset, d - .13 + inset, th * .8), PAPER, .004, (.015, 0, -h / 2 + t + th * (k + .5))))
+        parts.append(box((w - .15 + inset, d - .13 + inset, th * .8), paint('#f8ecd4', .7, 0), .004, (.015, 0, -h / 2 + t + th * (k + .5))))
     parts.append(sheet(-.035, -.36, .035, 0, trim, lambda x, v: Vector((.32 + x + .03 * math.sin(v * 9), -d / 2 + .05 - .07 * math.sin(min(1, -v * 4) * 1.5), v + .02)), 0, .008))
     return group(parts, (0, 0, z + h / 2), (0, 0, turn))
 
 
 def books():
-    book(2.3, 1.7, .5, SATIN, 0, 58, WHITE)
-    book(2.1, 1.55, .42, WHITE, .5, 36, SATIN)
+    book(2.3, 1.7, .5, paint(RED, .4, .2), 0, 58, paint(YELLOW))
+    book(2.1, 1.55, .42, paint(TEAL, .4, .2), .5, 36, WHITE)
     top = 1.66
     knot = Vector((.86, -.5, top - .42))
     strands = [tube([knot + Vector((0, 0, .04)), knot + Vector((.055 * math.cos(a) * q, .055 * math.sin(a) * q, -.1)),
-                     knot + Vector((.085 * math.cos(a) * q, .085 * math.sin(a) * q, -.44 - .02 * math.sin(a * 3)))], .013, WHITE)
+                     knot + Vector((.085 * math.cos(a) * q, .085 * math.sin(a) * q, -.44 - .02 * math.sin(a * 3)))], .013, paint(YELLOW, .5, 0))
                for q, n in ((1, 22), (.6, 13), (.2, 5)) for a in (TAU * k / n for k in range(n))]
     cap = group([
-        lathe([(0, .92), (.64, .92), (.66, .95), (.69, 1.5), (0, 1.5)], SATIN, .03),
-        lathe([(.6, .9), (.67, .9), (.672, 1.0), (.6, 1.0)], BLACK, .02),
-        box((1.8, 1.8, .07), SATIN, .025, (0, 0, top - .07), (0, 0, 45)),
-        box((1.62, 1.62, .02), BLACK, .008, (0, 0, top - .036), (0, 0, 45)),
-        lathe([(0, top - .03), (.11, top - .03), (.1, top + .02), (.05, top + .05), (0, top + .055)], WHITE, .02),
-        tube([(0, 0, top + .0), (.3, -.2, top + .0), (.6, -.36, top - .005), (.82, -.475, top - .03), (.86, -.5, top - .16), tuple(knot)], .026, WHITE, twist=3),
-        lathe([(0, .02), (.05, .03), (.075, .0), (.05, -.04), (.066, -.06), (.066, -.1), (.05, -.12), (0, -.12)], CHROME, .012, loc=knot),
+        lathe([(0, .92), (.64, .92), (.66, .95), (.69, 1.5), (0, 1.5)], paint(NAVY, .45, .15), .03),
+        lathe([(.6, .9), (.67, .9), (.672, 1.0), (.6, 1.0)], paint(NAVY, .3), .02),
+        box((1.8, 1.8, .07), paint(NAVY, .45, .15), .025, (0, 0, top - .07), (0, 0, 45)),
+        box((1.62, 1.62, .02), paint(NAVY, .3), .008, (0, 0, top - .036), (0, 0, 45)),
+        lathe([(0, top - .03), (.11, top - .03), (.1, top + .02), (.05, top + .05), (0, top + .055)], paint(YELLOW), .02),
+        tube([(0, 0, top + .0), (.3, -.2, top + .0), (.6, -.36, top - .005), (.82, -.475, top - .03), (.86, -.5, top - .16), tuple(knot)], .026, paint(YELLOW, .45, .1), twist=3),
+        lathe([(0, .02), (.05, .03), (.075, .0), (.05, -.04), (.066, -.06), (.066, -.1), (.05, -.12), (0, -.12)], GOLD, .012, loc=knot),
         *strands,
     ])
     cap.rotation_euler = (R(4), R(-5), R(8))
 
 
-def capsule(loc, rot, flip=1):
+def capsule(loc, rot, flip=1, color=RED):
     """Two shells, the cap slipping over the body."""
     end = lambda r, s: [(math.sin(a) * r, s * (.36 + math.cos(a) * r)) for a in (R(90 * k / 14) for k in range(15))]
-    return group([lathe(end(.275, flip) + [(.275, -flip * .06), (.262, -flip * .075), (0, -flip * .075)], BLACK, 0),
+    return group([lathe(end(.275, flip) + [(.275, -flip * .06), (.262, -flip * .075), (0, -flip * .075)], paint(color), 0),
                   lathe(end(.258, -flip) + [(.258, 0), (0, 0)], WHITE, 0)], loc, rot)
 
 
@@ -414,21 +430,21 @@ def medicine():
     side = lambda x, z: Vector((math.sin(x / r) * r, -math.cos(x / r) * r, z))
     ribs = lambda a, q, z: -.03 * (.5 + .5 * math.cos(a * 46)) ** 3 if q > .76 and 2.02 < z < 2.46 else 0
     bottle = group([
-        lathe([(0, .04), (.7, .04), (.74, 0), (r, .06), (r, 1.62), (.78, 1.78), (.62, 1.86), (.6, 1.98), (0, 1.98)], WHITE, .07, seg=256),
-        lathe([(.6, 1.86), (.74, 1.86), (.75, 1.94), (.6, 1.94)], BLACK, .018, seg=256),
-        lathe([(0, 1.96), (.79, 1.96), (.8, 1.99), (.8, 2.48), (.75, 2.54), (.66, 2.54), (.63, 2.515), (0, 2.515)], BLACK, .03, seg=920, relief=ribs, fine=.03),
-        lathe([(.42, 2.5), (.42, 2.53), (.48, 2.53), (.48, 2.5)], BLACK, .01),
-        # The label, with its black band, cross and printed lines.
+        lathe([(0, .04), (.7, .04), (.74, 0), (r, .06), (r, 1.62), (.78, 1.78), (.62, 1.86), (.6, 1.98), (0, 1.98)], paint('#f7821b'), .07, seg=256),
+        lathe([(.6, 1.86), (.74, 1.86), (.75, 1.94), (.6, 1.94)], WHITE, .018, seg=256),
+        lathe([(0, 1.96), (.79, 1.96), (.8, 1.99), (.8, 2.48), (.75, 2.54), (.66, 2.54), (.63, 2.515), (0, 2.515)], WHITE, .03, seg=920, relief=ribs, fine=.03),
+        lathe([(.42, 2.5), (.42, 2.53), (.48, 2.53), (.48, 2.5)], WHITE, .01),
+        # The label, with its band, cross and printed lines. Keep the cross green: a red one on white is a protected emblem.
         sheet(-1.25, .24, 1.25, 1.5, PAPER, side, 0, .012),
-        sheet(-1.25, 1.3, 1.25, 1.5, INK, side, .012, .006), sheet(-1.25, .24, 1.25, .3, INK, side, .012, .006),
-        wrap(plate([(x * .78, z * .78) for x, z in CROSS], .1, BLACK, .025, .03, (0, -.03, .88)), side),
+        sheet(-1.25, 1.3, 1.25, 1.5, paint(NAVY, .5, 0), side, .012, .006), sheet(-1.25, .24, 1.25, .3, paint(NAVY, .5, 0), side, .012, .006),
+        wrap(plate([(x * .78, z * .78) for x, z in CROSS], .1, paint(GREEN), .025, .03, (0, -.03, .88)), side),
         *[sheet(x, z, x + w, z + .035, SHADE, side, .012, .005, bevel=0) for x, z, w in
           ((-.95, 1.08, .42), (-.95, .98, .3), (-.95, .88, .38), (-.95, .78, .24), (.52, 1.08, .42), (.52, .98, .32), (.52, .88, .4), (-.22, .42, .44))],
     ], rot=(0, 10, 0))
     bottle.location = (.25, 0, 0)
     capsule((-1.2, -.45, .27), (90, 0, -70))
-    capsule((-.62, -1.45, .27), (90, 0, 58), -1)
-    group([lathe([(0, 0), (.22, 0), (.25, .04), (.25, .1), (.2, .145), (0, .16)], WHITE, .03), box((.4, .022, .03), SHADE, .008, (0, 0, .155), (0, 0, 24))], (.42, -1.5, 0))
+    capsule((-.62, -1.45, .27), (90, 0, 58), -1, BLUE)
+    group([lathe([(0, 0), (.22, 0), (.25, .04), (.25, .1), (.2, .145), (0, .16)], paint('#ff9fb2'), .03), box((.4, .022, .03), SHADE, .008, (0, 0, .155), (0, 0, 24))], (.42, -1.5, 0))
 
 
 def parcel():
@@ -439,11 +455,11 @@ def parcel():
     torn = lambda x, y: Vector((x, y, 0))
     glass = [(-.13, .42), (-.11, .24), (-.025, .16), (-.025, .04), (-.09, .0), (.09, .0), (.025, .04), (.025, .16), (.11, .24), (.13, .42)]
     group([
-        box((2.0, 2.0, 1.62), CARD, .035, (0, 0, .81)),
+        box((2.0, 2.0, 1.62), paint('#d39a5c', .75, 0, 0, (45, .2, .015)), .035, (0, 0, .81)),
         # Two flaps with a seam below the tape and a thin shadow line above the sides.
-        *[box((.99, 2.01, .07), CARD, .022, (s * .503, 0, 1.685)) for s in (-1, 1)],
+        *[box((.99, 2.01, .07), paint('#d39a5c', .75, 0, 0, (45, .2, .015)), .022, (s * .503, 0, 1.685)) for s in (-1, 1)],
         # Tape: over the top and down the front, with a cut edge.
-        sheet(-.2, -1.0, .2, 1.0, SATIN, top, 0, .012), sheet(-.2, 1.2, .2, 1.725, SATIN, lambda x, z: Vector((x, -1.006, z)), 0, .012, teeth=(9, .035)),
+        sheet(-.2, -1.0, .2, 1.0, paint(BLUE, .35, .3), top, 0, .012), sheet(-.2, 1.2, .2, 1.725, paint(BLUE, .35, .3), lambda x, z: Vector((x, -1.006, z)), 0, .012, teeth=(9, .035)),
         # Shipping label.
         sheet(-.62, .42, .5, 1.36, PAPER, right, .002, .012),
         sheet(-.62, 1.18, .5, 1.36, INK, right, .014, .005, bevel=0),
@@ -451,9 +467,9 @@ def parcel():
         sheet(.2, .9, .4, 1.1, INK, right, .014, .005, bevel=0),
         *barcode(-.52, .5, .92, .3, INK, right, .014, 2),
         # This way up, and handle with care.
-        *[plate(arrow(x, .5), .012, INK, .002, loc=(0, -1.004, 0)) for x in (-.72, -.38)],
-        *[box((.085, .012, .24), INK, .002, (x, -1.004, .4)) for x in (-.72, -.38)], box((.66, .012, .04), INK, .002, (-.55, -1.004, .22)),
-        plate(glass, .012, INK, .002, loc=(.62, -1.004, .24)),
+        *[plate(arrow(x, .5), .012, paint('#4f2f17', .6, 0), .002, loc=(0, -1.004, 0)) for x in (-.72, -.38)],
+        *[box((.085, .012, .24), paint('#4f2f17', .6, 0), .002, (x, -1.004, .4)) for x in (-.72, -.38)], box((.66, .012, .04), paint('#4f2f17', .6, 0), .002, (-.55, -1.004, .22)),
+        plate(glass, .012, paint('#4f2f17', .6, 0), .002, loc=(.62, -1.004, .24)),
     ], rot=(0, 0, -36))
 
 
@@ -469,7 +485,7 @@ def cutlery():
     head += [(.316, .58), (.305, .46), (.25, .36), (.15, .28), (.075, .18), (.052, .06), (.065, -.35)]
 
     def handle():
-        grip = lathe([(0, -1.32), (.1, -1.32), (.15, -1.26), (.135, -.8), (.1, -.36), (0, -.36)], BLACK, .05)
+        grip = lathe([(0, -1.32), (.1, -1.32), (.15, -1.26), (.135, -.8), (.1, -.36), (0, -.36)], paint(RED), .05)
         collar = lathe([(0, -.38), (.108, -.38), (.108, -.3), (.07, -.24), (0, -.24)], CHROME, .015)
         pins = [lathe([(0, 0), (.035, 0), (.03, .02), (0, .024)], CHROME, .006, loc=(0, -.118 - i * .008, -.62 - i * .42), rot=(90, 0, 0)) for i in range(2)]
         for o in (grip, collar):
@@ -488,15 +504,15 @@ def calendar():
     days = [(i, j) for j in range(4) for i in range(5)]
     cell = lambda i, j: (-.7 + i * .35, .16 - j * .29)
     group([
-        box((2.04, .34, 2.0), SATIN, .1, (0, .0, 0)),
+        box((2.04, .34, 2.0), paint('#b02a24'), .1, (0, .0, 0)),
         *[box((1.92, .03, 1.5), PAPER, .012, (0, -.17 - k * .022, -.2 - k * .004), (0, (k - 1) * .35, 0)) for k in range(3)],
         sheet(-.96, -.96, .96, .55, WHITE, curl, 0, .014),
-        box((2.06, .44, .46), BLACK, .09, (0, -.06, .77)),
+        box((2.06, .44, .46), paint(RED), .09, (0, -.06, .77)),
         # Every ring passes through its own punched hole.
         *[lathe([(0, 0), (.06, 0), (.06, .012), (0, .012)], SHADE, .004, loc=(-.72 + k * .288, -.278, .76), rot=(90, 0, 0)) for k in range(6)],
         *[tube([(-.72 + k * .288, -.27, .76), (-.72 + k * .288, -.34, .95), (-.72 + k * .288, -.17, 1.17), (-.72 + k * .288, .08, 1.12), (-.72 + k * .288, .16, .95)], .032, CHROME) for k in range(6)],
-        *[plate([(x * .12, z * .1) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .02, SHADE if (i + j) % 7 else INK, .006, .03, (cell(i, j)[0], -.275, cell(i, j)[1])) for i, j in days if (i, j) not in ((2, 1), (3, 1), (2, 2), (3, 2), (4, 3))],
-        lathe([(0, 0), (.34, 0), (.36, .03), (.34, .06), (0, .06)], BLACK, .02, loc=(.175, -.27, -.275), rot=(90, 0, 0)),
+        *[plate([(x * .12, z * .1) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .02, paint('#b7c4e6', .5, 0) if (i + j) % 7 else paint(RED, .4), .006, .03, (cell(i, j)[0], -.275, cell(i, j)[1])) for i, j in days if (i, j) not in ((2, 1), (3, 1), (2, 2), (3, 2), (4, 3))],
+        lathe([(0, 0), (.34, 0), (.36, .03), (.34, .06), (0, .06)], paint(GREEN), .02, loc=(.175, -.27, -.275), rot=(90, 0, 0)),
         tube([(-.0, -.35, -.27), (.12, -.35, -.4), (.36, -.35, -.13)], .042, WHITE),
     ], rot=(-8, 6, 24))
 
@@ -504,7 +520,7 @@ def calendar():
 def star():
     """A soft, inflated star: the thickness grows with the distance from the edge."""
     edge = rounded(starry(1.25, .66), .3, 14, closed=True)
-    flat = plate(edge, .02, BLACK, .001)
+    flat = plate(edge, .02, paint(YELLOW), .001)
 
     def depth(p):
         d = min((p - (a + (b - a) * max(0, min(1, (p - a).dot(b - a) / (b - a).length_squared)))).length for a, b in zip(edge, edge[1:] + edge[:1]))
@@ -527,11 +543,11 @@ def pin():
     head = [(0, .0), (.035, .02)] + [(math.cos(a) * r, up + math.sin(a) * r) for a in (a0 + (math.pi / 2 - a0) * k / 40 for k in range(41))]
     face = -.7
     group([
-        lathe(head, BLACK, .02, seg=256),
+        lathe(head, paint(RED), .02, seg=256),
         lathe([(.36, 0), (.52, 0), (.54, .2), (.5, .25), (.45, .24), (.42, .1), (.36, .1)], CHROME, .025, loc=(0, face, up), rot=(90, 0, 0)),
         lathe([(0, 0), (.45, 0), (.44, .2), (.3, .195), (0, .19)], WHITE, .02, loc=(0, face, up), rot=(90, 0, 0)),
     ], rot=(0, 12, 8))
-    for a, b, h, m in ((.0, .3, .05, BLACK), (.42, .54, .035, CHROME), (.7, .77, .03, BLACK)):
+    for a, b, h, m in ((.0, .3, .05, paint(RED)), (.42, .54, .035, CHROME), (.7, .77, .03, paint(RED))):
         lathe([(a, -.12), (b, -.12), (b, -.12 + h), (a, -.12 + h)], m, .012, loc=(-.0, 0, -.02))
 
 
@@ -547,7 +563,7 @@ def bag():
     for k in range(levels):
         faces += [(k * 8 + i, k * 8 + (i + 1) % 8, (k + 1) * 8 + (i + 1) % 8, (k + 1) * 8 + i) for i in range(8)]
     faces.append(tuple(range(7, -1, -1)))
-    body = mesh('bag', verts, faces, WHITE)
+    body = mesh('bag', verts, faces, paint(TEAL))
     for p in body.data.polygons:
         p.use_smooth = False
     s = body.modifiers.new('solid', 'SOLIDIFY')
@@ -558,16 +574,16 @@ def bag():
     front = lambda x, z: Vector((x, -d * (1 - .1 * (z + h / 2) / h) - .012, z))
     cord = lambda y, lift: [(-.42, y, .72), (-.42, y * 1.06, 1.0), (-.28, y * .9, 1.42 + lift), (0, y * .8, 1.58 + lift), (.28, y * .9, 1.42 + lift), (.42, y * 1.06, 1.0), (.42, y, .72)]
     tag = group([
-        plate([(-.15, -.26), (.15, -.26), (.15, .16), (.07, .27), (-.07, .27), (-.15, .16)], .035, BLACK, .01, .02, holes=[ring(.035, 24, (0, .18))]),
+        plate([(-.15, -.26), (.15, -.26), (.15, .16), (.07, .27), (-.07, .27), (-.15, .16)], .035, paint(RED), .01, .02, holes=[ring(.035, 24, (0, .18))]),
         plate(starry(.085, .042, (0, -.04)), .012, WHITE, .003, loc=(0, -.02, 0)),
     ], (.47, -.53, .3), (0, -14, 0))
     group([
         body, tag,
-        sheet(-.935, .74, .935, .97, WHITE, front, .004, .016),
-        sheet(-.93, -.62, .93, -.2, SATIN, front, .002, .01), sheet(-.93, -.15, .93, -.12, SATIN, front, .002, .01), sheet(-.93, -.7, .93, -.67, SATIN, front, .002, .01),
-        wrap(plate(ring(.3), .05, WHITE, .015, loc=(0, -.03, -.41)), front), wrap(plate(starry(.19, .095), .05, BLACK, .015, .02, (0, -.07, -.41)), front),
+        sheet(-.935, .74, .935, .97, paint(TEAL), front, .004, .016),
+        sheet(-.93, -.62, .93, -.2, WHITE, front, .002, .01), sheet(-.93, -.15, .93, -.12, WHITE, front, .002, .01), sheet(-.93, -.7, .93, -.67, WHITE, front, .002, .01),
+        wrap(plate(ring(.3), .05, paint(YELLOW), .015, loc=(0, -.03, -.41)), front), wrap(plate(starry(.19, .095), .05, WHITE, .015, .02, (0, -.07, -.41)), front),
         *[lathe([(.045, 0), (.09, 0), (.09, .02), (.07, .035), (.045, .02)], CHROME, .01, loc=(x, -d * .91 - .03, .84), rot=(90, 0, 0)) for x in (-.42, .42)],
-        tube(cord(-d * .91 - .04, 0), .05, BLACK, twist=3), tube(cord(d * .9, .05), .05, BLACK, twist=3),
+        tube(cord(-d * .91 - .04, 0), .05, paint(CREAM, .5, .1), twist=3), tube(cord(d * .9, .05), .05, paint(CREAM, .5, .1), twist=3),
         tube([(.42, -.48, .95), (.5, -.52, .72), (.5, -.56, .5)], .012, SATIN),
     ], rot=(0, 5, 30))
 
@@ -576,7 +592,7 @@ def tick():
     reeds = lambda a, r, z: -.014 * (.5 + .5 * math.cos(a * 72)) if r > 1.14 and abs(z) < .12 else 0
     check = [(-.6, .06), (-.44, .24), (-.17, -.03), (.46, .58), (.63, .4), (-.17, -.4)]
     group([
-        lathe([(0, -.2), (1.12, -.2), (1.17, -.15), (1.17, .15), (1.12, .2), (1.0, .2), (.95, .14), (0, .14)], BLACK, .035, rot=(90, 0, 0), seg=1152, relief=reeds, fine=.03),
+        lathe([(0, -.2), (1.12, -.2), (1.17, -.15), (1.17, .15), (1.12, .2), (1.0, .2), (.95, .14), (0, .14)], paint(GREEN), .035, rot=(90, 0, 0), seg=1152, relief=reeds, fine=.03),
         lathe([(.9, .13), (.9, .165), (.945, .165), (.945, .13)], CHROME, .012, rot=(90, 0, 0), seg=256),
         *[lathe([(0, .13), (.026, .13), (.022, .155), (0, .16)], CHROME, .006, loc=(math.cos(TAU * k / 24) * .82, 0, math.sin(TAU * k / 24) * .82), rot=(90, 0, 0)) for k in range(24)],
         plate(check, .2, WHITE, .05, .06, (-.01, -.2, -.07)),
@@ -586,20 +602,20 @@ def tick():
 def bill():
     # Paper fresh off the printer: the top leans back and the foot curls forward.
     roll = lambda x, z: Vector((x, .16 * math.sin(z * 1.5) - .5 * max(0, -z - .75) ** 1.7 + .02 * math.sin(x * 2), z + .12 * max(0, -z - .75)))
-    row = lambda z, left, right: [sheet(-.62, z, -.62 + left, z + .055, INK, roll, 0, .008, bevel=0), sheet(.62 - right, z, .62, z + .055, INK, roll, 0, .008, bevel=0)]
+    row = lambda z, left, right: [sheet(-.62, z, -.62 + left, z + .055, paint('#3a4160', .55, 0), roll, 0, .008, bevel=0), sheet(.62 - right, z, .62, z + .055, paint('#3a4160', .55, 0), roll, 0, .008, bevel=0)]
     group([
         sheet(-.82, -1.35, .82, 1.3, WHITE, roll, -.026, .026, teeth=(11, .1)),
-        wrap(plate(ring(.15), .03, BLACK, .008, loc=(0, 0, 1.04)), roll), wrap(plate(starry(.085, .042), .03, WHITE, .006, loc=(0, -.02, 1.04)), roll),
+        wrap(plate(ring(.15), .03, paint(VIOLET), .008, loc=(0, 0, 1.04)), roll), wrap(plate(starry(.085, .042), .03, WHITE, .006, loc=(0, -.02, 1.04)), roll),
         sheet(-.3, .77, .3, .82, SHADE, roll, 0, .008, bevel=0),
         *row(.56, .5, .2), *row(.4, .62, .24), *row(.24, .42, .2), *row(.08, .56, .22),
         *[sheet(-.62 + k * .104, -.06, -.62 + k * .104 + .06, -.04, SHADE, roll, 0, .008, bevel=0) for k in range(12)],
-        sheet(-.64, -.36, .64, -.14, BLACK, roll, 0, .02), sheet(-.54, -.275, -.16, -.22, WHITE, roll, .02, .008, bevel=0), sheet(.22, -.285, .54, -.21, WHITE, roll, .02, .008, bevel=0),
-        *barcode(-.58, -.86, 1.16, .34, INK, roll, 0, 2),
+        sheet(-.64, -.36, .64, -.14, paint(VIOLET), roll, 0, .02), sheet(-.54, -.275, -.16, -.22, WHITE, roll, .02, .008, bevel=0), sheet(.22, -.285, .54, -.21, WHITE, roll, .02, .008, bevel=0),
+        *barcode(-.58, -.86, 1.16, .34, paint('#3a4160', .55, 0), roll, 0, 2),
     ], rot=(-6, 8, 24))
 
 
 def ticket():
-    def stub(mat, ink, loc, rot):
+    def stub(mat, ink, star, loc, rot):
         side = lambda s: [(s * 1.4 - s * .2 * math.sin(math.pi * k / 14), -s * .2 * math.cos(math.pi * k / 14)) for k in range(15)]
         wave = lambda x, z: Vector((x, .05 * math.sin(x * 1.9), z))
         shape = [(-1.4, -.76), (1.4, -.76)] + side(1) + [(1.4, .76), (-1.4, .76)] + side(-1)
@@ -609,39 +625,39 @@ def ticket():
         return group([
             wrap(plate(shape, .09, mat, .02, holes=[ring(.028, 20, (.66, -.6 + k * .2)) for k in range(7)]), wave, .06),
             wrap(plate(rim(0), .02, ink, .005, .06, holes=[rounded(inner, .05, closed=True)], loc=(0, 0, 0)), on, .06),
-            wrap(plate(starry(.4, .2), .08, ink, .025, .04, (-.33, -.02, .0)), on, .06),
+            wrap(plate(starry(.4, .2), .08, star, .025, .04, (-.33, -.02, .0)), on, .06),
             *[sheet(x, z, x + .22, z + .045, ink, on, 0, .012, bevel=0) for x, z in ((-1.0, .42), (-1.0, -.46), (.13, .42), (.13, -.46))],
             *[sheet(.84 + z * .0, z, 1.12, z + w, ink, on, 0, .012, bevel=0) for z, w in ((-.5, .05), (-.4, .02), (-.34, .07), (-.22, .02), (-.16, .04), (-.08, .02), (-.02, .07), (.1, .03), (.17, .02), (.23, .06), (.33, .02), (.39, .05), (.48, .02))],
         ], loc, rot)
 
-    group([stub(WHITE, SATIN, (.12, .16, .2), (0, -13, 0)), stub(BLACK, WHITE, (0, 0, 0), (0, 0, 0))], rot=(-8, -17, 24))
+    group([stub(paint(YELLOW), paint('#8a4b00'), paint('#8a4b00'), (.12, .16, .2), (0, -13, 0)), stub(paint(VIOLET), WHITE, paint(YELLOW), (0, 0, 0), (0, 0, 0))], rot=(-8, -17, 24))
 
 
 def wallet():
     frame = lambda w, h, y: [(-w, y, -h), (w, y, -h), (w, y, h), (-w, y, h)]
     card = lambda mat, ink, loc, tilt: group([
         box((1.62, .04, 1.0), mat, .018), sheet(-.81, .26, .81, .4, ink, lambda x, z: Vector((x, -.021, z)), 0, .004, bevel=0),
-        box((.2, .012, .15), CHROME, .02, (-.56, -.022, .1)), *[sheet(.1 + k * .16, .08, .2 + k * .16, .13, ink, lambda x, z: Vector((x, -.021, z)), 0, .004, bevel=0) for k in range(4)],
+        box((.2, .012, .15), GOLD, .02, (-.56, -.022, .1)), *[sheet(.1 + k * .16, .08, .2 + k * .16, .13, ink, lambda x, z: Vector((x, -.021, z)), 0, .004, bevel=0) for k in range(4)],
     ], loc, (0, tilt, 0))
     group([
-        card(STEEL, INK, (.1, .13, .62), 5), card(WHITE, INK, (-.1, .02, .56), -4), card(SATIN, WHITE, (.04, -.09, .42), 1),
+        card(paint(BLUE), WHITE, (.1, .13, .62), 5), card(paint(GREEN), WHITE, (-.1, .02, .56), -4), card(paint(YELLOW), paint('#8a4b00'), (.04, -.09, .42), 1),
         # Two padded covers round the cards, joined by the fold on the left.
-        box((2.2, .2, 1.56), LEATHER, .09, (0, .24, 0)), box((2.2, .2, 1.5), LEATHER, .09, (0, -.23, -.02)),
-        tube([(-1.02, 0, -.7), (-1.04, 0, 0), (-1.02, 0, .68)], .29, LEATHER),
+        box((2.2, .2, 1.56), paint('#a9562a', .36, .2, 0, (34, .28, .02), 'leather'), .09, (0, .24, 0)), box((2.2, .2, 1.5), paint('#a9562a', .36, .2, 0, (34, .28, .02), 'leather'), .09, (0, -.23, -.02)),
+        tube([(-1.02, 0, -.7), (-1.04, 0, 0), (-1.02, 0, .68)], .29, paint('#a9562a', .36, .2, 0, (34, .28, .02), 'leather')),
         *stitches(frame(.98, .65, -.325)[:3] + [(-.86, -.325, .63)], gap=.085),
         *stitches([(-.86, -.325, .63), (-.86, -.325, -.65)], gap=.085),
         # The strap comes over from the back and snaps shut.
-        box((.78, .12, .5), LEATHER, .055, (.82, -.36, 0)), tube([(1.12, -.3, 0), (1.21, -.05, 0), (1.12, .25, 0)], .05, LEATHER),
+        box((.78, .12, .5), paint('#a9562a', .36, .2, 0, (34, .28, .02), 'leather'), .055, (.82, -.36, 0)), tube([(1.12, -.3, 0), (1.21, -.05, 0), (1.12, .25, 0)], .05, paint('#a9562a', .36, .2, 0, (34, .28, .02), 'leather')),
         *stitches([(1.1, -.418, .18), (.53, -.418, .18), (.53, -.418, -.18), (1.1, -.418, -.18)], gap=.075, size=.012),
-        lathe([(0, 0), (.14, 0), (.15, .02), (.13, .05), (.1, .045), (.085, .06), (0, .075)], CHROME, .012, loc=(.72, -.415, 0), rot=(90, 0, 0)),
-        plate(starry(.15, .075), .03, CHROME, .01, .01, (-.52, -.34, .32)),
+        lathe([(0, 0), (.14, 0), (.15, .02), (.13, .05), (.1, .045), (.085, .06), (0, .075)], GOLD, .012, loc=(.72, -.415, 0), rot=(90, 0, 0)),
+        plate(starry(.15, .075), .03, GOLD, .01, .01, (-.52, -.34, .32)),
     ], rot=(-8, 8, 26))
 
 
 # ---------------------------------------------------------------- the studio
 
 OBJECTS = {f.__name__: f for f in (cup, bell, dumbbell, books, medicine, parcel, cutlery, calendar, star, pin, bag, tick, bill, ticket, wallet)}
-BIG = {'cup', 'bell', 'dumbbell', 'books', 'medicine', 'parcel'}
+BIG = {'cutlery', 'cup', 'bell', 'dumbbell', 'books', 'medicine', 'parcel'}
 # How far the camera looks down.
 TILT = {'bell': 16, 'books': 24, 'parcel': 28, 'medicine': 18, 'cup': 22, 'pin': 16, 'bag': 14}
 
