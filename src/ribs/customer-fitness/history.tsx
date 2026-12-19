@@ -9,7 +9,7 @@ import { Text } from '../../text';
 import { space, type, useTheme } from '../../theme';
 import { Action, Card, ConfirmDialog, Copy, DateGroupCard, EmptyState, Notice, Pressable, Segmented, Skeleton } from '../../ui';
 import { TrendAreaChart } from '../customer-home/home/chart';
-import { groupByDay, type DayGroup } from '../customer-home/home/shared';
+import { groupByDay, shortDay, type DayGroup } from '../customer-home/home/shared';
 import type { Portal } from '../customer-home/interactor';
 import { describeSet, exerciseBests, fitnessBadges, validateBodyWeight } from './stats';
 import { FitnessField, FitnessSheet, FitnessSuccess, fitnessStyles, refreshFitness } from './view';
@@ -102,7 +102,7 @@ export function WorkoutHistory({ rib, home, today, fitness, close }: {
   const savedToday = weights?.find(weight => weight.on_date === today);
   const points = useMemo(() => weightChartEntries(weights ?? []).map(weight => {
     const date = rib.date(weight.on_date);
-    return { label: weight.on_date.slice(5), tagLabel: date, value: weight.kg, display: weight.kg + ' kg', caption: date };
+    return { label: shortDay.format(new Date(weight.on_date)), tagLabel: date, value: weight.kg, display: weight.kg + ' kg', caption: date };
   }), [rib, weights]);
   const rows = useMemo(() => {
     if (!fitness.data) return [];

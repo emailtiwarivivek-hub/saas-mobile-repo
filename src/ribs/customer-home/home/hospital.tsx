@@ -87,6 +87,9 @@ const styles = StyleSheet.create({
 });
 
 const foods: Record<string, string> = { after: 'After food', before: 'Before food', with: 'With food', 'empty stomach': 'Empty stomach', any: 'Any time' };
+type Prescription = NonNullable<Home['prescriptions']>[number];
+const doseMeta = (p: Prescription) => [p.dose, p.route, foods[p.food] ?? p.food, p.notes].filter(Boolean).join(' · ');
+const doseCount = (count: number) => count + (count === 1 ? ' dose' : ' doses');
 const windows = ['Morning', 'Afternoon', 'Evening', 'Night'];
 function timeWindow(minutes: number) {
   const hour = minutes / 60;
@@ -159,14 +162,13 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
     ...remaining.map(dose => ({ ...dose, day: clock.day })),
     ...tomorrowDoses.map(dose => ({ ...dose, day: tomorrow })),
   ].slice(0, 5);
-  const doseDetail = (p: typeof active[number]) => [p.medicine, p.dose, p.route, p.food, p.notes].filter(Boolean).join(' · ');
   const a = home.admission;
   const billDue = home.bills?.reduce((sum, bill) => sum + Math.max(0, bill.due), 0) ?? 0;
   const elapsed = doses.filter(d => d.time < clock.time).length;
   const counts = windows.map(() => 0);
   for (const dose of doses) counts[timeWindow(toMinutes(dose.time))]++;
   const bars = windows.map((label, index) => ({
-    label, value: counts[index], figure: counts[index], caption: label,
+    label, value: counts[index], figure: doseCount(counts[index]), caption: label,
   }));
   const bills = useMemo(() => groupByDay(home.bills ?? [], bill => bill.due_on, rib)
     .sort((a, b) => b.day.localeCompare(a.day)), [home.bills, rib]);
@@ -231,7 +233,7 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
         <Figures items={[
           { label: 'Doses today', value: `${elapsed}/${doses.length}`, caption: 'Scheduled times passed',
             icon: <DonutRing progress={doses.length ? elapsed / doses.length : 0} size={24} strokeWidth={3} />,
-            detail: doses.length ? doses.map((d, i) => <Copy key={`${d.time}/${i}`}>{d.time} · {doseDetail(d.p)}</Copy>) : undefined },
+            detail: doses.length ? doses.map((d, i) => <Copy key={`${d.time}/${i}`}>{d.time} · {[d.p.medicine, doseMeta(d.p)].filter(Boolean).join(' · ')}</Copy>) : undefined },
           { label: 'Bill due', icon: SolidReceipt, value: hidden ? hiddenFigure : <CountUp amount={billDue} format={rib.shortMoney} />, a11yValue: money(billDue),
             caption: 'Settle at billing desk', detail: home.bills?.length ? home.bills.map(b => (
               <View key={b.number}>{billRow(rib, b, clock.day)}</View>
@@ -243,7 +245,7 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
         {a && noDoses ? <Copy muted>No upcoming doses scheduled.</Copy> : null}
         {showReminderHint ? <Copy muted>Turn on reminders in Profile.</Copy> : null}
       </Card></Entrance> : null}
-      {hasCare ? <SoftBarChart title="Daily dose schedule" bars={bars} unit="doses" selectedIndex={timeWindow(toMinutes(clock.time))} /> : null}
+      {hasCare ? <SoftBarChart title="Daily dose schedule" bars={bars} selectedIndex={timeWindow(toMinutes(clock.time))} /> : null}
       {home.diet_plan ? <NutritionTargets diet={home.diet_plan} /> : null}
       {!!doses.length && (
         <Entrance>
@@ -254,7 +256,7 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
                 const { time, p } = d;
                 const past = time < clock.time;
                 const isNext = !!laterToday && time === laterToday.time;
-                const meta = [p.dose, p.route, p.food, p.notes].filter(Boolean).join(' · ');
+                const meta = doseMeta(p);
                 const statusLabel = past
                   ? 'Time passed'
                   : isNext
@@ -402,7 +404,7 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
         rows={tomorrowDoses.map(({ p, time }, index) => (
           <View key={time + '/' + index} style={{ gap: 2 }}>
             <Copy heading>{time} · {p.medicine}</Copy>
-            <Copy muted>{[p.dose, p.route, p.food, p.notes].filter(Boolean).join(' · ')}</Copy>
+            <Copy muted>{doseMeta(p)}</Copy>
           </View>
         ))}
       />
@@ -410,7 +412,7 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
         title="As needed"
         revisions={asNeeded}
         rows={asNeeded.map((p) => {
-          const detail = [p.dose, p.route, p.food, p.notes].filter(Boolean).join(' · ');
+          const detail = doseMeta(p);
           return (
             <View key={p.medicine + '/' + p.starts_on} style={{ gap: 2 }}>
               <Copy heading>{p.medicine}</Copy>

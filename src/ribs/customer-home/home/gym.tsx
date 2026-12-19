@@ -15,13 +15,15 @@ import { byClassTime, CustomerClassesRouter, hasStarted } from '../../customer-c
 import { MyWorkouts } from '../../customer-fitness/router';
 import { statusFill } from '../../../verticals';
 import type { Portal } from '../interactor';
-import { dayDiff, bounded, groupByDay, total } from './shared';
+import { dayDiff, bounded, groupByDay, shortDay, total } from './shared';
 import { SoftBarChart } from './chart';
 import { BusinessArt } from './art';
 import { CounterPass } from './barcode';
 import { PayDue, payable } from './pay';
 import { Deck, DeckPill, type DeckCard } from './deck';
 
+// Eight labels share the width, so day and month as numbers.
+const weekLabel = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'numeric', timeZone: 'UTC' });
 const weekLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const activityPeriods = ['8 Weeks', 'This week'] as const;
 const dayMs = 86400000;
@@ -102,7 +104,7 @@ function GymActivity({ rib, weeks, days, today, checkInCount }: {
   const limited = weekTotal === undefined ? checkInCount >= checkInLimit : weekTotal > daily.reduce((sum, bar) => sum + bar.value, 0);
   const dailyBars = limited ? daily.map((bar) => ({ ...bar, caption: bar.caption + ' · Recent check-ins only' })) : daily;
   const weekly = weeks?.slice(-8).map(({ week, visits }) => ({
-    key: week, label: week.slice(5).replace('-', '/'), value: visits, figure: visitLabel(visits), caption: 'Week of ' + rib.date(week),
+    key: week, label: weekLabel.format(new Date(week)), tagLabel: shortDay.format(new Date(week)), value: visits, figure: visitLabel(visits), caption: 'Week of ' + rib.date(week),
   })) ?? [];
   const active = weekly.length ? period : activityPeriods[1];
   const selectedDay = Math.round((Date.parse(today) - monday) / dayMs);
@@ -154,8 +156,9 @@ export function GymHome({ rib, home, classes, refresh, openPass }: {
       pill: <DeckPill label={status} />,
       status,
       stops: [
-        { caption: 'Started', place: rib.date(membership.starts_on) },
-        { caption: membership.ends_on === today ? 'Last day' : days + (days === 1 ? ' day left' : ' days left'),
+        { caption: membership.starts_on > today ? 'Starts' : 'Started', place: rib.date(membership.starts_on) },
+        { caption: membership.starts_on > today ? 'Ends' : membership.ends_on < today ? 'Ended' :
+          membership.ends_on === today ? 'Last day' : days + (days === 1 ? ' day left' : ' days left'),
           place: rib.date(membership.ends_on) },
       ],
       revision: membership,
@@ -166,8 +169,11 @@ export function GymHome({ rib, home, classes, refresh, openPass }: {
   const checkIns = groupByDay(home.checkins ?? [], (visit) => visit.at, rib)
     .sort((a, b) => b.day.localeCompare(a.day));
   const visitCounts = new Map(checkIns.map(({ day, items }) => [day, items.length]));
-  const visits = checkIns.filter(({ day }) => day <= today && dayDiff(today, day) < 30).flatMap(({ items }) => items);
-  const visitsLabel = bounded(visits.length, checkInLimit);
+  // The check-in list stops at the latest 20, so the count comes from the weekly totals: this week and the three before.
+  const fourWeeks = home.visits_by_week?.slice(-4);
+  const visits = checkIns.filter(({ day }) => day <= today && (!fourWeeks?.length || day >= fourWeeks[0].week)).flatMap(({ items }) => items);
+  const visitCount = fourWeeks?.length ? fourWeeks.reduce((sum, week) => sum + week.visits, 0) : visits.length;
+  const visitsLabel = (count: number) => String(fourWeeks?.length ? count : bounded(count, checkInLimit));
   const hasActivity = home.checkins !== undefined || !!home.visits_by_week?.length;
   return (
     <>
@@ -185,8 +191,12 @@ export function GymHome({ rib, home, classes, refresh, openPass }: {
       </Entrance>
       <CounterPass code={home.personal_info?.code} open={openPass} />
       <Figures items={[
-        { label: 'Visits (30d)', icon: SolidDumbbell, value: <CountUp amount={visits.length} format={(count) => String(bounded(Math.round(count), checkInLimit))} />,
-          a11yValue: String(visitsLabel), detail: visits.length ? visits.map((v) => <Copy key={v.id}>{rib.timestamp(v.at)} {v.site}</Copy>) : undefined },
+        { label: 'Visits', caption: fourWeeks?.length ? 'Last 4 weeks' : 'Latest check-ins', icon: SolidDumbbell,
+          value: <CountUp amount={visitCount} format={(count) => visitsLabel(Math.round(count))} />, a11yValue: visitsLabel(visitCount),
+          detail: visits.length ? <>
+            {visitCount > visits.length ? <Copy muted>Your latest {visits.length} check-ins</Copy> : null}
+            {visits.map((v) => <Copy key={v.id}>{[rib.timestamp(v.at), v.site].filter(Boolean).join(' · ')}</Copy>)}
+          </> : undefined },
         { label: 'Dues', value: hidden ? hiddenFigure : <CountUp amount={owing} format={rib.shortMoney} />, a11yValue: hidden ? hiddenFigure : rib.money(owing),
           caption: owing === 0 ? 'All clear' : home.online_payment_available ? 'Pay online or at the desk' : 'Pay at front desk',
           icon: owing === 0 ? <Check size={16} color={c.success} /> : SolidWallet,

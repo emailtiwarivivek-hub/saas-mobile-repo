@@ -8,7 +8,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../text';
 import { Action, EmptyState, Pressable, Card, ConfirmDialog, DateGroupCard, DetailSheet, FilterChip, LedgerRow, ListPage, Notice, SearchField } from '../../ui';
 import { Entrance, RefreshRow, useTransition } from '../../motion';
-import { space, type, useTheme } from '../../theme';
+import { hiddenFigure, space, type, useBalanceHidden, useTheme } from '../../theme';
 import type { OrderSummary } from '../../lib/portal';
 import { ApiError, message } from '../../lib/api';
 import { buildReceiptHtml, shareReceipt, type ReceiptLine } from '../../lib/receipt';
@@ -80,9 +80,8 @@ const descriptions = {
   delivered: 'Delivered',
   cancelled: 'This order was cancelled',
 };
-const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const headlines = { placed: 'Order placed', preparing: 'Being prepared', ready: 'Ready to collect', delivered: 'Delivered', cancelled: 'Order cancelled' };
-const stageLabels = { placed: 'Received', preparing: 'Preparing', ready: 'Ready', delivered: 'Done' };
+const stageLabels = { placed: 'Placed', preparing: 'Preparing', ready: 'Ready', delivered: 'Delivered' };
 
 function TrackingBar({ status }: { status: keyof typeof stageLabels }) {
   const c = useTheme();
@@ -132,6 +131,7 @@ function Ticket({
   onPress?: () => void;
 }) {
   const c = useTheme();
+  const total = useBalanceHidden() ? hiddenFigure : rib.money(order.total);
   const open = openOrder(order);
   const cancelled = order.status === 'cancelled';
   const fill = statusFill(order.status) ?? c.tile;
@@ -144,7 +144,7 @@ function Ticket({
           <Text style={[type.text, type.mono, { fontWeight: '600', color: cancelled ? c.muted : c.ink }]}>#{order.number}</Text>
           <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>{when}</Text>
         </View>
-        <Text style={[type.label, type.mono, { fontWeight: '400', color: cancelled ? c.muted : c.ink, alignSelf: 'flex-start' }]}>{rib.money(order.total)}</Text>
+        <Text style={[type.label, type.mono, { fontWeight: '400', color: cancelled ? c.muted : c.ink, alignSelf: 'flex-start' }]}>{total}</Text>
       </View>
       <View style={[row, { justifyContent: 'space-between' }]}>
         <Text style={[type.text, { color: c.ink, fontWeight: '500' }]}>{headlines[order.status]}</Text>
@@ -152,7 +152,7 @@ function Ticket({
       </View>
     </Card>;
     return <Entrance><RefreshRow revision={order}>{onPress
-      ? <Pressable accessibilityRole="button" accessibilityLabel={'View order ' + order.number + ', ' + headlines[order.status] + ', ' + rib.money(order.total)} onPress={onPress}>{card}</Pressable>
+      ? <Pressable accessibilityRole="button" accessibilityLabel={'View order ' + order.number + ', ' + headlines[order.status] + ', ' + total} onPress={onPress}>{card}</Pressable>
       : card}</RefreshRow></Entrance>;
   }
   const currentStage = stages.findIndex(stage => stage === order.status);
@@ -165,7 +165,7 @@ function Ticket({
             <Text style={[type.heading, type.mono, { fontSize: 18, lineHeight: 24, color: c.ink }]}>#{order.number}</Text>
             <Text style={[type.text, { color: c.muted }]}>{when}</Text>
           </View>
-          {summary && <Text style={[type.text, type.mono, { color: cancelled ? c.muted : c.ink, textAlign: 'right' }]}>{rib.money(order.total)}</Text>}
+          {summary && <Text style={[type.text, type.mono, { color: cancelled ? c.muted : c.ink, textAlign: 'right' }]}>{total}</Text>}
         </View>
         <View style={[row, { justifyContent: 'space-between', minHeight: 52, borderTopWidth: 1, borderColor: c.line }]}>
           <View style={{ flex: 1, gap: 2 }}>
@@ -174,17 +174,17 @@ function Ticket({
           </View>
           <Round color={fill} icon={ChevronsRight} />
         </View>
-        {open && <View style={row} accessible accessibilityLabel={'Order progress: ' + label(order.status)}>
+        {open && <View style={row} accessible accessibilityLabel={'Order progress: ' + headlines[order.status]}>
           {stages.map((stage, index) => <View key={stage} style={{ flex: 1, gap: 4 }}>
             <View style={{ height: 4, borderRadius: 2, backgroundColor: index <= currentStage ? parcelTones.green : c.line }} />
-            <Text style={[type.label, { fontSize: 12, color: stage === order.status ? c.ink : c.muted }]}>{label(stage)}</Text>
+            <Text style={[type.label, { fontSize: 12, color: stage === order.status ? c.ink : c.muted }]}>{stageLabels[stage]}</Text>
           </View>)}
         </View>}
       </Card>
     </View>
   );
   return <Entrance><RefreshRow revision={order}>
-    <Pressable accessibilityRole="button" accessibilityLabel={'View order ' + order.number + ', ' + headlines[order.status] + ', ' + when + ', ' + rib.money(order.total)} onPress={onPress}>
+    <Pressable accessibilityRole="button" accessibilityLabel={'View order ' + order.number + ', ' + headlines[order.status] + ', ' + when + ', ' + total} onPress={onPress}>
       {header}
     </Pressable>
   </RefreshRow></Entrance>;
@@ -292,6 +292,8 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
   const hasBreakdown = order.subtotal !== undefined || order.discount !== undefined || order.tax !== undefined;
   const charges = Math.round((order.total - itemsTotal) * 100) / 100;
   const count = order.items.reduce((n, item) => n + item.qty, 0);
+  // Only cash is still owed, and only until the order is handed over.
+  const toPay = openOrder(order) && (order.payment_mode ?? 'cash') === 'cash';
   // Cards on the sheet, like a delivery app's cart: status, items, note, bill.
   return <Entrance><RefreshRow revision={order}><View style={{ gap: 12 }}>
     <Card style={{ gap: 12 }}>
@@ -350,7 +352,7 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
             color={charges < 0 ? accent : undefined} />}
         </>
       )}
-      <Line strong name={cancelled ? 'Total' : 'To pay'} value={rib.money(order.total)} color={cancelled ? c.muted : c.success} />
+      <Line strong name={toPay ? 'To pay' : 'Total'} value={rib.money(order.total)} color={cancelled ? c.muted : toPay ? c.success : c.ink} />
     </Card>
     {!openOrder(order) ? <OrderReceipt key={order.number} rib={rib} order={order} /> : null}
     {order.status === 'delivered' && reorder && <Action primary label="Reorder" onPress={reorder} />}
@@ -518,6 +520,8 @@ export function CustomerOrdersRouter({
 }) {
   const c = useTheme();
   const accent = c.dark ? rib.config.tint : rib.config.accent;
+  const hidden = useBalanceHidden();
+  const shown = (amount: number) => hidden ? hiddenFigure : rib.money(amount);
   const [selected, select] = useState(initialOrder);
   const [query, setQuery] = useState('');
   const [period, setPeriod] = useState<(typeof periods)[number]>('All time');
@@ -579,11 +583,11 @@ export function CustomerOrdersRouter({
     <Entrance key={item.day || 'undated'}>
       <DateGroupCard
         date={item.day ? rib.date(item.day) : 'Date unavailable'}
-        total={rib.money(item.items.reduce((sum, { order }) => sum + (order.status === 'cancelled' ? 0 : order.total), 0))}
+        total={shown(item.items.reduce((sum, { order }) => sum + (order.status === 'cancelled' ? 0 : order.total), 0))}
       >
         {item.items.map(({ order, time }) => (
           <RefreshRow key={order.number} revision={order}>
-            <OrderLedgerRow number={order.number} outlet={order.outlet ?? ''} amount={rib.money(order.total)}
+            <OrderLedgerRow number={order.number} outlet={order.outlet ?? ''} amount={shown(order.total)}
               time={time} cancelled={order.status === 'cancelled'} rating={order.rating}
               canRate={!!order.track_token} color={accent} open={select}
               reorder={reorder ? reorderNumber : undefined} rate={setRatingTarget} />
@@ -665,8 +669,8 @@ export function CustomerOrdersRouter({
           ) : null}
           <View style={[row, historyStyles.summary]}>
             <Text style={[type.label, type.mono, historyStyles.summaryText, { color: c.muted }]}>
-              {statementPartial ? 'Recent orders this month' : 'This month'}{' · '}
-              <Text style={{ color: c.ink, fontWeight: '600' }}>{rib.money(monthTotal)}</Text>
+              {statementPartial ? 'Latest orders this month' : 'This month'}{' · '}
+              <Text style={{ color: c.ink, fontWeight: '600' }}>{shown(monthTotal)}</Text>
             </Text>
             <Action compact label={statementReady ? 'PDF ready · Open again' : 'PDF statement'}
               disabled={monthOrders.length === 0} loading={statementBusy} onPress={onShareStatement} />
@@ -682,7 +686,7 @@ export function CustomerOrdersRouter({
           <Entrance>
             <View style={[row, historyStyles.summary]}>
               <Text accessibilityRole="header" style={[c.heading, { color: c.ink }]}>Earlier</Text>
-              {recent ? <Text style={[type.label, { color: c.muted }]}>Recent 10+</Text> : null}
+              {recent ? <Text style={[type.label, { color: c.muted }]}>Latest 10 orders</Text> : null}
             </View>
           </Entrance>
           <View style={{ gap: space.md, paddingBottom: space.md }}>{groups.map(renderDay)}</View>

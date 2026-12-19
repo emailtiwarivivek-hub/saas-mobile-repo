@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Text, TextInput } from '../../text';
 import {
   Beef, CakeSlice, ChevronRight, Coffee, Cookie, Croissant, CupSoda, Drumstick, Egg, Fish, Heart, IceCreamCone, LayoutGrid,
-  Leaf, Percent, Pizza, Salad, Sandwich, Soup, Star, Tag, Wine, type LucideIcon,
+  Leaf, Percent, Pizza, Salad, Sandwich, Soup, Star, Tag, Wine,
 } from 'lucide-react-native';
 import { AddStepper, Checkbox, EmptyState, Pressable, Action, Card, Chip, Copy, DetailSheet, FilterChip, HeroFigure, ListPage, Notice, SearchField } from '../../ui';
 import { hiddenFigure, inkOn, space, type, useBalanceHidden, useTheme } from '../../theme';
@@ -17,7 +17,7 @@ import type { ParcelIcon } from '../customer-home/home/parcels';
 import { useStore } from '../core';
 import {
   MenuInteractor, cartTotals, favouritesKey, isItemInPeriod, itemMealPeriodName, lineTotal, outletTags, parseFavourites,
-  quantityLimitError, resolveMealPeriod, trimFavourites, unit, validOptionIds,
+  quantityLimitError, resolveMealPeriod, tagLabel, trimFavourites, unit, validOptionIds,
   type Favourite, type Item, type Outlet,
 } from './interactor';
 
@@ -50,7 +50,8 @@ const menuStyles = StyleSheet.create({
   cartTotal: { flex: 1, minWidth: 112 },
 });
 
-const categoryIcons: [RegExp, LucideIcon][] = [
+const categoryIcons: [RegExp, ParcelIcon][] = [
+  [/^(north|south) indian/i, SolidFood],
   [/coffee|tea|chai|brew|espresso|latte/i, Coffee], [/pizza/i, Pizza], [/salad|bowl|healthy/i, Salad],
   [/cake|dessert|sweet|bakery|pastr/i, CakeSlice], [/soup/i, Soup], [/sandwich|burger|snack|wrap|roll/i, Sandwich],
   [/drink|juice|beverage|shake|soda|cold|smoothie/i, CupSoda], [/ice ?cream|gelato/i, IceCreamCone],
@@ -149,7 +150,7 @@ const ProductCard = memo(function ProductCard({
                   </View>
                 ) : (
                   <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: c.muted, opacity: inPeriod ? 1 : 0.65 }}>
-                    {i.groups.length ? 'Customisable' : i.tags.join(' · ') || i.category}
+                    {i.groups.length ? 'Customisable' : i.tags.map(tagLabel).join(' · ') || i.category}
                   </Text>
                 )}
               </Pressable>
@@ -294,7 +295,7 @@ function ItemSheet({
             </Pressable>
           </View>
           <HeroFigure value={rib.money(item.price)} />
-          {!!item.tags.length && <Copy muted>{item.tags.join(' · ')}</Copy>}
+          {!!item.tags.length && <Copy muted>{item.tags.map(tagLabel).join(' · ')}</Copy>}
           {inCart > 0 && <Copy muted>{inCart} already in your cart</Copy>}
         </Card>
         {item.groups.map((g) => (
@@ -348,12 +349,15 @@ function Field({
   change,
   kind = 'text',
   busy,
+  code,
 }: {
   label: string;
   value: string;
   change: (s: string) => void;
   kind?: string;
   busy: boolean;
+  /** An offer code: capitals, no corrections, 30 characters at most. */
+  code?: boolean;
 }) {
   const c = useTheme();
   const [focused, setFocused] = useState(false);
@@ -368,6 +372,7 @@ function Field({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         multiline={kind === 'textarea'}
+        {...(code ? { autoCapitalize: 'characters', autoCorrect: false, maxLength: 30 } as const : undefined)}
         keyboardType={kind === 'number' ? 'numeric' : kind === 'email' ? 'email-address' : 'default'}
         placeholderTextColor={c.muted}
         style={[
@@ -477,6 +482,7 @@ function CartSheet({
             )}
             <Card>
               <Field label="Note for the kitchen" kind="textarea" value={cart.note} change={(note) => flow.change({ note })} busy={busy} />
+              <Field code label="Offer code (optional)" value={cart.coupon} change={(coupon) => flow.change({ coupon: coupon.toUpperCase() })} busy={busy} />
               {[...outlet.fields]
                 .sort((a, b) => a.sort_order - b.sort_order)
                 .map((f) => {
@@ -508,7 +514,8 @@ function CartSheet({
               <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '600', color: c.ink, marginBottom: 2 }}>Bill details</Text>
               <BillRow icon={SolidReceipt} label="Items total" value={rib.money(subtotal)} />
               <BillRow icon={Percent} label="Tax" value={rib.money(tax)} />
-              <BillRow strong label="Estimated total" value={rib.money(total)} />
+              <BillRow strong label={cart.coupon.trim() ? 'Estimated total before offer' : 'Estimated total'} value={rib.money(total)} />
+              {cart.coupon.trim() ? <Copy muted>We check the code when you place the order. Your order then shows the discount.</Copy> : null}
               {showWallet && shortfall !== null && cart.lines.length > 0 && (
                 <View style={[rowStyle, { minHeight: 28, marginTop: 4, paddingTop: 6, borderTopWidth: 1, borderColor: c.line }]}>
                   <SolidWallet size={16} color={shortfall > 0 ? c.danger : c.success} />
@@ -829,17 +836,15 @@ export function CustomerMenuRouter({
                 return (
                   <View
                     key={b.title + '|' + n}
-                    accessible
-                    accessibilityLabel={offerLabel}
                     style={{
-                      width: 248,
+                      width: 264,
                       gap: 8,
                       padding: 10,
                       borderRadius: c.cardRadius, borderCurve: 'continuous',
                       backgroundColor: c.paper,
                     }}
                   >
-                    <View style={[rowStyle, { gap: 10 }]}>
+                    <View accessible accessibilityLabel={offerLabel} style={[rowStyle, { gap: 10 }]}>
                       <View
                         style={{
                           width: 34,
@@ -857,12 +862,17 @@ export function CustomerMenuRouter({
                           {b.title}
                         </Text>
                         {!!b.body && (
-                          <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>
+                          <Text numberOfLines={2} style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>
                             {b.body}
                           </Text>
                         )}
                       </View>
                     </View>
+                    {b.coupon_code ? <View style={{ alignSelf: 'flex-start' }}>
+                      <FilterChip outlined selected={state.cart.coupon === b.coupon_code}
+                        label={state.cart.coupon === b.coupon_code ? 'Code ' + b.coupon_code + ' added' : 'Use code ' + b.coupon_code}
+                        onPress={() => flow.change({ coupon: state.cart.coupon === b.coupon_code ? '' : b.coupon_code! })} />
+                    </View> : null}
                   </View>
                 );
               })}
@@ -907,7 +917,7 @@ export function CustomerMenuRouter({
                   {tags.map((tagName) => (
                     <FilterChip
                       key={tagName}
-                      label={tagName}
+                      label={tagLabel(tagName)}
                       selected={activeFilter.kind === 'tag' && activeFilter.tag === tagName}
                       onPress={() => setFilter({ kind: 'tag', tag: tagName })}
                     />
@@ -960,10 +970,11 @@ export function CustomerMenuRouter({
               const canAdd = orderable && (!newLine || state.cart.lines.length < 50);
               const tag = !outlet.open
                 ? 'CLOSED'
-                : !i.available
-                  ? 'SOLD OUT'
-                  : !inPeriod
-                    ? null
+                // Outside its hours a dish is also "unavailable" to the server: the card already says when it is served.
+                : !inPeriod
+                  ? null
+                  : !i.available
+                    ? 'UNAVAILABLE'
                     : buyAgain?.has(i.name)
                       ? 'BUY AGAIN'
                       : i.popular

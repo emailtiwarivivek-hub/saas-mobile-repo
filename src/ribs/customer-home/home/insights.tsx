@@ -36,6 +36,14 @@ export function popularDishes(rib: Portal, orders: readonly OrderSummary[], outl
   return [...counts].sort((a, b) => b[1] - a[1]);
 }
 
+/** This month's orders without cancelled ones. The app holds the latest 10, so a month that fills them may have more: "8+". */
+export function ordersThisMonth(rib: Portal, orders: readonly OrderSummary[]) {
+  const month = rib.clock().day.slice(0, 7);
+  const recent = groupByDay(orders, order => order.created_at, rib).filter(group => group.day.slice(0, 7) === month).flatMap(group => group.items);
+  const count = recent.filter(order => order.status !== 'cancelled').length;
+  return recent.length >= 10 ? count + '+' : count;
+}
+
 /** Calendar arithmetic happens on date-only keys after the business clock sets the day. */
 export function spending(rib: Portal, home: Home, orders: readonly OrderSummary[], period: SpendPeriod, folio?: {
   charges: readonly StayCharge[]; startsOn: string;
@@ -180,7 +188,7 @@ export function SpendingInsightsSheet({ rib, home, orders, outlet, folio, initia
           <Entrance>
             <Card>
               <Copy heading>Top ordered dishes</Copy>
-              {favorites.length === 0 ? <Copy muted>No previously ordered dishes available from this menu.</Copy> : favorites.map(([item, count]) => (
+              {favorites.length === 0 ? <Copy muted>Dishes from your orders in this period show here while they’re being served.</Copy> : favorites.map(([item, count]) => (
                 <View key={item.id} style={styles.row}>
                   <View style={styles.label}><LedgerRow title={item.name} meta={count + ' ordered'} /></View>
                   <Action label="Reorder" compact onPress={() => { close(); reorder(item); }} />

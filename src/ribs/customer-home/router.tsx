@@ -146,14 +146,14 @@ export function CustomerHomeRouter({
   const reorderOrder = (order: OrderSummary) => {
     if (flow.snapshot().busy) return;
     if (!menu.data) {
-      showToast('Menu is still loading, try again in a moment');
+      showToast('Menu is still loading, try again in a moment', true);
       return;
     }
     const target = order.outlet
       ? menu.data.outlets.find((o) => o.outlet === order.outlet)
       : selectedOutlet;
     if (!target) {
-      if (order.outlet) showToast('That outlet is no longer taking orders');
+      if (order.outlet) showToast('That outlet is no longer taking orders', true);
       return;
     }
     flow.outlet(target.outlet_id);
@@ -188,7 +188,7 @@ export function CustomerHomeRouter({
       if (!flow.add({ item, ids, qty: line.qty })) skipped++;
     }
     select('Order');
-    if (skipped) showToast(skipped === 1 ? "1 item isn't available right now" : `${skipped} items aren't available right now`);
+    if (skipped) showToast(skipped === 1 ? "1 item isn't available right now" : `${skipped} items aren't available right now`, true);
   };
   const data = home.data;
   // A refresh may push the open parcel out of the latest 20: keep showing what we last knew, so a typed request isn't lost.
@@ -290,7 +290,7 @@ export function CustomerHomeRouter({
               if (!selectedOutlet || flow.snapshot().busy) return;
               const period = resolveMealPeriod(selectedOutlet.periods, rib.clock());
               if (!selectedOutlet.open || !item.available || !isItemInPeriod(item, period)) {
-                showToast('This item is currently unavailable');
+                showToast('This item is currently unavailable', true);
                 return;
               }
               flow.outlet(selectedOutlet.outlet_id);

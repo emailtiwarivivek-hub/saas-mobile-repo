@@ -17,7 +17,6 @@ export class CustomerHomeInteractor {
   readonly config;
   private readonly currencyFormat;
   private readonly dateFormat;
-  private readonly timestampFormat;
   private readonly clockFormat;
   private readonly calendarDateFormat = new Intl.DateTimeFormat(undefined, {
     dateStyle: 'medium',
@@ -36,11 +35,6 @@ export class CustomerHomeInteractor {
     this.config = verticalConfig(profile.vertical, profile.kind);
     this.currencyFormat = new Intl.NumberFormat(undefined, { style: 'currency', currency: profile.currency });
     this.dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: profile.timezone });
-    this.timestampFormat = new Intl.DateTimeFormat(undefined, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-      timeZone: profile.timezone,
-    });
     this.clockFormat = new Intl.DateTimeFormat('en-GB', {
       timeZone: profile.timezone,
       year: 'numeric',
@@ -78,14 +72,15 @@ export class CustomerHomeInteractor {
   topUp = (amount_paise: number) => this.deps.api.request<{ url: string }>(this.base + '/wallet/payment_link', 'POST', { amount_paise });
   menu = () => this.deps.api.request<Menu>(this.base + '/menu');
   money = (amount: number) => this.currencyFormat.format(amount);
-  // Short form for the small figure tiles, e.g. ₹15K, so a figure never wraps.
-  shortMoney = (amount: number) =>
+  /** For the small figure tiles: exact, and short (₹1.5M) only from 1,00,000 so a figure never wraps. */
+  shortMoney = (amount: number) => Math.abs(amount) < 100000 ? this.money(amount) :
     new Intl.NumberFormat(undefined, { style: 'currency', currency: this.profile.currency, notation: 'compact', maximumFractionDigits: 1 }).format(amount);
   date = (value: string) =>
     (value.length === 10 ? this.calendarDateFormat : this.dateFormat).format(new Date(value));
   /** Weekday, day and month of a calendar date, for day buttons. */
   weekday = (day: string) => this.dayFormat.format(new Date(day));
-  timestamp = (value: string) => this.timestampFormat.format(new Date(value));
+  /** Day and 24-hour time, the same clock as every other time in the app. */
+  timestamp = (value: string) => this.date(value) + ', ' + this.clock(Date.parse(value)).time;
   clock = (at = Date.now()) => {
     const parts = this.clockFormat.formatToParts(at);
     const get = (key: string) => parts.find((p) => p.type === key)!.value;

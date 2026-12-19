@@ -9,6 +9,8 @@ export const lessonsOn = (home: Home, weekday: number) => {
   return today?.length ? today : (home.timetable_week ?? []).filter(lesson => lesson.weekday === weekday);
 };
 export const dayDiff = (later: string, earlier: string) => Math.max(0, (Date.parse(later) - Date.parse(earlier)) / 86400000);
+/** Day and month for chart labels, e.g. 14 Dec. */
+export const shortDay = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
 export const bounded = (count: number, limit: number) => count === limit ? count + '+' : count;
 export const total = (dues: Due[]) => dues.reduce((sum, d) => sum + d.amount, 0);
 export const dueRows = (rib: Portal, dues?: Due[]) =>

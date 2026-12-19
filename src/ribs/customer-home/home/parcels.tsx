@@ -90,12 +90,10 @@ export const bookedAt = (item: Shipment) => item.created_at || eventsOf(item).fi
 export const deliveredAt = (item: Shipment) =>
   item.delivered_at || eventsOf(item).findLast(event => statusOf(event) === 'delivered')?.at;
 
-const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 export function parcelDate(rib: Portal, value?: string | null) {
   const at = timestampOf(value);
   if (!Number.isFinite(at)) return '';
-  const day = value?.length === 10 ? value : rib.clock(at).day;
-  return shortDate.format(new Date(day));
+  return rib.date(value!);
 }
 
 export function StatusPill({ status, variant }: { status: string; variant?: 'outline' }) {

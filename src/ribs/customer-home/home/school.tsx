@@ -17,7 +17,7 @@ import { RequestActions } from '../../customer-notifications/router';
 import { Figures, Section } from '../view';
 import { parcelTones, statusFill, verticalConfig } from '../../../verticals';
 import { type Portal } from '../interactor';
-import { lessonsOn, total } from './shared';
+import { lessonsOn, shortDay, total } from './shared';
 import { SoftBarChart, TrendAreaChart } from './chart';
 import { BusinessArt } from './art';
 import { CounterPass } from './barcode';
@@ -197,8 +197,8 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
 }
 
 const dayMs = 86400000;
-const weekDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
 type Attendance = NonNullable<Home['attendance']>;
+const attendanceLabels: Record<string, string> = { present: 'Present', late: 'Late', absent: 'Absent', leave: 'On leave' };
 type ExamMark = NonNullable<Home['exam_marks']>[number];
 
 function AttendanceCard({ rib, attendance, today }: { rib: Portal; attendance: Attendance; today: string }) {
@@ -222,7 +222,7 @@ function AttendanceCard({ rib, attendance, today }: { rib: Portal; attendance: A
     weeks.set(monday, week);
   }
   const points = [...weeks].sort(([a], [b]) => a.localeCompare(b)).map(([day, week]) => ({
-    label: weekDate.format(new Date(day)),
+    label: shortDay.format(new Date(day)),
     value: 100 * week.attended / week.recorded,
   }));
   return (
@@ -241,7 +241,7 @@ function AttendanceCard({ rib, attendance, today }: { rib: Portal; attendance: A
               const day = new Date(Date.parse(start) + i * dayMs).toISOString().slice(0, 10);
               const status = records.get(day);
               return (
-                <View key={day} style={styles.dayDot} accessible accessibilityLabel={rib.date(day) + ', ' + (status ?? 'unrecorded')}>
+                <View key={day} style={styles.dayDot} accessible accessibilityLabel={rib.date(day) + ', ' + (status ? attendanceLabels[status] : 'Not recorded')}>
                   <View style={[styles.dot, {
                     backgroundColor: status ? colors[status] : c.tile,
                     borderColor: day === today ? c.ink : c.line,
@@ -255,7 +255,7 @@ function AttendanceCard({ rib, attendance, today }: { rib: Portal; attendance: A
             {Object.entries(colors).map(([status, color]) => (
               <View key={status} style={styles.inline}>
                 <View style={[styles.legendDot, { backgroundColor: color }]} />
-                <Copy muted>{status}</Copy>
+                <Copy muted>{attendanceLabels[status]}</Copy>
               </View>
             ))}
           </View>
@@ -445,7 +445,7 @@ export function SchoolHome({ rib, home, timetable, fees, openPass }: {
           value: recorded > 0 && attendance ? <CountUp amount={attendance.pct} format={percent} /> : '—',
           a11yValue: recorded > 0 && attendance ? percent(attendance.pct) : 'No attendance recorded',
           caption: recorded + (recorded === 1 ? ' recorded day' : ' recorded days'),
-          detail: recorded > 0 ? recordedDays.map(day => <Copy key={day.on_date}>{rib.date(day.on_date)} · {day.status}</Copy>) : undefined },
+          detail: recorded > 0 ? recordedDays.map(day => <Copy key={day.on_date}>{rib.date(day.on_date)} · {attendanceLabels[day.status]}</Copy>) : undefined },
         { label: 'Fees due', icon: SolidWallet, value: hidden ? hiddenFigure : <CountUp amount={amount} format={rib.shortMoney} />, a11yValue: hidden ? hiddenFigure : rib.money(amount),
           caption: amount === 0 ? 'All clear' : home.online_payment_available ? 'Pay online or at the office' : 'Pay at school office', open: fees },
       ]} />

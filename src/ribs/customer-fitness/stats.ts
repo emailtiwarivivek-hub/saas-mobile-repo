@@ -121,5 +121,6 @@ export function validateBodyWeight(value: string) {
 }
 
 export function describeSet({ reps, weight_kg }: ExerciseSet) {
-  return weight_kg === null ? `${reps} reps` : `${reps} reps × ${weight_kg} kg`;
+  const count = `${reps} ${reps === 1 ? 'rep' : 'reps'}`;
+  return weight_kg === null ? count : `${count} × ${weight_kg} kg`;
 }

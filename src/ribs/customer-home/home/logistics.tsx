@@ -31,7 +31,7 @@ const statusGroups = [
   { status: 'delivered', label: 'Delivered' },
 ];
 const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'short', timeZone: 'UTC' });
-const monthHeading = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const monthHeading = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const ink = parcelTones.ink;
 const mutedInk = ink + 'bf';
 const trackRoute = (token: string) => 't/' + encodeURIComponent(token);
@@ -295,7 +295,7 @@ function Timeline({ shipment, rib, due }: { shipment: Shipment; rib: Portal; due
     })}
     {active ? <View style={styles.timelineRow}>
       <View style={styles.timelineRail}><View style={[styles.eventDot, { backgroundColor: c.muted }]} /></View>
-      <Text style={{ flex: 1, color: c.muted, fontSize: 14 }}>{due ? (isLate(shipment, rib.clock().day) ? 'Was due ' : 'Expected delivery by ') + due : 'Delivery'}</Text>
+      <Text style={{ flex: 1, color: c.muted, fontSize: 14 }}>{due ? (isLate(shipment, rib.clock().day) ? 'Was due ' : 'Expected delivery by ') + due : 'Delivery date to be confirmed'}</Text>
     </View> : null}
   </View>;
 }

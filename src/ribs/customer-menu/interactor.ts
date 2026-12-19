@@ -61,11 +61,7 @@ const toMinutes = (hhmm: string) => {
 export const formatPeriodTime = (hhmm: string) => {
   const mins = toMinutes(hhmm);
   if (!Number.isFinite(mins)) return hhmm;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  const suffix = h >= 12 ? 'PM' : 'AM';
-  const h12 = h % 12 || 12;
-  return m ? `${h12}:${String(m).padStart(2, '0')} ${suffix}` : `${h12} ${suffix}`;
+  return String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
 };
 
 const weekdayOf = (day: string) => new Date(day + 'T00:00:00Z').getUTCDay();
@@ -175,6 +171,9 @@ export function itemMealPeriodName(
   return (next?.period ?? pool[0]).name;
 }
 
+/** Tags are typed in lower case on the web; shown with a capital. */
+export const tagLabel = (tag: string) => tag.trim().charAt(0).toUpperCase() + tag.trim().slice(1);
+
 export function outletTags(items: readonly Item[], max = 8): string[] {
   const set = new Set<string>();
   for (const item of items) {
@@ -238,8 +237,8 @@ export function validOptionIds(item: Item, optionIds: readonly string[]): string
   });
   return ok ? unique : null;
 }
-type Cart = { lines: Line[]; note: string; fields: Record<string, string>; agree: boolean };
-const empty = (): Cart => ({ lines: [], note: '', fields: {}, agree: false });
+type Cart = { lines: Line[]; note: string; coupon: string; fields: Record<string, string>; agree: boolean };
+const empty = (): Cart => ({ lines: [], note: '', coupon: '', fields: {}, agree: false });
 export class MenuInteractor extends Store<{
   cart: Cart; outlet: string; busy: boolean; error: string;
   tokens: Record<number, string>; pending: PlaceOrderResponse | null;
@@ -335,6 +334,7 @@ export class MenuInteractor extends Store<{
           return left < right ? -1 : left > right ? 1 : 0;
         }),
       note: cart.note.trim() || undefined,
+      coupon_code: cart.coupon.trim() || undefined,
       fields: Object.fromEntries(Object.keys(cart.fields).sort().map((key) => [key, cart.fields[key]])),
       agree_terms: cart.agree || undefined,
     };

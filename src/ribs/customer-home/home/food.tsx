@@ -22,7 +22,7 @@ import { Deck, DeckPill, type DeckCard } from './deck';
 import { StatusPill, type ParcelIcon } from './parcels';
 import { dayDiff, bounded, groupByDay } from './shared';
 import { TrendAreaChart } from './chart';
-import { popularDishes, spending, SpendingInsightsSheet, type SpendPeriod } from './insights';
+import { ordersThisMonth, popularDishes, spending, SpendingInsightsSheet, type SpendPeriod } from './insights';
 import { WalletActivitySheet, type ActivityTab } from './wallet';
 
 /** Food and hotel figures, upcoming stays and meal plan details for Profile. */
@@ -38,7 +38,6 @@ export function FoodFigures({ rib, home, orders, outlet, hotel, orderHistory }: 
   ));
   const payment = outlet ? outlet.payment_mode === 'account' ? 'Charge to account' : 'Pay at the counter' : undefined;
   const today = rib.clock().day;
-  const month = orders.filter(o => calendarDay(rib, o.created_at)?.slice(0, 7) === today.slice(0, 7)).length;
   const checkOut = calendarDay(rib, stay?.check_out);
   const nights = checkOut ? dayDiff(checkOut, today) : undefined;
   return (
@@ -51,7 +50,7 @@ export function FoodFigures({ rib, home, orders, outlet, hotel, orderHistory }: 
         balance != null && { label: 'Wallet', value: hidden ? hiddenFigure : <CountUp amount={balance} format={rib.shortMoney}/>, a11yValue: money(balance),
           detail: <Copy>{money(balance)}{payment ? ' · ' + payment + ' at ' + (outlet?.outlet ?? rib.profile.business) : ''}</Copy> },
         home.points_balance != null && { label: 'Points', value: hidden ? hiddenFigure : home.points_balance, detail: <Copy>{hidden ? hiddenFigure : home.points_balance} points at {rib.profile.business}</Copy> },
-        orders.length > 0 && { label: 'Orders this month', value: bounded(month,10), open: orderHistory },
+        orders.length > 0 && { label: 'Orders this month', value: ordersThisMonth(rib, orders), open: orderHistory },
       ]} />
       {hotel && <Section title="Stay charges" rows={rows(home.stay_charges?.filter(charge => !stay || charge.stay_id !== stay.id))} />}
       {hotel && <Section title="Upcoming stays" rows={home.stays?.filter(s => s.status === 'upcoming').map(s => (
@@ -448,7 +447,6 @@ export function FoodHome({
   const favorites = popularDishes(rib, orders, outlet).map(([item]) => item);
   const today = rib.clock().day;
   const month = today.slice(0, 7);
-  const ordersThisMonth = orders.filter(order => calendarDay(rib, order.created_at)?.slice(0, 7) === month).length;
   const mealPlan = !!(home.plan_starts_on || home.plan_ends_on)
     && (!home.plan_starts_on || today >= home.plan_starts_on)
     && (!home.plan_ends_on || today <= home.plan_ends_on);
@@ -549,7 +547,7 @@ export function FoodHome({
           {!hasWalletCard && payment ? <Entrance><Card><Copy muted>{payment}</Copy></Card></Entrance> : null}
           <Figures items={[
             mealPlan ? { label: 'Meals today', value: home.plan_meals?.length ?? 0, icon: SolidFood }
-              : { label: 'Orders this month', value: bounded(ordersThisMonth, 10), open: orderHistory },
+              : { label: 'Orders this month', value: ordersThisMonth(rib, orders), open: orderHistory },
             { label: 'Loyalty points', value: points == null ? '—' : hidden ? hiddenFigure : points, icon: Star,
               open: () => setActivity('points') },
           ]} />

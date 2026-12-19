@@ -96,7 +96,8 @@ function ChartChange({ value, previous, lowerIsBetter, format }: {
 }
 
 const percentFormat = new Intl.NumberFormat(undefined, { style: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 1 });
-export const formatPercentChange = (fraction: number) => percentFormat.format(fraction);
+/** With a true minus sign, like the amounts next to it. */
+export const formatPercentChange = (fraction: number) => percentFormat.format(fraction).replace('-', '−');
 
 function ChartPeriod({ period, periods, onPeriod }: { period?: string; periods?: readonly string[]; onPeriod?: (period: string) => void }) {
   const current = period ?? periods?.[0];
