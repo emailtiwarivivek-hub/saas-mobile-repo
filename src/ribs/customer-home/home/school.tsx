@@ -34,7 +34,7 @@ const lessonKey = (lesson: Lesson) => JSON.stringify([
 function LessonRow({ lesson, highlight }: { lesson: Lesson; highlight: boolean }) {
   const c = useTheme();
   return (
-    <View style={[styles.lesson, { backgroundColor: c.paper }]}>
+    <View style={[styles.lesson, { backgroundColor: c.paper, ...c.edge }]}>
       <Text style={[type.label, { color: highlight ? (c.dark ? school.tint : school.accent) : c.muted }]}>
         {highlight ? 'Next lesson · ' : ''}
         {lesson.starts_at.slice(0, 5)}–{lesson.ends_at.slice(0, 5)}

@@ -40,7 +40,7 @@ type Design = {
 // Every business shares this look (DESIGN.md); each adds its own colours, icon and settings.
 // Shared screens read these settings; they never check which business it is.
 const look = {
-  page: '#ffffff', darkPage: '#1b1b1b', surface: '#f3f4f8', darkSurface: '#282828',
+  page: '#ffffff', darkPage: '#1b1b1b', surface: '#ffffff', darkSurface: '#282828',
   radius: 22, buttonRadius: 999,
   palette: {
     light: { tile: '#ffffff', ink: '#1b1b1b', muted: '#5f6673', line: '#e1e4ea', cta: '#1b1b1b' },

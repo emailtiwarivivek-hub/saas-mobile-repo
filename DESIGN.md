@@ -19,7 +19,7 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 - **Top bar:** only the page name (28 px, 500, white) and two outlined 56 px round buttons: pass and notifications. It has the
   page colour in dark mode and is near-black in light mode.
 - **Page and cards:** `look` in `src/verticals.ts`. Dark: page `#1b1b1b`, cards `#282828`, discs `#3f3f3f`. Light: page white,
-  cards `#f3f4f8`, discs white. Cards are plain fills: no borders, no shadows, 22 px continuous radius, 4 px spacing grid.
+  cards and discs white with a 1 px `#e1e4ea` edge (`c.edge`), never grey. Dark cards are plain fills. No shadows, 22 px continuous radius, 4 px spacing grid.
   Primary buttons are white pills in dark mode and near-black in light mode.
 - **Tab bar:** a full-width black pill; the open tab is a white pill that slides and shows its icon and name in black.
 - **Icons:** solid ones (`src/solid-icons.tsx`) for tabs, tiles and deck cards.
@@ -51,12 +51,12 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 - **Barcode:** Code 39, always dark bars on white, because scanners can't read it inverted. Staff scan it into the web app's
   search; "Check pass" takes only the QR pass.
 - **Figure tiles:** figure big, label small and muted, each with an icon on its own soft colour from `pastels`
-  (`src/verticals.ts`); tapping opens detail. Category tiles on Home and in the Order sidebar use plain grey discs.
+  (`src/verticals.ts`); tapping opens detail. Category tiles on Home and in the Order sidebar use plain white discs.
 - **Home (food and hotel):** the deck holds live orders, the wallet or the stay; then "Order again" product cards and
   "Shop by category": two a row with a round icon, name and item count (outlets when there are several, else categories).
 - **Order tab:** search box on top, then the outlet's offers (its banners) as a sideways strip of small cards; a
   coupon offer has a dashed code pill and "Apply", which fills the cart's coupon and turns into a green "Applied"; a left sidebar of outlets (or categories with one outlet), round picture, label and an
-  accent bar on the chosen one; a grey pane with category chips, the shelf name and a two-column grid of white product
+  accent bar on the chosen one; a white pane with category chips, the shelf name and a two-column grid of white product
   cards (picture, name, one meta line, price and an outlined ADD; "BUY AGAIN" on dishes ordered before, else "BESTSELLER" on popular ones; a star rating with its review count
   replaces the meta line when the dish has one).
   ADD turns into − qty + in place; customisable items open the item sheet first. A cart bar in the business
@@ -75,7 +75,7 @@ We copy no brand: no names, logos, colours or artwork from any other app.
 - **Timelines:** the dose schedule (hospital) is a line of nodes with muted past steps and an accent for the next dose.
 - **Courier:** Home leads with tracking search. Parcel cards show hub to destination as a dot, a green line and a ring,
   with the booked and due dates below.
-- **Profile:** name and business with initials, the figure tiles, then "Your information" rows (icon on a grey tile,
+- **Profile:** name and business with initials, the figure tiles, then "Your information" rows (icon on a white tile,
   label, chevron): Order history, Switch profile, Appearance, and Log out on its own.
 
 ## Motion

@@ -63,7 +63,7 @@ export const iconFor = (text: string): ParcelIcon => categoryIcons.find(([patter
 function ItemArt({ item, size, height }: { item: Item; size: number; height: number }) {
   const c = useTheme();
   return (
-    <View style={{ height, borderRadius: space.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+    <View style={{ height, borderRadius: space.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
       {createElement(iconFor(item.category + ' ' + item.name), { size, color: c.muted })}
     </View>
   );
@@ -281,7 +281,7 @@ function ItemSheet({
                 borderRadius: c.cardRadius, borderCurve: 'continuous',
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: c.tile,
+                backgroundColor: c.tile, ...c.edge,
                 opacity: canToggleFav ? 1 : 0.45,
               }}
             >
@@ -431,7 +431,7 @@ function CartSheet({
               <Card style={menuStyles.cartLines}>
                 {/* Like a delivery app's cart: who it's from and how many items, then the lines. */}
                 <View style={[rowStyle, { gap: 12, paddingVertical: 6 }]}>
-                  <View style={{ width: 40, height: 40, borderRadius: space.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+                  <View style={{ width: 40, height: 40, borderRadius: space.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
                     <SolidFood size={20} color={c.ink} />
                   </View>
                   <View style={{ flex: 1 }}>
@@ -516,7 +516,7 @@ function CartSheet({
       </ListPage>
       {/* Next to the button, so a long cart can't hide why the order didn't go through. */}
       {!!error && (
-        <Animated.View style={{ transform: [{ scale: shake }], marginHorizontal: space.lg, marginBottom: space.sm, padding: space.md, borderRadius: space.md, borderCurve: 'continuous', backgroundColor: c.tile }}>
+        <Animated.View style={{ transform: [{ scale: shake }], marginHorizontal: space.lg, marginBottom: space.sm, padding: space.md, borderRadius: space.md, borderCurve: 'continuous', backgroundColor: c.tile, ...c.edge }}>
           <Notice text={error} />
         </Animated.View>
       )}
@@ -546,7 +546,7 @@ function Sidebar({ entries, accent, tint }: { entries: SideEntry[]; accent: stri
         return (
           <Pressable key={label} accessibilityRole="tab" aria-selected={on} accessibilityState={{ selected: on }} accessibilityLabel={label}
             onPress={press} style={{ alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 4 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+            <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
               {createElement(icon, { size: 22, color: on ? (c.dark ? tint : accent) : c.ink })}
             </View>
             <Text numberOfLines={2} style={{ fontSize: 11, lineHeight: 14, textAlign: 'center', color: on ? c.ink : c.muted, fontWeight: on ? '600' : '500' }}>{label}</Text>
@@ -814,7 +814,7 @@ export function CustomerMenuRouter({
                       gap: 8,
                       padding: 10,
                       borderRadius: c.cardRadius, borderCurve: 'continuous',
-                      backgroundColor: c.paper,
+                      backgroundColor: c.paper, ...c.edge,
                     }}
                   >
                     <View accessible accessibilityLabel={offerLabel} style={[rowStyle, { gap: 10 }]}>
@@ -825,7 +825,7 @@ export function CustomerMenuRouter({
                           borderRadius: 17, borderCurve: 'continuous',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          backgroundColor: c.tile,
+                          backgroundColor: c.tile, ...c.edge,
                         }}
                       >
                         <Tag size={16} color={c.ink} strokeWidth={2} />

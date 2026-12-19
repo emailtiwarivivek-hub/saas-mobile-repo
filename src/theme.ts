@@ -60,8 +60,10 @@ export function setThemeMode(next: ThemeMode) {
 }
 
 // White page with 1px line-bordered rounded cards and neutral tiles; dark mode uses neutral charcoal with 1px hairlines.
-const light = { dark: false, page: '#ffffff', paper: '#ffffff', tile: '#f2f3f7', ink: '#16181d', muted: '#6b7280', subtle: '#9ca3af', line: '#eceef2', focus: '#111214', cta: '#16181d', ctaInk: '#ffffff', success: '#1a7f45', danger: '#d6336c' };
+const light = { dark: false, page: '#ffffff', paper: '#ffffff', tile: '#ffffff', ink: '#16181d', muted: '#6b7280', subtle: '#9ca3af', line: '#eceef2', focus: '#111214', cta: '#16181d', ctaInk: '#ffffff', success: '#1a7f45', danger: '#d6336c' };
 const dark = { dark: true, page: '#161616', paper: '#1c1c1c', tile: '#272727', ink: '#ededed', muted: '#a6a6a6', subtle: '#8c8c8c', line: '#303030', focus: '#ffffff', cta: '#ededed', ctaInk: '#161616', success: '#4cc27f', danger: '#ff6b9a' };
+const hairline: ViewStyle = { borderWidth: 1, borderColor: '#e1e4ea' };
+const noEdge: ViewStyle = {};
 export const white = light.paper;
 export const labelledTabColors = { fill: white, ink: '#111214', inactive: white };
 export const BusinessStyle = createContext<VerticalConfig | null>(null);
@@ -76,7 +78,7 @@ export function useTheme() {
   const theme = {
     ...base,
     ...design?.palette?.[base.dark ? 'dark' : 'light'],
-    /** Cards are plain fills without a border, and sheets use the page colour so the cards show on them. */
+    /** Business screens: sheets use the page colour. Light cards are white with a 1px edge, dark ones are plain fills. */
     flat: !!design,
     page: design ? base.dark ? design.darkPage : design.page : base.page,
     paper: design ? base.dark ? design.darkSurface : design.surface : base.paper,
@@ -88,11 +90,11 @@ export function useTheme() {
     // On dark pages a black primary would vanish, so it becomes the page ink.
     primary: design && !(base.dark && isDark(design.primary)) ? design.primary : base.dark ? base.ink : '#0b0b0c',
     onBand,
-    /** Kept as empty style for compatibility; cards use 1px line borders in both modes. */
-    edge: {} as ViewStyle,
+    /** Light cards and discs are white on a white page, so a hairline shows where they end. */
+    edge: base.dark ? noEdge : hairline,
   };
   if (!onBand || !design) return theme;
-  return { ...theme, edge: {} as ViewStyle, ink: design.bandInk, muted: design.bandInk, subtle: design.bandInk + 'bf', line: design.bandInk + '2e', paper: design.band, tile: design.bandInk + '1f' };
+  return { ...theme, edge: noEdge, ink: design.bandInk, muted: design.bandInk, subtle: design.bandInk + 'bf', line: design.bandInk + '2e', paper: design.band, tile: design.bandInk + '1f' };
 }
 /** Readable text colour on a filled background. */
 export function inkOn(fill: string) {

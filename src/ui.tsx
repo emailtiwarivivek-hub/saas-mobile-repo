@@ -56,7 +56,7 @@ export function Card({ children, style, band = false }: { children: ReactNode; s
   const card = <View style={[{
     backgroundColor: focal ? config.band : c.paper, borderRadius: c.cardRadius + (focal ? 4 : 0), borderCurve: 'continuous',
     overflow: focal ? 'hidden' : 'visible', padding: focal ? 18 : 16, gap: space.sm },
-    { borderWidth: focal || c.flat ? 0 : 1, borderColor: c.line }, !c.dark && !focal && shadow, style]}>
+    { borderWidth: focal || (c.flat && c.dark) ? 0 : 1, borderColor: c.line }, !c.dark && !focal && shadow, style]}>
     {children}</View>;
   return band ? <OnBand.Provider value>{card}</OnBand.Provider> : card;
 }
@@ -223,7 +223,7 @@ export function AddStepper({ qty, add, remove, label, accent, disabled = false, 
   return <Animated.View style={{ height: wide ? 44 : small ? 34 : 36, width: wide ? 132 : small ? 64 : 88, borderRadius: 999, transform: [{ scale }], opacity: disabled && !qty ? 0.45 : 1 }}>
     <Animated.View pointerEvents={qty > 0 ? 'none' : 'auto'} style={[small ? { position: 'absolute', top: 0, right: 0, bottom: 0, width: 56 } : StyleSheetFill, { opacity: Animated.subtract(1, shown) }]}>
       <NativePressable {...handlers} hitSlop={hit} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Add ' + label} accessibilityState={{ disabled }} onPress={add}
-        style={[center, { flex: 1, borderRadius: 999, borderWidth: 1, backgroundColor: c.dark ? c.paper : blend(accent), borderColor: c.dark ? c.ink : accent }]}>
+        style={[center, { flex: 1, borderRadius: 999, borderWidth: 1, backgroundColor: c.paper, borderColor: c.dark ? c.ink : accent }]}>
         <Text style={{ color: c.dark ? c.ink : accent, fontSize: 13, fontWeight: '600', letterSpacing: 0.3 }}>ADD</Text>
       </NativePressable>
     </Animated.View>
@@ -238,7 +238,6 @@ export function AddStepper({ qty, add, remove, label, accent, disabled = false, 
   </Animated.View>;
 }
 /** The accent at 6% on white, opaque so it reads over a product picture. */
-const blend = (hex: string) => '#' + [1, 3, 5].map(i => Math.round(255 - (255 - parseInt(hex.slice(i, i + 2), 16)) * 0.06).toString(16).padStart(2, '0')).join('');
 const StyleSheetFill ={ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
 
 /** A tick box with a short pop when it changes. */
@@ -735,7 +734,7 @@ export function FilterChip({ label, outlined = false, detail, selected = false, 
         minHeight ? { minHeight } : undefined,
         selected
           ? { backgroundColor: c.flat && c.dark ? labelledTabColors.fill : c.cta }
-          : { backgroundColor: c.paper, borderWidth: c.flat && !outlined ? 0 : 1, borderColor: c.line },
+          : { backgroundColor: c.paper, borderWidth: c.flat && c.dark && !outlined ? 0 : 1, borderColor: c.line },
         { opacity: pressed ? 0.85 : 1 },
       ]}
     >
@@ -822,7 +821,7 @@ export const LedgerRow = memo(function LedgerRow({
   footer,
 }: LedgerRowProps) {
   const c = useTheme();
-  const box = [uiStyles.ledgerRow, { borderWidth: 0, backgroundColor: c.paper }];
+  const box = [uiStyles.ledgerRow, { borderWidth: 0, backgroundColor: c.paper, ...c.edge }];
   // With a footer the border moves to the outer box, so the row and its buttons share it without nesting buttons.
   const surface = footer ? [uiStyles.ledgerRow, { borderWidth: 0 }] : box;
   const withFooter = (node: ReactElement) => footer ? (
@@ -836,7 +835,7 @@ export const LedgerRow = memo(function LedgerRow({
   const content = (
     <>
       {iconNode ? (
-        <View style={[uiStyles.ledgerIcon, { backgroundColor: iconBg ?? c.tile }]}>
+        <View style={[uiStyles.ledgerIcon, { backgroundColor: iconBg ?? c.tile }, !iconBg && c.edge]}>
           {iconNode}
         </View>
       ) : null}
@@ -854,7 +853,7 @@ export const LedgerRow = memo(function LedgerRow({
           ) : null}
           {chip !== undefined && chip !== null && chip !== '' ? (
             typeof chip === 'string' || typeof chip === 'number' ? (
-              <View style={[uiStyles.ledgerChip, { backgroundColor: chipTone ?? c.tile }]}>
+              <View style={[uiStyles.ledgerChip, { backgroundColor: chipTone ?? c.tile }, !chipTone && c.edge]}>
                 <Text numberOfLines={1} style={[type.mono, { fontSize: 11, lineHeight: 14, fontWeight: '600', color: chipTone ? parcelTones.ink : c.muted }]}>
                   {chip}
                 </Text>
@@ -896,7 +895,7 @@ export function InfoRow({ icon, label, subtitle, value, onPress, trailing, acces
   const iconNode = icon ? (isLucideIcon(icon) ? createElement(icon, { size: 18, color: c.flat ? c.ink : c.muted, strokeWidth: 1.8 }) : icon) : null;
   const body = (
     <>
-      {iconNode ? <View style={[uiStyles.ledgerIcon, { backgroundColor: c.tile }]}>{iconNode}</View> : null}
+      {iconNode ? <View style={[uiStyles.ledgerIcon, { backgroundColor: c.tile, ...c.edge }]}>{iconNode}</View> : null}
       <View style={uiStyles.ledgerBody}>
         <Text style={[type.label, { fontWeight: '600', color: c.ink }]}>{label}</Text>
         {subtitle ? <Text style={[type.caption, { color: c.muted }]}>{subtitle}</Text> : null}
@@ -1013,7 +1012,7 @@ export function SettingRow({
   const content = (
     <>
       {iconNode ? (
-        <View style={[uiStyles.settingIcon, { backgroundColor: iconBg ?? c.tile }]}>
+        <View style={[uiStyles.settingIcon, { backgroundColor: iconBg ?? c.tile }, !iconBg && c.edge]}>
           {iconNode}
         </View>
       ) : null}

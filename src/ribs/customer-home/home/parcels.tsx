@@ -117,8 +117,8 @@ export function ParcelTiles({ items }: { items: ParcelTile[] }) {
   return <View style={parcelStyles.tiles}>
     {items.map(({ label, icon: Icon, onPress, loading }) =>
       <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy: loading, disabled: loading }}
-        disabled={loading} onPress={onPress} containerStyle={parcelStyles.tileSlot} style={[parcelStyles.tile, { backgroundColor: c.paper }]}>
-        <View style={[parcelStyles.disc, { backgroundColor: c.tile }]}>
+        disabled={loading} onPress={onPress} containerStyle={parcelStyles.tileSlot} style={[parcelStyles.tile, { backgroundColor: c.paper, ...c.edge }]}>
+        <View style={[parcelStyles.disc, { backgroundColor: c.tile, ...c.edge }]}>
           {loading ? <ActivityIndicator color={c.ink} /> : <Icon size={20} color={c.ink} />}
         </View>
         <Text style={{ flex: 1, fontSize: 14, lineHeight: 18, fontWeight: '500', color: c.ink }}>{label}</Text>

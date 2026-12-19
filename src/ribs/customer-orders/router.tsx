@@ -317,7 +317,7 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
         <Text style={[type.label, { color: c.muted }]}>{count} {count === 1 ? 'item' : 'items'}</Text>
       </View>
       {order.items.map((item, i) => <View key={i} style={[row, { gap: 12, alignItems: 'flex-start' }]}>
-        <View style={{ width: 52, height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
+        <View style={{ width: 52, height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
           {createElement(iconFor(item.name), { size: 24, color: c.muted })}
         </View>
         <View style={{ flex: 1, gap: 2 }}>

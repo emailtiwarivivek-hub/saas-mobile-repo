@@ -248,7 +248,7 @@ function RequestForm({ rib, categories, submit, sending, error, cancel, preset, 
       <Text style={[type.label, { color: c.ink }]}>{label}</Text>
       <TextInput accessibilityLabel={label} editable={!sending} value={value} onChangeText={change} maxLength={maxLength}
         placeholderTextColor={c.muted} onFocus={() => setFocused(label)} onBlur={() => setFocused('')} {...options}
-        style={[type.text, styles.input, { color: c.ink, backgroundColor: c.flat ? c.paper : c.tile, borderColor: focused === label ? c.focus : c.flat ? c.paper : c.line }, options?.multiline ? styles.details : undefined]} />
+        style={[type.text, styles.input, { color: c.ink, backgroundColor: c.flat ? c.paper : c.tile, borderColor: focused === label ? c.focus : c.flat && c.dark ? c.paper : c.line }, options?.multiline ? styles.details : undefined]} />
     </View>;
   return <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={false} contentContainerStyle={styles.list}>
     <Copy heading>{preset ? requestCategories.get(preset)?.subject : 'New request'}</Copy>

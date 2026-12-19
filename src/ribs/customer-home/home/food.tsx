@@ -208,7 +208,7 @@ function HousekeepingSheet({ rib, close }: { rib: Portal; close: () => void }) {
                     editable={!sending}
                     multiline
                     maxLength={2000}
-                    style={[type.text, styles.requestInput, { backgroundColor: c.tile, color: c.ink, borderRadius: c.cardRadius }]}
+                    style={[type.text, styles.requestInput, { backgroundColor: c.tile, ...c.edge, color: c.ink, borderRadius: c.cardRadius }]}
                   />
                   {error ? <Notice text={error} /> : null}
                   <Action label="Send request" primary disabled={!body.trim()} loading={sending} onPress={() => void submit()} />
@@ -259,7 +259,7 @@ function VenueGuide({ outlet }: { outlet?: Menu['outlets'][number] }) {
                   onPress={() => setSelectedPageId(key)}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44, paddingVertical: space.sm }}
                 >
-                  <View style={[styles.disc, { backgroundColor: c.tile }]}>
+                  <View style={[styles.disc, { backgroundColor: c.tile, ...c.edge }]}>
                     {createElement(guideIconFor(title), { size: 20, color: c.ink })}
                   </View>
                   <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '500', color: c.ink }}>
@@ -334,9 +334,9 @@ function OrderAgain({ rib, items, reorder }: { rib: Portal; items: Item[]; reord
       accessibilityRole="button"
       accessibilityLabel={'Order ' + item.name + ' again, ' + rib.money(item.price)}
       onPress={() => reorder(item)}
-      style={[styles.product, { borderRadius: c.cardRadius, backgroundColor: c.paper }]}
+      style={[styles.product, { borderRadius: c.cardRadius, backgroundColor: c.paper, ...c.edge }]}
     >
-      <View style={[styles.productIcon, { backgroundColor: c.tile }]}>
+      <View style={[styles.productIcon, { backgroundColor: c.tile, ...c.edge }]}>
         {createElement(iconFor(item.category + ' ' + item.name), { size: 32, color: c.muted })}
       </View>
       <Text numberOfLines={2} style={[type.label, styles.productName, { color: c.ink }]}>{item.name}</Text>
@@ -345,7 +345,7 @@ function OrderAgain({ rib, items, reorder }: { rib: Portal; items: Item[]; reord
         <Text style={[type.label, { fontWeight: '600', color: accent }]}>{item.groups.length ? 'Choose' : 'ADD'}</Text>
       </View>
     </Pressable>
-  ), [accent, c.cardRadius, c.ink, c.muted, c.paper, c.tile, reorder, rib]);
+  ), [accent, c.cardRadius, c.edge, c.ink, c.muted, c.paper, c.tile, reorder, rib]);
 
   if (!items.length) return null;
   return (
@@ -564,8 +564,8 @@ export function FoodHome({
           {shelves.map(shelf => (
             <View key={shelf.key} style={styles.shelf}><Pressable accessibilityRole="button"
               accessibilityLabel={'Shop ' + shelf.label + ', ' + shelf.count + (shelf.count === 1 ? ' item' : ' items')} onPress={shelf.press}
-              style={[styles.shelfCard, { borderRadius: c.cardRadius, backgroundColor: c.paper }]}>
-              <View style={[styles.disc, { backgroundColor: c.tile }]}>
+              style={[styles.shelfCard, { borderRadius: c.cardRadius, backgroundColor: c.paper, ...c.edge }]}>
+              <View style={[styles.disc, { backgroundColor: c.tile, ...c.edge }]}>
                 {createElement(iconFor(shelf.icon), { size: 22, color: c.ink })}
               </View>
               <View style={{ flex: 1, gap: 2 }}>

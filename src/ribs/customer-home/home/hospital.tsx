@@ -272,7 +272,7 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
                           paddingHorizontal: 8,
                           borderRadius: 12,
                           borderCurve: 'continuous',
-                          backgroundColor: isNext ? accent + '14' : 'transparent',
+                          backgroundColor: isNext ? c.dark ? accent + '14' : rib.config.tint + '40' : 'transparent',
                         }}
                       >
                         <Text

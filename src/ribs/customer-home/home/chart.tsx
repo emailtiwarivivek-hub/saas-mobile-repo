@@ -74,7 +74,7 @@ const chartStyles = StyleSheet.create({
 
 function ChartTag({ label, value }: { label: string; value: ReactNode }) {
   const c = useTheme();
-  return <View style={[chartStyles.valueTag, { backgroundColor: c.tile }]}>
+  return <View style={[chartStyles.valueTag, { backgroundColor: c.tile, ...c.edge }]}>
     <Text style={[type.caption, { color: c.muted }]}>{label}</Text>
     <Text style={[type.label, type.mono, { color: c.ink, fontWeight: '600' }]}>{value}</Text>
   </View>;

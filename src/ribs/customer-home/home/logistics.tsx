@@ -85,7 +85,7 @@ function ParcelSearch({ shipments, open }: { shipments: Shipment[]; open: (numbe
     }
   };
   return <View style={styles.stack}>
-    <View style={[parcelStyles.row, styles.search, { backgroundColor: c.dark ? c.cta : c.paper }]}>
+    <View style={[parcelStyles.row, styles.search, { backgroundColor: c.dark ? c.cta : c.paper, ...c.edge }]}>
       <TextInput ref={input} accessibilityLabel="Track a parcel by number" placeholder="Track a parcel by number"
         placeholderTextColor={c.dark ? mutedInk : c.muted} value={value} onChangeText={next => { setValue(next); setError(''); }}
         autoCorrect={false} keyboardType="default" returnKeyType="search" submitBehavior="submit" onSubmitEditing={submit}
@@ -303,7 +303,7 @@ function Timeline({ shipment, rib, due }: { shipment: Shipment; rib: Portal; due
 function Place({ label, text, icon: Icon }: { label: string; text: string; icon: ParcelIcon }) {
   const c = useTheme();
   return <View style={[parcelStyles.row, { gap: 12, marginTop: 4 }]}>
-    <View style={[parcelStyles.disc, { backgroundColor: c.tile }]}><Icon size={20} color={c.ink} /></View>
+    <View style={[parcelStyles.disc, { backgroundColor: c.tile, ...c.edge }]}><Icon size={20} color={c.ink} /></View>
     <View style={{ flex: 1 }}>
       <Text style={{ color: c.muted, fontSize: 13, lineHeight: 18 }}>{label}</Text>
       <Text style={{ color: c.ink, fontSize: 15, lineHeight: 20 }}>{text}</Text>
