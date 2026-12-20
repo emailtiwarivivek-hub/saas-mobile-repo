@@ -27,7 +27,7 @@ export function FitnessField({ label, accessibilityLabel, ...props }: TextInputP
   return <View style={fitnessStyles.field}>
     <Text style={[type.label, { color: c.muted }]}>{label}</Text>
     <TextInput {...props} accessibilityLabel={accessibilityLabel ?? label}
-      style={[type.text, { minHeight: 48, color: c.ink, backgroundColor: c.paper, borderWidth: 0,
+      style={[type.text, { minHeight: 48, color: c.ink, backgroundColor: c.paper, borderWidth: 1,
         borderColor: c.line, borderRadius: c.buttonRadius, paddingHorizontal: space.md, paddingVertical: space.sm }]} />
   </View>;
 }
@@ -38,7 +38,7 @@ export function FitnessChip({ label, selected = false, disabled, onPress }: {
   const c = useTheme();
   return <Pressable accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress}
     style={{ minHeight: 44, maxWidth: '100%', justifyContent: 'center', borderRadius: c.buttonRadius,
-      borderWidth: 0, borderColor: selected ? c.cta : c.line, backgroundColor: selected ? c.cta : c.paper,
+      borderWidth: selected ? 0 : 1, borderColor: selected ? c.cta : c.line, backgroundColor: selected ? c.cta : c.paper,
       paddingHorizontal: space.md, paddingVertical: space.xs, opacity: disabled ? 0.5 : 1 }}>
     <Text style={[type.label, { color: selected ? c.ctaInk : c.ink }]}>{label}</Text>
   </Pressable>;

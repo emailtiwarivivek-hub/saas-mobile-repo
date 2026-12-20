@@ -41,15 +41,16 @@ type Design = {
 };
 // Every business shares this look (DESIGN.md); each adds its own colours, icon and settings.
 // Shared screens read these settings; they never check which business it is.
-// Reference chrome: white page, pale-tint flat cards (never grey), mint primary, deep teal hero
-// (topBar), coral selection accent, near-black ink. Each business tints its card surface from its
-// own colour (peach/periwinkle/amber/mint; deep tinted surfaces in dark mode on a deep teal page);
-// tiles/chips stay stronger pale mint so icon squares read on any card. Status colours encode meaning.
+// Reference chrome: white cards (`surface`) on a white page in light mode, separated by a 1px
+// pale-mint hairline and spacing — never grey fills, never shadows. Mint primary, deep teal hero
+// (topBar), coral selection accent, near-black ink. Dark mode keeps deep tinted cards on a deep
+// teal page (white-on-white is the light-mode spec); tiles/chips stay stronger pale mint so icon
+// squares read on a white card. Status colours encode meaning.
 const look = {
-  page: '#ffffff', darkPage: '#0a2e28', topBar: '#056354', surface: '#eaf7f0', darkSurface: '#123f35',
+  page: '#ffffff', darkPage: '#0a2e28', topBar: '#056354', surface: '#ffffff', darkSurface: '#123f35',
   radius: 17, buttonRadius: 14,
   palette: {
-    light: { tile: '#d9f0e2', ink: '#111111', muted: '#52605a', subtle: '#5c6862', line: '#d8ecdf', cta: '#55c48d', ctaInk: '#063d33' },
+    light: { tile: '#d9f0e2', ink: '#111111', muted: '#52605a', subtle: '#5c6862', line: '#cde9d8', cta: '#55c48d', ctaInk: '#063d33' },
     dark: { tile: '#1d5244', ink: '#f4fbf7', muted: '#b9cdc4', subtle: '#a8bfb4', line: '#2a5f50', cta: '#55c48d', ctaInk: '#063d33' },
   },
   display: { fontWeight: '700', letterSpacing: -0.4 },
@@ -58,19 +59,19 @@ const look = {
 } satisfies Partial<Design>;
 const designs: Record<Layout, Design> = {
   food: {
-    ...look, name: 'Food', tint: '#ff6b3d', graph: '#ff6b3d', surface: '#fff0e9', darkSurface: '#3a2118',
+    ...look, name: 'Food', tint: '#ff6b3d', graph: '#ff6b3d', darkSurface: '#3a2118',
     art: 'M4 25h38 M8 23a15 15 0 0 1 30 0 M21 6h5 M11 31h24',
   },
   hotel: {
-    ...look, name: 'Hotel', tint: '#858df5', graph: '#056354', surface: '#eef0ff', darkSurface: '#23264d',
+    ...look, name: 'Hotel', tint: '#858df5', graph: '#056354', darkSurface: '#23264d',
     art: 'M6 9h32v22H6z M6 15h32 M13 24h9', liveClock: true,
   },
   gym: {
-    ...look, name: 'Gym', tint: '#ffb36b', graph: '#ff6b3d', surface: '#fff4e3', darkSurface: '#382a16',
+    ...look, name: 'Gym', tint: '#ffb36b', graph: '#ff6b3d', darkSurface: '#382a16',
     art: 'M6 15v12 M11 10v22 M11 21h23 M34 10v22 M39 15v12', liveClock: true,
   },
   school: {
-    ...look, name: 'School', tint: '#858df5', graph: '#252b7a', surface: '#eef0ff', darkSurface: '#23264d',
+    ...look, name: 'School', tint: '#858df5', graph: '#252b7a', darkSurface: '#23264d',
     art: 'M3 17l19-9 19 9-19 9z M10 21v8q12 9 24 0v-8 M40 18v12', liveClock: true,
   },
   hospital: {
@@ -78,7 +79,7 @@ const designs: Record<Layout, Design> = {
     art: 'M18 7h9v9h9v9h-9v9h-9v-9H9v-9h9z', liveClock: true,
   },
   logistics: {
-    ...look, name: 'Courier', tint: '#ffb36b', graph: '#858df5', surface: '#fff4e3', darkSurface: '#382a16',
+    ...look, name: 'Courier', tint: '#ffb36b', graph: '#858df5', darkSurface: '#382a16',
     art: 'M7 31h10q7 0 7-8t7-8h5 M6 27v8 M36 11v8', refreshMs: 30000, hideBalancePreference: true,
   },
   empty: {

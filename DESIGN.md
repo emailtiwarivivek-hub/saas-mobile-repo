@@ -21,7 +21,7 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
   operational sentence, and a 58 px coral button (16 px radius, near-black text for contrast). Skip is a quiet
   text button and goes straight to sign in. Promise only what the app does. Reduced motion respected.
 - **Sign in, code:** the same card above the white sheet on teal, standing still on its first face; it hides when
-  the keyboard leaves too little room. Bold title and sentence, label close above the field, pale-mint input with
+  the keyboard leaves too little room. Bold title and sentence, label close above the field, white input with a mint hairline and
   a coral focus border, errors in `c.danger` with words (never colour alone), then a 56 px mint button
   (`Action large`, dark teal text). Code boxes are 60 px, tabular Poppins digits; the active box takes the coral
   focus border, an error turns every border danger. Status bar is light on the teal backdrop in both modes.
@@ -35,20 +35,19 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
   overlap — the sheet covers only empty teal, never the title or first content. The profile picker uses the
   same teal header with the white sheet below it; vertical marks stroke their icon in a contrasting ink on
   the tint fill, never tint-on-tint.
-- **Page and cards:** `look` in `src/verticals.ts`. Cards are never grey. Light: white page, flat cards in a
-  pale tint of the business's own colour — peach (`#fff0e9`) café/restaurant, periwinkle (`#eef0ff`)
-  hotel/school, amber (`#fff4e3`) gym/courier, mint (`#eaf7f0`) hospital/shared — with stronger pale-mint
-  (`#d9f0e2`) tiles/chips/icon squares on top, so nested surfaces separate by tint step. Inputs, search
-  fields, code boxes, unselected chips/day cells and upcoming/inactive rows take the same pale tint;
-  secondary buttons take the stronger mint tile so they read on page, card and mint row alike; a control
-  that sits on a tinted card (ADD, outlined filter chip) takes the page fill. Hairlines, tracks, gridlines
-  and skeleton bars are mint (`#d8ecdf` line, `#d9f0e2` skeleton), never grey. Dark: deep teal page
-  (`#0a2e28`), deep tinted cards (deep peach `#3a2118`, deep periwinkle `#23264d`, deep amber `#382a16`,
-  deep teal `#123f35`), stronger teal tiles (`#1d5244`). No borders, no shadows — separation by flat
-  colour and spacing. Generous radius: sheets 28 px, cards 17 px, buttons 14 px,
+- **Page and cards:** `look` in `src/verticals.ts`. Cards are never grey and never tinted. Light:
+  white background and white cards (`#ffffff` page and `paper`), separated only by a 1px pale-mint
+  hairline (`#cde9d8` line / `c.edge`) and spacing — no shadows anywhere, no grey fills. Stronger
+  pale-mint (`#d9f0e2`) tiles/chips/icon squares sit on the white cards, so nested surfaces separate
+  by tint step. Inputs, search fields, code boxes, unselected chips/day cells and upcoming/inactive
+  rows are white with the same mint hairline; secondary buttons take the stronger mint tile so they
+  read on page, card and mint row alike. Tracks, gridlines and skeleton bars are mint, never grey.
+  Dark: deep teal page (`#0a2e28`), deep tinted cards (deep peach `#3a2118`, deep periwinkle
+  `#23264d`, deep amber `#382a16`, deep teal `#123f35`), stronger teal tiles (`#1d5244`) —
+  white-on-white is the light-mode spec. No shadows in either mode. Generous radius: sheets 28 px, cards 17 px, buttons 14 px,
   chips 12 px, icon buttons 14 px; pills only for status badges and the nav dot. Primary buttons are mint
   (`#55c48d`) with dark teal text (`#063d33`, AA); selection/active is coral (`#ff6b3d`, near-black text).
-  Near-black ink (`#111111`); muted `#52605a` / subtle `#5c6862` pass AA on white, every pale card tint and the mint tile — do not lighten them.
+  Near-black ink (`#111111`); muted `#52605a` / subtle `#5c6862` pass AA on white and the mint tile — do not lighten them.
 - **Tab bar:** reference bottom navigation — white bar (page colour in dark mode) with a hairline top edge,
   tabs evenly spread across the full width (`flex: 1` each), icon centred over its small label, the open tab
   coral with a tiny dot directly beneath the label, the rest light grey. Height is the tab content plus the
@@ -71,8 +70,9 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
   `DonutRing` (plus `SpendChart`/`VisitsChart`), and `shared.tsx` exports `groupByDay` using the business clock.
 - **Colour:** mint green (`#52b982`–`#55c48d`) is primary, deep teal (`#056354`) is the hero/header, coral
   (`#ff6b3d`) is selection/active, and flat coral/periwinkle (`#858df5`)/amber (`#ffb36b`)/mint cards carry
-  categories and shortcuts with organic blob corners. Pale per-business tints carry cards and
-  inactive/upcoming surfaces; grey is never a card/surface fill (muted grey text only). No gradients anywhere. Text on mint/coral/amber fills is dark (`#063d33`/`#111111`) for AA; white
+  categories and shortcuts with organic blob corners. Cards and inactive/upcoming surfaces are
+  white on the white background with a pale-mint hairline; grey is never a card/surface fill
+  (muted grey text only) and there are no shadows. No gradients anywhere. Text on mint/coral/amber fills is dark (`#063d33`/`#111111`) for AA; white
   text only on deep teal/navy/periwinkle at bold sizes. Status colours still encode meaning (below), adapted
   to the palette. Green (`c.success`) only confirms; red (`c.danger`) only marks a problem.
 
@@ -113,14 +113,14 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
   key API. Upcoming stays stay in the deck; then figures, folio spend and the venue guide.
 - **Order tab:** search box on top, then the outlet's offers (its banners) as a sideways strip of small cards; a
   coupon offer has a dashed code pill and "Apply", which fills the cart's coupon and turns into a green "Applied"; a left sidebar of outlets (or categories with one outlet), round picture, label and a
-  coral rail on the chosen one; a white pane with category chips, the shelf name and a two-column grid of pale-peach product
+  coral rail on the chosen one; a white pane with category chips, the shelf name and a two-column grid of white product
   cards (picture, name, one meta line, price with dotted leader to an outlined ADD; "BUY AGAIN" on dishes ordered before, else "BESTSELLER" on popular ones; a star rating with its review count
   replaces the meta line when the dish has one).
   ADD turns into − qty + in place (mint); customisable items open the item sheet first. A mint cart
   bar slides up from the bottom once anything is in the cart.
 - **Cart sheet:** "Your order from …" with the item count, lines with a picture on a filled tile, price and stepper; fields;
   terms with a `Checkbox`; bill details with icons; a pay bar fixed at the bottom (total · TOTAL, "Place order ›").
-- **History:** live and delivered orders first, cancelled ones after. One card per order: business and outlet · number on the pale-tint band with the status and a round icon on
+- **History:** live and delivered orders first, cancelled ones after. One card per order: business and outlet · number on the card band with the status and a round icon on
   the right, the first two items as "qty ×" chips plus "& N more", one button (filled "Track order" while live,
   tinted "View details" once cancelled); a delivered order has two side by side, tinted "Reorder" and outlined
   "Rate order" (or its stars once rated), then "Ordered … · Bill total ₹x".
@@ -131,7 +131,7 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
   filled coral, visited days pale mint with tabular counts; no invented streak). Classes are flat ledger
   rows: tabular time, duration, trainer/site, spots left, Book/Cancel/Full preserved. A booked class row is
   filled strong mint (`#55c48d`) with dark teal text throughout, like the reference's active lesson;
-  upcoming rows stay pale amber. Day pickers are rounded day cells, selected coral, today ringed.
+  upcoming rows stay white with a mint hairline. Day pickers are rounded day cells, selected coral, today ringed.
 - **School Home, Timetable, Fees:** next lessons deck, week-at-a-glance strip, timetable as a full-width time
   ledger (tabular time column, subject, teacher/room, next lesson filled mint with "Next" pill). Fees are
   a ticket card: big tabular total, perforated dashed divider, due ledger rows with pay/share, overdue pill.
@@ -139,7 +139,7 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
   prescriptions-and-refills ledger from real prescription end dates ("Ends in N days" pill at 7 days or fewer).
   No prescription-upload hero unless a real upload/request function exists.
 - **Timelines:** the dose schedule (hospital) is a line of nodes with muted past steps and an accent for the next dose.
-- **Courier:** Home leads with tracking search (pale-amber field, square mint button), then the first
+- **Courier:** Home leads with tracking search (white field with mint hairline, square mint button), then the first
   active parcel as a route card — origin to destination, mint/coral route line, tabular booked/expected dates —
   with remaining active parcels in the deck. Parcel detail repeats the route card above the tracking timeline.
 - **Profile:** header with coral initials square, name and business, the figure tiles, then

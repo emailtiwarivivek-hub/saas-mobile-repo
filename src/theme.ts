@@ -59,12 +59,12 @@ export function setThemeMode(next: ThemeMode) {
   void write.catch(() => undefined);
 }
 
-// Reference system (Schedule Management Platform): white page, pale-tint flat cards (never grey —
-// each business tints its cards from its own colour in verticals.ts; the shared fallback is pale
-// mint), mint primary, deep teal hero, coral selection accent, near-black ink. Separation by
-// colour/spacing, not borders. `tile`/`chip` is the stronger pale-mint icon square/pill that sits
-// on a tinted card (deep teal fill with mint ink in dark mode); `line` is a mint hairline/track.
-const light = { dark: false, page: '#ffffff', paper: '#eaf7f0', tile: '#d9f0e2', chip: '#d9f0e2', chipInk: '#056354', ink: '#111111', muted: '#52605a', subtle: '#5c6862', line: '#d8ecdf', focus: '#ff6b3d', cta: '#55c48d', ctaInk: '#063d33', success: '#178a5b', danger: '#c93a22' };
+// Reference system (Schedule Management Platform): white cards (`paper`) on a white page in
+// light mode — separated only by a 1px pale-mint hairline (`edge`/`line`) and spacing, never
+// grey fills and never shadows. Mint primary, deep teal hero, coral selection accent, near-black
+// ink. `tile`/`chip` is the stronger pale-mint icon square/pill that sits on a white card (deep
+// teal fill with mint ink in dark mode, where cards stay deep tinted instead of white).
+const light = { dark: false, page: '#ffffff', paper: '#ffffff', tile: '#d9f0e2', chip: '#d9f0e2', chipInk: '#056354', ink: '#111111', muted: '#52605a', subtle: '#5c6862', line: '#cde9d8', focus: '#ff6b3d', cta: '#55c48d', ctaInk: '#063d33', success: '#178a5b', danger: '#c93a22' };
 const dark = { dark: true, page: '#0a2e28', paper: '#123f35', tile: '#1d5244', chip: '#1d5244', chipInk: '#7fe0b2', ink: '#f4fbf7', muted: '#b9cdc4', subtle: '#a8bfb4', line: '#2a5f50', focus: '#ff8a5c', cta: '#55c48d', ctaInk: '#063d33', success: '#55c48d', danger: '#ff8a70' };
 export const white = '#ffffff';
 /** White fill used for the selected segment/chip on dark business screens, with navy ink. */
@@ -93,8 +93,8 @@ export function useTheme() {
     // On dark pages a black primary would vanish, so it becomes the page ink.
     primary: design ? design.primary : '#2da36f',
     onBand,
-    /** Flat surfaces are separated by colour and spacing, not borders (reference system). */
-    edge: {} as ViewStyle,
+    /** White card on white page: 1px pale-mint hairline, no shadow. Dark cards are tinted, no edge needed. */
+    edge: (base.dark ? {} : { borderWidth: 1, borderColor: base.line }) as ViewStyle,
   };
   if (!onBand || !design) return theme;
   return { ...theme, edge: {} as ViewStyle, ink: design.bandInk, muted: design.bandInk + 'd9', subtle: design.bandInk + 'b3', line: design.bandInk + '2e', paper: design.band, tile: design.bandInk + '1f' };
@@ -128,7 +128,7 @@ export function isDark(hex: string) {
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, section: 48 };
 export const size = { control: 48, mark: 36, form: 440, page: 680 };
 export const radius = 17;
-// No shadows or hard borders: surfaces are separated by flat colour and spacing.
+// No shadows anywhere: white surfaces are separated by a pale-mint hairline and spacing.
 export const shadow = {} as const;
 export const type = {
   title: { fontSize: 34, lineHeight: 40, fontWeight: '700', letterSpacing: -0.8 },
