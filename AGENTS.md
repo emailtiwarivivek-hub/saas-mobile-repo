@@ -51,7 +51,7 @@ The look of every business (type, shapes, colour use, focal band) is defined in 
 4. Use neutral surfaces and reserve vertical accents for banners, amounts, focus and selection. Check light and dark modes.
 5. Use real API figures and names. Show loading, empty and error states explicitly.
 6. Use the radius scale (cards 14, buttons/inputs 12, chips 8; pills only for status badges, dots and the tab bar), smaller nested corners, subtle 1 px borders and no shadows. Align icons with text and use consistent sizes and strokes. Give icon buttons labels and at least 44 px touch targets.
-7. Use built-in Animated or LayoutAnimation. Sheets slide up and accept a downward drag where dismissible. Grow OrderDetail from its card, cross-fade tabs and slide the active bottom pill. Ease out over about 220 ms opening and 160 ms closing. Skip transitions when the OS requests reduced motion.
+7. Use built-in Animated or LayoutAnimation. Sheets slide up and accept a downward drag where dismissible. Grow OrderDetail from its card, cross-fade tabs. Ease out over about 220 ms opening and 160 ms closing. Skip transitions when the OS requests reduced motion.
 
 8. Use `VerticalMark` in customer headers and `EmptyState` with the vertical illustration, one sentence and an available action. Use `Pressable` from `src/ui.tsx` for interactive cards and controls. Keep order history compact under “Earlier” and preserve the full live ticket.
 9. Wrap first-loaded screen content in `EntranceGroup`. Wrap visible sections and keyed list rows in `Entrance` for an 8 px rise with a 40 ms stagger capped at six positions. Keep the group mounted across refreshes. Inside a refreshable `ListPage`, pass a stable data revision to `RefreshRow` for a single highlight after a manual refresh.

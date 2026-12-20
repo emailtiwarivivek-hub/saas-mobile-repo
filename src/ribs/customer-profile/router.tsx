@@ -32,7 +32,7 @@ function ReminderPreference({ rib }: { rib: Portal }) {
   if (!description) return null;
   return <View>
     <SettingRow icon={Bell} title="Reminders" value={enabled ?? false}
-      accent={c.dark ? rib.config.tint : rib.config.accent}
+      accent={c.primary} iconBg={c.chip} iconColor={c.chipInk}
       accessibilityLabel={'Reminders, ' + description}
       disabled={enabled === undefined || change.isPending}
       onValueChange={change.mutate} />
@@ -59,55 +59,57 @@ export function CustomerProfileRouter({ rib, busy, figures, orderHistory, classN
   const admission = home?.admission;
   const diet = home?.diet_plan?.diet_type;
   const initials = name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]!.toUpperCase()).join('');
-  const avatar = c.dark ? (rib.config.accent === '#1d4ed8' ? c.tile : rib.config.accent) : rib.config.tint;
-  const avatarInk = c.dark ? rib.config.tint : rib.config.accent;
   const ModeIcon = mode === 'dark' ? Moon : mode === 'light' ? Sun : Smartphone;
+  const tile = { iconBg: c.chip, iconColor: c.chipInk };
   return <>
     <Entrance><View style={styles.identity}>
-      <View accessible={false} style={[styles.avatar, { backgroundColor: avatar, borderRadius: c.buttonRadius }]}>
-        <Text style={[type.title, { color: avatarInk }]}>{initials || '·'}</Text>
+      <View accessible={false} style={[styles.avatar, { backgroundColor: c.primary, borderRadius: c.buttonRadius }]}>
+        <Text style={[type.title, { color: c.ctaInk }]}>{initials || '·'}</Text>
       </View>
-      <Text accessibilityRole="header" style={[c.heading, styles.center, { color: c.ink }]}>{name}</Text>
-      <Text style={[type.label, styles.center, { color: c.muted }]}>{rib.profile.business}</Text>
-      {guardian ? <View style={[styles.badge, { borderRadius: c.buttonRadius, backgroundColor: avatar }]}>
-        <Text style={[type.label, { color: avatarInk }]}>Parent view</Text>
-      </View> : null}
+      <View style={styles.identityText}>
+        <Text accessibilityRole="header" style={[styles.name, { color: c.ink }]}>{name}</Text>
+        <Text style={[type.label, { color: c.muted }]}>{rib.profile.business}</Text>
+        {guardian ? <View style={[styles.badge, { backgroundColor: c.chip, borderColor: c.chipInk + '40' }]}>
+          <Text style={[type.label, { color: c.chipInk, fontWeight: '600' }]}>Parent view</Text>
+        </View> : null}
+      </View>
     </View></Entrance>
     {figures}
     <Entrance><Card>
       <Copy heading>Personal info</Copy>
-      <InfoRow icon={UserRound} label="Name" value={name} />
-      {email ? <InfoRow icon={Mail} label="E-mail" value={email} /> : null}
-      {info?.phone ? <InfoRow icon={Phone} label="Phone" value={info.phone} /> : null}
-      {info?.code ? <InfoRow icon={Hash} label="ID code" value={info.code} /> : null}
-      {info?.site ? <InfoRow icon={Building2} label="Site" value={info.site} /> : null}
+      <InfoRow icon={<UserRound size={18} color={c.chipInk} />} label="Name" value={name} />
+      {email ? <InfoRow icon={<Mail size={18} color={c.chipInk} />} label="E-mail" value={email} /> : null}
+      {info?.phone ? <InfoRow icon={<Phone size={18} color={c.chipInk} />} label="Phone" value={info.phone} /> : null}
+      {info?.code ? <InfoRow icon={<Hash size={18} color={c.chipInk} />} label="ID code" value={info.code} /> : null}
+      {info?.site ? <InfoRow icon={<Building2 size={18} color={c.chipInk} />} label="Site" value={info.site} /> : null}
       {group && group !== room && group !== admission?.ward ?
-        <InfoRow icon={Building2} label={group === className ? 'Class' : 'Department or location'} value={group} /> : null}
-      {room ? <InfoRow icon={Bed} label="Room" value={room} /> : null}
-      {admission?.bed ? <InfoRow icon={Bed} label="Bed" value={[admission.ward, admission.bed].filter(Boolean).join(' · ')} /> : null}
-      {diet ? <InfoRow icon={Utensils} label="Diet" value={diet} /> : null}
+        <InfoRow icon={<Building2 size={18} color={c.chipInk} />} label={group === className ? 'Class' : 'Department or location'} value={group} /> : null}
+      {room ? <InfoRow icon={<Bed size={18} color={c.chipInk} />} label="Room" value={room} /> : null}
+      {admission?.bed ? <InfoRow icon={<Bed size={18} color={c.chipInk} />} label="Bed" value={[admission.ward, admission.bed].filter(Boolean).join(' · ')} /> : null}
+      {diet ? <InfoRow icon={<Utensils size={18} color={c.chipInk} />} label="Diet" value={diet} /> : null}
       <Text style={[type.label, { color: c.muted }]}>Managed at front desk</Text>
     </Card></Entrance>
     <Entrance><Card>
       <Copy heading>Preferences</Copy>
       <ReminderPreference rib={rib} />
-      {!rib.config.hideBalancePreference ? <SettingRow icon={EyeOff} title="Hide balances" value={hidden} onValueChange={setBalanceHidden} /> : null}
-      <SettingRow icon={ModeIcon} title="Appearance" />
+      {!rib.config.hideBalancePreference ? <SettingRow icon={EyeOff} {...tile} title="Hide balances" value={hidden} onValueChange={setBalanceHidden} /> : null}
+      <SettingRow icon={ModeIcon} {...tile} title="Appearance" />
       <Segmented label="Appearance" options={modes} value={mode} change={setThemeMode} />
-      {orderHistory ? <SettingRow icon={ReceiptText} title="Order history" onPress={orderHistory} /> : null}
-      {openRequests ? <SettingRow icon={MessageSquare} title="Help & requests" onPress={openRequests} /> : null}
-      {rib.picker ? <SettingRow icon={Repeat} title="Switch profile" disabled={busy} onPress={rib.picker} /> : null}
+      {orderHistory ? <SettingRow icon={ReceiptText} {...tile} title="Order history" onPress={orderHistory} /> : null}
+      {openRequests ? <SettingRow icon={MessageSquare} {...tile} title="Help & requests" onPress={openRequests} /> : null}
+      {rib.picker ? <SettingRow icon={Repeat} {...tile} title="Switch profile" disabled={busy} onPress={rib.picker} /> : null}
     </Card></Entrance>
     <Entrance><Card style={styles.logout}>
-      <SettingRow icon={LogOut} title="Log out" disabled={busy} onPress={rib.logout} />
+      <SettingRow icon={LogOut} iconBg={c.danger + '14'} iconColor={c.danger} title="Log out" disabled={busy} onPress={rib.logout} />
     </Card></Entrance>
   </>;
 }
 
 const styles = StyleSheet.create({
-  identity: { alignItems: 'center', gap: space.xs, paddingVertical: space.sm },
-  avatar: { width: 84, height: 84, alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
-  center: { textAlign: 'center' },
-  badge: { paddingHorizontal: space.md, paddingVertical: space.xs, borderCurve: 'continuous' },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.sm },
+  identityText: { flex: 1, gap: space.xs, alignItems: 'flex-start' },
+  name: { fontSize: 24, lineHeight: 30, fontWeight: '600', letterSpacing: -0.4 },
+  avatar: { width: 72, height: 72, alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
+  badge: { borderWidth: 1, borderRadius: 999, paddingHorizontal: space.sm, paddingVertical: 2 },
   logout: { paddingVertical: space.xs },
 });

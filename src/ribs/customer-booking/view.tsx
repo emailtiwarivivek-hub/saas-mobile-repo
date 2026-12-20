@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Minus, Plus } from 'lucide-react-native';
+import { SolidCalendar } from '../../solid-icons';
 import { message } from '../../lib/api';
 import type { Home, TableBooking, TableBookingInput } from '../../lib/portal';
 import { Entrance, EntranceGroup, RefreshRow } from '../../motion';
@@ -32,8 +33,8 @@ function Choices({ label, items, selected, select, disabled }: {
         const active = item.value === selected;
         return <Pressable key={item.value} accessibilityRole="button" accessibilityState={{ selected: active, disabled }}
           disabled={disabled} onPress={() => select(item.value)}
-          style={[styles.chip, { borderRadius: c.buttonRadius, borderColor: active ? c.cta : c.line, backgroundColor: active ? c.cta : c.paper }]}>
-          <Text style={[type.label, { color: active ? c.ctaInk : c.ink }]}>{item.label}</Text>
+          style={[styles.chip, { borderRadius: 8, borderColor: active ? c.cta : c.line, backgroundColor: active ? c.cta : c.paper }]}>
+          <Text style={[type.label, type.mono, { fontWeight: active ? '600' : '500', color: active ? c.ctaInk : c.ink }]}>{item.label}</Text>
         </Pressable>;
       })}
     </View>
@@ -101,12 +102,12 @@ function BookingSheet({ rib, sites, close, save }: {
           selected={time} select={value => select(setTime, value)} disabled={pending} /> : <Copy muted>Choose another day for available times.</Copy>}
         <View style={styles.field}>
           <Text style={[type.label, { color: c.ink }]}>Guests</Text>
-          <View style={styles.chips}>
+          <View style={[styles.stepper, { backgroundColor: c.paper, borderColor: c.line }]}>
             <IconButton label="Remove a guest" disabled={pending || guests <= 1} onPress={() => setGuests(n => Math.max(1, n - 1))}>
               <Minus size={18} color={guests <= 1 ? c.muted : c.ink} />
             </IconButton>
             <Text accessibilityLiveRegion="polite" accessibilityLabel={guests === 1 ? '1 guest' : `${guests} guests`}
-              style={[type.text, { color: c.dark ? rib.config.tint : rib.config.accent }]}>{guests}</Text>
+              style={[type.mono, styles.guests, { color: c.ink }]}>{guests}</Text>
             <IconButton label="Add a guest" disabled={pending || guests >= 20} onPress={() => setGuests(n => Math.min(20, n + 1))}>
               <Plus size={18} color={guests >= 20 ? c.muted : c.ink} />
             </IconButton>
@@ -116,7 +117,7 @@ function BookingSheet({ rib, sites, close, save }: {
           <Text style={[type.label, { color: c.ink }]}>Note (optional)</Text>
           <TextInput accessibilityLabel="Note (optional)" value={note} onChangeText={setNote} editable={!pending}
             multiline maxLength={300} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-            style={[type.text, styles.note, { color: c.ink, backgroundColor: c.tile, borderColor: focused ? c.focus : c.line, borderRadius: c.cardRadius }]} />
+            style={[type.text, styles.note, { color: c.ink, backgroundColor: c.paper, borderColor: focused ? c.focus : c.line, borderRadius: c.buttonRadius }]} />
         </View>
         <Notice text={validation || (booking.error ? message(booking.error) : '')} />
         <Action primary label="Book table" onPress={submit} disabled={!time || !times.includes(time)} loading={pending} />
@@ -131,6 +132,7 @@ function bookingDetails(rib: Portal, booking: TableBooking) {
 }
 
 export function TableBookings({ rib, home }: { rib: Portal; home: Home }) {
+  const c = useTheme();
   const client = useQueryClient();
   const homeKey = ['portal', rib.profile.person_id, 'home'];
   const sites = home.booking_sites ?? [];
@@ -166,16 +168,24 @@ export function TableBookings({ rib, home }: { rib: Portal; home: Home }) {
 
   return <>
     {sites.length ? <Entrance><Card>
-      <Action primary label="Book a table" onPress={() => setOpen(true)} />
+      <Copy heading>Book a table</Copy>
       <Copy muted>{payment}</Copy>
+      <Action primary label="Book a table" onPress={() => setOpen(true)} />
     </Card></Entrance> : null}
     {bookings.length ? <Entrance><Copy heading>Table bookings</Copy></Entrance> : null}
     {bookings.map(booking => {
       const start = rib.clock(Date.parse(booking.starts_at));
       const upcoming = start.day > now.day || (start.day === now.day && start.time > now.time);
       return <Entrance key={booking.id}><RefreshRow revision={booking}><Card>
-        <Copy heading>{booking.site}</Copy>
-        <Copy>{bookingDetails(rib, booking)}</Copy>
+        <View style={styles.bookingRow}>
+          <View style={[styles.squareTile, { backgroundColor: c.tile, ...c.edge }]}>
+            <SolidCalendar size={20} color={c.primary} />
+          </View>
+          <View style={styles.bookingBody}>
+            <Copy heading>{booking.site}</Copy>
+            <Text style={[type.label, type.mono, { fontWeight: '400', color: c.muted }]}>{bookingDetails(rib, booking)}</Text>
+          </View>
+        </View>
         {upcoming ? <Action compact label="Cancel booking"
           onPress={() => { cancel.reset(); setSelected(booking); }} /> : null}
       </Card></RefreshRow></Entrance>;
@@ -192,4 +202,9 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
   chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md, paddingVertical: space.sm, borderWidth: 1 },
   note: { minHeight: 80, padding: space.md, borderWidth: 1, borderCurve: 'continuous', textAlignVertical: 'top' },
+  stepper: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.md, minHeight: 56, paddingHorizontal: space.sm, borderWidth: 1, borderRadius: 12, borderCurve: 'continuous' },
+  guests: { minWidth: 32, textAlign: 'center', fontSize: 18, lineHeight: 24, fontWeight: '600' },
+  bookingRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  bookingBody: { flex: 1, gap: 2 },
+  squareTile: { width: 44, height: 44, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
 });

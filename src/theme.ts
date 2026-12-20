@@ -59,12 +59,12 @@ export function setThemeMode(next: ThemeMode) {
   void write.catch(() => undefined);
 }
 
-// White page, navy ink, Blade blue primary actions, 1px line-bordered cards; dark mode is neutral charcoal with hairlines.
-const light = { dark: false, page: '#ffffff', paper: '#ffffff', tile: '#ffffff', ink: '#0b1e4b', muted: '#46597e', subtle: '#5b6e94', line: '#d9e2f0', focus: '#1d4ed8', cta: '#1d4ed8', ctaInk: '#ffffff', success: '#146c3a', danger: '#c2255c' };
-const dark = { dark: true, page: '#161616', paper: '#1c1c1c', tile: '#272727', ink: '#ededed', muted: '#b8b8b8', subtle: '#a3a3a3', line: '#303030', focus: '#ffffff', cta: '#ededed', ctaInk: '#161616', success: '#4cc27f', danger: '#ff6b9a' };
-const hairline: ViewStyle = { borderWidth: 1, borderColor: '#d9e2f0' };
-const noEdge: ViewStyle = {};
+// Pale page, white cards, navy ink, Blade blue primary actions, flat 1px-bordered surfaces in both modes.
+// `chip`/`chipInk` is the pale-blue icon square (deep blue tint with pale ink in dark mode).
+const light = { dark: false, page: '#f7f9fc', paper: '#ffffff', tile: '#eef4fe', chip: '#e3edfd', chipInk: '#1d4ed8', ink: '#0b1e4b', muted: '#46597e', subtle: '#5b6e94', line: '#d9e2f0', focus: '#1d4ed8', cta: '#1d4ed8', ctaInk: '#ffffff', success: '#146c3a', danger: '#c2255c' };
+const dark = { dark: true, page: '#161616', paper: '#1c1c1c', tile: '#272727', chip: '#1e2c47', chipInk: '#a9c6f5', ink: '#ededed', muted: '#b8b8b8', subtle: '#a3a3a3', line: '#303030', focus: '#ffffff', cta: '#ededed', ctaInk: '#161616', success: '#4cc27f', danger: '#ff6b9a' };
 export const white = light.paper;
+/** White fill used for the selected segment/chip on dark business screens, with navy ink. */
 export const labelledTabColors = { fill: white, ink: '#0b1e4b', inactive: white };
 export const BusinessStyle = createContext<VerticalConfig | null>(null);
 /** True inside a business's dark focal band: text and lines switch to the band's ink. */
@@ -78,7 +78,7 @@ export function useTheme() {
   const theme = {
     ...base,
     ...design?.palette?.[base.dark ? 'dark' : 'light'],
-    /** Business screens: sheets use the page colour. Light cards are white with a 1px edge, dark ones are plain fills. */
+    /** Business screens: sheets use the page colour. Cards are flat fills with a 1px edge in both modes. */
     flat: !!design,
     page: design ? base.dark ? design.darkPage : design.page : base.page,
     paper: design ? base.dark ? design.darkSurface : design.surface : base.paper,
@@ -90,11 +90,11 @@ export function useTheme() {
     // On dark pages a black primary would vanish, so it becomes the page ink.
     primary: design && !(base.dark && isDark(design.primary)) ? design.primary : base.dark ? base.ink : '#1d4ed8',
     onBand,
-    /** Light cards and discs are white on a white page, so a hairline shows where they end. */
-    edge: base.dark ? noEdge : hairline,
+    /** Flat surfaces are separated by a 1px line only, in both modes. */
+    edge: { borderWidth: 1, borderColor: design?.palette?.[base.dark ? 'dark' : 'light']?.line ?? base.line } as ViewStyle,
   };
   if (!onBand || !design) return theme;
-  return { ...theme, edge: noEdge, ink: design.bandInk, muted: design.bandInk, subtle: design.bandInk + 'bf', line: design.bandInk + '2e', paper: design.band, tile: design.bandInk + '1f' };
+  return { ...theme, edge: { borderWidth: 1, borderColor: design.bandInk + '33' } as ViewStyle, ink: design.bandInk, muted: design.bandInk + 'd9', subtle: design.bandInk + 'b3', line: design.bandInk + '2e', paper: design.band, tile: design.bandInk + '1f' };
 }
 /** Readable text colour on a filled background. */
 export function inkOn(fill: string) {

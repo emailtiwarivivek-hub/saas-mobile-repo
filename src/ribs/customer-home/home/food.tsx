@@ -123,6 +123,12 @@ function BalanceEye({ hidden }: { hidden: boolean }) {
 
 const chargeKey = (charge: StayCharge) => String(charge.number);
 
+/** Gallery ledger leader: dotted rule running from a name to its figure. */
+function Leader() {
+  const c = useTheme();
+  return <View accessible={false} style={[styles.leader, { borderColor: c.line }]} />;
+}
+
 function StayChargesSheet({ rib, stay, charges, close }: {
   rib: Portal; stay: Stay; charges: StayCharge[]; close: () => void;
 }) {
@@ -259,8 +265,8 @@ function VenueGuide({ outlet }: { outlet?: Menu['outlets'][number] }) {
                   onPress={() => setSelectedPageId(key)}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44, paddingVertical: space.sm }}
                 >
-                  <View style={[styles.disc, { backgroundColor: c.tile, ...c.edge }]}>
-                    {createElement(guideIconFor(title), { size: 20, color: c.ink })}
+                  <View style={[styles.squareTile, { backgroundColor: c.tile, ...c.edge }]}>
+                    {createElement(guideIconFor(title), { size: 20, color: c.primary })}
                   </View>
                   <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '500', color: c.ink }}>
                     {title}
@@ -324,35 +330,34 @@ function HomeSpending({ rib, home, orders, outlet, reorder, folio }: {
   );
 }
 
-const menuItemKey = (item: Item) => item.id;
-
 function OrderAgain({ rib, items, reorder }: { rib: Portal; items: Item[]; reorder: (item: Item) => void }) {
   const c = useTheme();
-  const accent = c.dark ? rib.config.tint : rib.config.accent;
-  const renderItem = useCallback<ListRenderItem<Item>>(({ item }) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={'Order ' + item.name + ' again, ' + rib.money(item.price)}
-      onPress={() => reorder(item)}
-      style={[styles.product, { borderRadius: c.cardRadius, backgroundColor: c.paper, ...c.edge }]}
-    >
-      <View style={[styles.productIcon, { backgroundColor: c.tile, ...c.edge }]}>
-        {createElement(iconFor(item.category + ' ' + item.name), { size: 32, color: c.muted })}
-      </View>
-      <Text numberOfLines={2} style={[type.label, styles.productName, { color: c.ink }]}>{item.name}</Text>
-      <View style={styles.row}>
-        <Text numberOfLines={1} style={[type.label, type.mono, styles.flexText, { color: c.ink }]}>{rib.money(item.price)}</Text>
-        <Text style={[type.label, { fontWeight: '600', color: accent }]}>{item.groups.length ? 'Choose' : 'ADD'}</Text>
-      </View>
-    </Pressable>
-  ), [accent, c.cardRadius, c.edge, c.ink, c.muted, c.paper, c.tile, reorder, rib]);
-
   if (!items.length) return null;
   return (
     <Entrance>
-      <Copy heading>Order again</Copy>
-      <FlatList horizontal data={items} keyExtractor={menuItemKey} renderItem={renderItem} showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.products} />
+      <View style={styles.section}>
+        <Copy heading>Order again</Copy>
+        <Card style={styles.ledgerCard}>
+          {items.map((item, index) => (
+            <View key={item.id} style={index > 0 ? { borderTopWidth: 1, borderTopColor: c.line } : undefined}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={'Order ' + item.name + ' again, ' + rib.money(item.price)}
+                onPress={() => reorder(item)}
+                style={styles.ledgerRow}
+              >
+                <View style={[styles.squareTile, { backgroundColor: c.tile, ...c.edge }]}>
+                  {createElement(iconFor(item.category + ' ' + item.name), { size: 20, color: c.primary })}
+                </View>
+                <Text numberOfLines={2} style={[type.label, styles.ledgerName, { color: c.ink }]}>{item.name}</Text>
+                <Leader />
+                <Text numberOfLines={1} style={[type.label, type.mono, { fontWeight: '600', color: c.ink }]}>{rib.money(item.price)}</Text>
+                <Text style={[type.label, { fontWeight: '600', color: c.primary }]}>{item.groups.length ? 'Choose' : 'ADD'}</Text>
+              </Pressable>
+            </View>
+          ))}
+        </Card>
+      </View>
     </Entrance>
   );
 }
@@ -379,7 +384,7 @@ function RecentOrders({ rib, orders, orderHistory, orderFood, openDetail }: {
           ))}>
             {group.items.map(order => (
               <RefreshRow key={order.number} revision={order}>
-                <LedgerRow icon={<SolidReceipt size={18} color={c.muted} />} title={'Order #' + order.number}
+                <LedgerRow icon={<SolidReceipt size={18} color={c.primary} />} title={'Order #' + order.number}
                   meta={[order.outlet, rib.clock(Date.parse(order.created_at)).time].filter(Boolean).join(' · ')}
                   amount={hidden ? hiddenFigure : rib.money(order.total)} chip={shipmentLabel(order.status)} chipTone={statusFill(order.status)}
                   onPress={() => openDetail(order.number)} />
@@ -407,6 +412,65 @@ function stayCard(rib: Portal, stay: Stay, status: string, open?: () => void): D
     ...(open ? { open } : {}),
     revision: stay,
   };
+}
+
+/** Hotel stay as the gallery's key card, from real stay data only: room, check-in/out and bill. No key/QR is claimed. */
+function StayKeyCard({ rib, stay, hidden, open }: { rib: Portal; stay: Stay; hidden: boolean; open: () => void }) {
+  const c = useTheme();
+  const date = (value?: string | null) => {
+    const day = calendarDay(rib, value);
+    return day ? rib.date(day) : '—';
+  };
+  const room = stay.room?.trim();
+  const countdown = checkoutSummary(rib, stay.check_out) ?? 'Current stay';
+  const bill = hidden ? hiddenFigure : rib.money(stay.bill);
+  const ledger = (label: string, value: string, strong = false) => (
+    <View style={styles.keyLedgerRow}>
+      <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>{label}</Text>
+      <Leader />
+      <Text numberOfLines={1} style={[type.label, type.mono, { fontWeight: strong ? '600' : '500', color: c.ink }]}>{value}</Text>
+    </View>
+  );
+  return (
+    <Entrance>
+      <View style={[styles.row, { minHeight: 44, marginBottom: space.sm }]}>
+        <Text accessibilityRole="header" style={[c.heading, styles.fill, { color: c.ink }]}>My stay</Text>
+        <BalanceEye hidden={hidden} />
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={[room ? 'Room ' + room : 'Current stay', countdown, 'Check-in ' + date(stay.check_in),
+          'Check-out ' + date(stay.check_out), 'Bill so far ' + bill, 'View stay charges'].join(', ')}
+        onPress={open}
+      >
+        <Card style={styles.keyCard}>
+          {/* The Blade cut on the focal card, page-coloured so it reads in both modes. */}
+          <View pointerEvents="none" accessible={false} style={[styles.bladeCut, { backgroundColor: c.page }]} />
+          <View style={[styles.row, { justifyContent: 'flex-end' }]}>
+            <View style={[styles.keyPill, { borderColor: c.line }]}>
+              <View style={[styles.keyDot, { backgroundColor: c.success }]} />
+              <Text numberOfLines={1} style={[type.label, { fontWeight: '500', color: c.ink }]}>{countdown}</Text>
+            </View>
+          </View>
+          <View style={styles.keyRoomRow}>
+            <View style={[styles.squareTile, { backgroundColor: c.tile, ...c.edge }]}>
+              <SolidBed size={20} color={c.primary} />
+            </View>
+            <View style={styles.fill}>
+              <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>{room ? 'Room' : 'Stay'}</Text>
+              <Text numberOfLines={1} style={[type.mono, styles.keyRoom, { color: c.ink }]}>{room || 'Current stay'}</Text>
+            </View>
+          </View>
+          <View style={[styles.keyLedger, { borderTopColor: c.line }]}>
+            {ledger('Check-in', date(stay.check_in))}
+            {ledger('Check-out', date(stay.check_out))}
+            {ledger('Bill so far', bill, true)}
+          </View>
+          <Text style={[type.label, { fontWeight: '600', color: c.primary }]}>View stay charges ›</Text>
+        </Card>
+      </Pressable>
+    </Entrance>
+  );
 }
 
 export function FoodHome({
@@ -482,7 +546,6 @@ export function FoodHome({
       revision: order,
     };
   });
-  if (stay) cards.unshift(stayCard(rib, stay, checkoutSummary(rib, stay.check_out) ?? 'Current stay', viewCharges));
   cards.push(...upcoming.map(s => stayCard(rib, s, 'Upcoming')));
   if (hasWalletCard) cards.push({
     id: 'wallet',
@@ -501,31 +564,40 @@ export function FoodHome({
   const shelves = outlets.length > 1
     ? outlets.map(o => ({ key: o.outlet_id, label: o.outlet, icon: o.outlet + ' ' + (o.items[0]?.category ?? ''), count: o.items.length, press: () => shopOutlet(o.outlet_id) }))
     : [...new Set(outlet?.items.map(i => i.category))].map(x => ({ key: x, label: x, icon: x, count: outlet?.items.filter(i => i.category === x).length ?? 0, press: () => shopCategory(x) }));
+  const requestActions = (
+    <RequestActions rib={rib} first={[
+      { label: hotel ? 'Room service' : 'Order food', icon: SolidFood, onPress: orderFood },
+      ...(stay ? [{ label: 'Towels & cleaning', icon: SolidBed, onPress: () => setStaySheet('housekeeping') }] : []),
+      ...(hotel ? [] : [{ label: 'Wallet activity', icon: SolidWallet, onPress: walletActivity }]),
+    ]} />
+  );
+  // The stay key card already leads for a current stay, so an empty deck adds nothing then.
+  const deckSection = hotel && stay && !cards.length ? null : (
+    <Entrance>
+      <View style={[styles.row, { minHeight: 44, marginBottom: space.sm }]}>
+        <Text accessibilityRole="header" style={[c.heading, styles.fill, { color: c.ink }]}>
+          {live.length ? `Active orders (${live.length})` : hotel ? stay ? 'Upcoming stay' : 'My stay' : 'My wallet'}
+        </Text>
+        {live.length ? <SectionLink label="View all" onPress={orderHistory} /> : null}
+        {!stay && (!hotel || live.length > 0) ? <BalanceEye hidden={hidden} /> : null}
+      </View>
+      {cards.length ? <Deck layout={rib.config.layout} noun={hotel ? 'stay or order' : 'order or wallet card'} cards={cards} /> : (
+        <Card style={styles.row}>
+          <BusinessArt layout={rib.config.layout} width={96} />
+          <View style={styles.fill}>
+            <Copy heading>{hotel ? 'No stay or order in progress' : 'Spending this month'}</Copy>
+            <Copy muted>{hotel ? outlet?.outlet || rib.profile.business : 'No wallet activity yet.'}</Copy>
+          </View>
+        </Card>
+      )}
+    </Entrance>
+  );
+  // Gallery order: a live order (or the stay key card) leads; shortcuts follow. Otherwise shortcuts lead as before.
+  const leadsWithStatus = live.length > 0 || !!stay;
   return (
     <>
-      <RequestActions rib={rib} first={[
-        { label: hotel ? 'Room service' : 'Order food', icon: SolidFood, onPress: orderFood },
-        ...(stay ? [{ label: 'Towels & cleaning', icon: SolidBed, onPress: () => setStaySheet('housekeeping') }] : []),
-        ...(hotel ? [] : [{ label: 'Wallet activity', icon: SolidWallet, onPress: walletActivity }]),
-      ]} />
-      <Entrance>
-        <View style={[styles.row, { minHeight: 44, marginBottom: space.sm }]}>
-          <Text accessibilityRole="header" style={[c.heading, styles.fill, { color: c.ink }]}>
-            {hotel ? 'My stay' : live.length ? `Active orders (${live.length})` : 'My wallet'}
-          </Text>
-          {live.length ? <SectionLink label={hotel ? `Active orders (${live.length})` : 'View all'} onPress={orderHistory} /> : null}
-          {(!hotel || stay || live.length > 0) ? <BalanceEye hidden={hidden} /> : null}
-        </View>
-        {cards.length ? <Deck layout={rib.config.layout} noun={hotel ? 'stay or order' : 'order or wallet card'} cards={cards} /> : (
-          <Card style={styles.row}>
-            <BusinessArt layout={rib.config.layout} width={96} />
-            <View style={styles.fill}>
-              <Copy heading>{hotel ? 'No stay or order in progress' : 'Spending this month'}</Copy>
-              <Copy muted>{hotel ? outlet?.outlet || rib.profile.business : 'No wallet activity yet.'}</Copy>
-            </View>
-          </Card>
-        )}
-      </Entrance>
+      {stay ? <StayKeyCard rib={rib} stay={stay} hidden={hidden} open={viewCharges} /> : null}
+      {leadsWithStatus ? <>{deckSection}{requestActions}</> : <>{requestActions}{deckSection}</>}
       <CounterPass code={home.personal_info?.code} open={openPass} />
       {hotel ? stay && (
         <>
@@ -536,7 +608,7 @@ export function FoodHome({
               icon: SolidReceipt, open: viewCharges },
           ]} />
           <Entrance><Card>
-            <LedgerRow title="Stay charges" icon={<SolidReceipt size={18} color={c.muted} />}
+            <LedgerRow title="Stay charges" icon={<SolidReceipt size={18} color={c.primary} />}
               meta={outlet?.site || outlet?.outlet || rib.profile.business} amount={String(charges.length)} onPress={viewCharges} />
           </Card></Entrance>
           <HomeSpending rib={rib} home={home} orders={orders} outlet={outlet} reorder={reorder}
@@ -565,12 +637,12 @@ export function FoodHome({
             <View key={shelf.key} style={styles.shelf}><Pressable accessibilityRole="button"
               accessibilityLabel={'Shop ' + shelf.label + ', ' + shelf.count + (shelf.count === 1 ? ' item' : ' items')} onPress={shelf.press}
               style={[styles.shelfCard, { borderRadius: c.cardRadius, backgroundColor: c.paper, ...c.edge }]}>
-              <View style={[styles.disc, { backgroundColor: c.tile, ...c.edge }]}>
-                {createElement(iconFor(shelf.icon), { size: 22, color: c.ink })}
+              <View style={[styles.squareTile, { backgroundColor: c.tile, ...c.edge }]}>
+                {createElement(iconFor(shelf.icon), { size: 22, color: c.primary })}
               </View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text numberOfLines={2} style={{ fontSize: 14, lineHeight: 18, fontWeight: '600', color: c.ink }}>{shelf.label}</Text>
-                <Text style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>{shelf.count} {shelf.count === 1 ? 'item' : 'items'}</Text>
+                <Text style={[type.mono, { fontSize: 12, lineHeight: 16, color: c.muted }]}>{shelf.count} {shelf.count === 1 ? 'item' : 'items'}</Text>
               </View>
             </Pressable></View>
           ))}
@@ -590,11 +662,19 @@ const styles = StyleSheet.create({
   section: { gap: space.md },
   list: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xl, gap: space.md },
   requestInput: { minHeight: 96, padding: space.md, textAlignVertical: 'top', borderCurve: 'continuous' },
-  products: { gap: space.sm, paddingVertical: space.sm },
-  product: { width: 136, gap: space.xs, padding: space.sm, borderCurve: 'continuous' },
-  productIcon: { height: 88, borderRadius: space.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-  productName: { minHeight: type.label.lineHeight * 2, fontWeight: '600' },
+  leader: { flex: 1, minWidth: space.md, borderBottomWidth: 1, borderStyle: 'dotted', alignSelf: 'flex-end', marginBottom: 5 },
+  ledgerCard: { gap: 0, paddingVertical: space.xs },
+  ledgerRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingVertical: space.sm },
+  ledgerName: { flexShrink: 1, fontWeight: '600' },
+  keyCard: { overflow: 'hidden', gap: space.md },
+  bladeCut: { position: 'absolute', top: -21, right: -21, width: 42, height: 42, transform: [{ rotate: '45deg' }] },
+  keyPill: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, minHeight: 32, paddingHorizontal: space.md, borderWidth: 1, borderRadius: 999 },
+  keyDot: { width: 8, height: 8, borderRadius: 4 },
+  keyRoomRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  keyRoom: { fontSize: 40, lineHeight: 44, fontWeight: '600', letterSpacing: -0.8 },
+  keyLedger: { gap: space.xs, borderTopWidth: 1, borderStyle: 'dashed', paddingTop: space.md },
+  keyLedgerRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 28 },
   shelf: { flexBasis: '45%', flexGrow: 1 },
   shelfCard: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 72, padding: space.md, borderCurve: 'continuous' },
-  disc: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  squareTile: { width: 44, height: 44, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
 });

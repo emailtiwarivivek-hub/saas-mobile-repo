@@ -1,7 +1,7 @@
 import { createElement, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronsRight, Star, X } from 'lucide-react-native';
+import { Check, Star } from 'lucide-react-native';
 import { SolidChat, SolidReceipt } from '../../solid-icons';
-import { parcelTones, statusFill } from '../../verticals';
+import { statusFill } from '../../verticals';
 import { StatusPill } from '../customer-home/home/parcels';
 import Svg, { Path } from 'react-native-svg';
 import { Animated, StyleSheet, View } from 'react-native';
@@ -91,7 +91,7 @@ function TrackingBar({ status }: { status: keyof typeof stageLabels }) {
     style={{ flexDirection: 'row', gap: 6 }}>
     {stages.map((stage, i) => <View key={stage} style={{ flex: 1, gap: 4 }}>
       <View style={{ height: 6, borderRadius: 3, backgroundColor: c.line }}>
-        <Animated.View style={{ flex: 1, borderRadius: 3, backgroundColor: parcelTones.green,
+        <Animated.View style={{ flex: 1, borderRadius: 3, backgroundColor: status === 'delivered' ? c.success : c.primary,
           opacity: progress.interpolate({ inputRange: [i - 1, i], outputRange: [0, 1], extrapolate: 'clamp' }) }} />
       </View>
       <Text style={[type.label, { textAlign: 'center', fontSize: 12, color: i === current ? c.ink : c.muted,
@@ -99,23 +99,21 @@ function TrackingBar({ status }: { status: keyof typeof stageLabels }) {
     </View>)}
   </View>;
 }
-/** The business's square badge: its art on its band colour. */
+/** The business's square badge: its art in Blade blue on a pale tile. */
 function Badge({ rib, size = 48 }: { rib: Portal; size?: number }) {
+  const c = useTheme();
   return <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
-    style={{ width: size, height: size, borderRadius: size / 4, alignItems: 'center', justifyContent: 'center', backgroundColor: rib.config.band }}>
+    style={{ width: size, height: size, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
     <Svg width={size * 0.62} height={size * 0.6} viewBox="0 0 44 42">
-      <Path d={rib.config.art} fill="none" stroke={rib.config.bandInk} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={rib.config.art} fill="none" stroke={c.primary} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   </View>;
 }
-function Round({ color, icon }: { color: string; icon: typeof Check }) {
-  return <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: color }}>
-    {createElement(icon, { size: 20, color: parcelTones.ink, strokeWidth: 2.5 })}</View>;
-}
 function Line({ name, value, strong, color }: { name: string; value: string; strong?: boolean; color?: string }) {
   const c = useTheme();
-  return <View style={[row, { justifyContent: 'space-between', minHeight: 38, borderTopWidth: 1, borderColor: c.line }]}>
-    <Text style={[type.text, { color: color ?? c.ink, fontWeight: strong ? '600' : '400', fontSize: strong ? 18 : 15 }]}>{name}</Text>
+  return <View style={[row, { minHeight: 38, borderTopWidth: 1, borderColor: c.line }]}>
+    <Text style={[type.text, { flexShrink: 1, color: color ?? c.ink, fontWeight: strong ? '600' : '400', fontSize: strong ? 18 : 15 }]}>{name}</Text>
+    <View accessible={false} style={{ flex: 1, minWidth: space.sm, borderBottomWidth: 1, borderStyle: 'dotted', borderColor: c.line, alignSelf: 'flex-end', marginBottom: 10 }} />
     <Text style={[type.text, type.mono, { color: color ?? c.ink, fontWeight: strong ? '600' : '500', fontSize: strong ? 18 : 15 }]}>{value}</Text>
   </View>;
 }
@@ -134,7 +132,6 @@ function Ticket({
   const total = useBalanceHidden() ? hiddenFigure : rib.money(order.total);
   const open = openOrder(order);
   const cancelled = order.status === 'cancelled';
-  const fill = statusFill(order.status) ?? c.tile;
   const when = rib.timestamp(order.created_at);
   if (!open) {
     const card = <Card style={{ paddingVertical: 12, gap: 12 }}>
@@ -147,8 +144,8 @@ function Ticket({
         <Text style={[type.label, type.mono, { fontWeight: '400', color: cancelled ? c.muted : c.ink, alignSelf: 'flex-start' }]}>{total}</Text>
       </View>
       <View style={[row, { justifyContent: 'space-between' }]}>
-        <Text style={[type.text, { color: c.ink, fontWeight: '500' }]}>{headlines[order.status]}</Text>
-        <Round color={fill} icon={cancelled ? X : Check} />
+        <Text style={[type.text, { flex: 1, color: c.ink, fontWeight: '500' }]}>{headlines[order.status]}</Text>
+        <StatusPill status={order.status} />
       </View>
     </Card>;
     return <Entrance><RefreshRow revision={order}>{onPress
@@ -172,11 +169,11 @@ function Ticket({
             <Text accessibilityLiveRegion="polite" style={[type.text, { color: c.ink, fontWeight: '600' }]}>{headlines[order.status]}</Text>
             {open && <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>{descriptions[order.status]}</Text>}
           </View>
-          <Round color={fill} icon={ChevronsRight} />
+          <StatusPill status={order.status} />
         </View>
         {open && <View style={row} accessible accessibilityLabel={'Order progress: ' + headlines[order.status]}>
           {stages.map((stage, index) => <View key={stage} style={{ flex: 1, gap: 4 }}>
-            <View style={{ height: 4, borderRadius: 2, backgroundColor: index <= currentStage ? parcelTones.green : c.line }} />
+            <View style={{ height: 4, borderRadius: 2, backgroundColor: index <= currentStage ? c.primary : c.line }} />
             <Text style={[type.label, { fontSize: 12, color: stage === order.status ? c.ink : c.muted }]}>{stageLabels[stage]}</Text>
           </View>)}
         </View>}
@@ -236,7 +233,7 @@ const OrderLedgerRow = memo(function OrderLedgerRow({
         onPress={viewOrder}
         footer={!cancelled && (reorder || canRate || rating != null) ? (
         <>
-          {reorder ? <FilterChip outlined label="Reorder" accessibilityLabel={'Reorder order ' + number} onPress={reorderOrder} /> : null}
+          {reorder ? <FilterChip selected label="Reorder" accessibilityLabel={'Reorder order ' + number} onPress={reorderOrder} /> : null}
           {rating != null ? (
             <View style={row} accessible accessibilityLabel={'You rated ' + rating + ' out of 5'}>
               {[1, 2, 3, 4, 5].map((n) => (
@@ -287,7 +284,7 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
   const hidden = useBalanceHidden();
   const money = (amount: number) => hidden ? hiddenFigure : rib.money(amount);
   const [error, setError] = useState('');
-  const accent = c.dark ? rib.config.tint : rib.config.accent;
+  const accent = c.primary;
   const cancelled = order.status === 'cancelled';
   const mutedText = [type.text, { color: c.muted }];
   const itemsTotal = order.items.reduce((n, item) => n + item.line_total, 0);
@@ -317,8 +314,8 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
         <Text style={[type.label, { color: c.muted }]}>{count} {count === 1 ? 'item' : 'items'}</Text>
       </View>
       {order.items.map((item, i) => <View key={i} style={[row, { gap: 12, alignItems: 'flex-start' }]}>
-        <View style={{ width: 52, height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
-          {createElement(iconFor(item.name), { size: 24, color: c.muted })}
+        <View style={{ width: 52, height: 52, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
+          {createElement(iconFor(item.name), { size: 24, color: c.primary })}
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[type.text, { color: c.ink, fontWeight: '500' }]}>{item.name}</Text>
@@ -332,7 +329,7 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
       </View>)}
     </Card>
     {!!order.note && <Card style={[row, { alignItems: 'flex-start' }]}>
-      <SolidChat size={18} color={c.muted} />
+      <SolidChat size={18} color={c.primary} />
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={[type.label, { color: c.muted }]}>Note for the kitchen</Text>
         <Text style={[type.text, { color: c.ink }]}>{order.note}</Text>
@@ -369,7 +366,7 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
 
 function RateSheet({ rib, order, refresh, close }: { rib: Portal; order: OrderSummary; refresh: () => void; close: () => void }) {
   const c = useTheme();
-  const accent = c.dark ? rib.config.tint : rib.config.accent;
+  const accent = c.primary;
   const sending = useRef(false);
   const [rating, setRating] = useState(0);
   const [feedback, setFeedback] = useState('');
@@ -404,7 +401,9 @@ function RateSheet({ rib, order, refresh, close }: { rib: Portal; order: OrderSu
       <ListPage>
         {done ? (
           <Card style={{ alignItems: 'center', paddingVertical: 24, gap: 12 }}>
-            <Round color={parcelTones.green} icon={Check} />
+            <View style={{ width: 44, height: 44, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
+              <Check size={22} color={c.success} strokeWidth={2.5} />
+            </View>
             <Text accessibilityLiveRegion="polite" style={[c.heading, { color: c.ink }]}>Thanks for rating</Text>
             <View style={{ width: '100%', paddingTop: 4 }}>
               <Action label="Done" onPress={close} />
@@ -446,7 +445,7 @@ function RateSheet({ rib, order, refresh, close }: { rib: Portal; order: OrderSu
                   backgroundColor: c.tile,
                   minHeight: 96,
                   padding: 12,
-                  borderRadius: 12,
+                  borderRadius: c.buttonRadius, borderCurve: 'continuous',
                   borderWidth: 1.5,
                   borderColor: focused ? c.focus : c.dark ? 'transparent' : c.line,
                 },
@@ -523,7 +522,7 @@ export function CustomerOrdersRouter({
   consumeInitialOrder: () => void;
 }) {
   const c = useTheme();
-  const accent = c.dark ? rib.config.tint : rib.config.accent;
+  const accent = c.primary;
   const hidden = useBalanceHidden();
   const shown = (amount: number) => hidden ? hiddenFigure : rib.money(amount);
   const [selected, select] = useState(initialOrder);

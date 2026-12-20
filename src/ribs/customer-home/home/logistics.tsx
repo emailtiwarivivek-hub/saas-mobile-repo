@@ -6,9 +6,8 @@ import type { Home } from '../../../lib/portal';
 import { openWebPage, webPageUrl } from '../../../lib/web';
 import { Entrance, EntranceGroup, RefreshRow, useCloseSheet } from '../../../motion';
 import { Text, TextInput } from '../../../text';
-import { useTheme, white } from '../../../theme';
+import { useTheme } from '../../../theme';
 import { Action, Card, Copy, EmptyState, FilterChip, ListPage, Notice, Pressable } from '../../../ui';
-import { parcelTones } from '../../../verticals';
 import { RequestActions, RequestSheet } from '../../customer-notifications/router';
 import { shipmentLabel, type Portal } from '../interactor';
 import { Figures } from '../view';
@@ -32,8 +31,6 @@ const statusGroups = [
 ];
 const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'short', timeZone: 'UTC' });
 const monthHeading = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const ink = parcelTones.ink;
-const mutedInk = ink + 'bf';
 const trackRoute = (token: string) => 't/' + encodeURIComponent(token);
 
 function monthlyBars(rib: Portal, day: string, shipments: Shipment[], data: Home['shipments_by_month']) {
@@ -85,14 +82,15 @@ function ParcelSearch({ shipments, open }: { shipments: Shipment[]; open: (numbe
     }
   };
   return <View style={styles.stack}>
-    <View style={[parcelStyles.row, styles.search, { backgroundColor: c.dark ? c.cta : c.paper, ...c.edge }]}>
+    <View style={[parcelStyles.row, styles.search, { backgroundColor: c.paper, borderColor: c.line }]}>
+      <Search size={20} color={c.muted} />
       <TextInput ref={input} accessibilityLabel="Track a parcel by number" placeholder="Track a parcel by number"
-        placeholderTextColor={c.dark ? mutedInk : c.muted} value={value} onChangeText={next => { setValue(next); setError(''); }}
+        placeholderTextColor={c.muted} value={value} onChangeText={next => { setValue(next); setError(''); }}
         autoCorrect={false} keyboardType="default" returnKeyType="search" submitBehavior="submit" onSubmitEditing={submit}
-        style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 15, color: c.dark ? ink : c.ink }} />
+        style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 15, color: c.ink }} />
       <Pressable accessibilityRole="button" accessibilityLabel="Search parcels" onPress={submit}
-        style={[styles.searchButton, { backgroundColor: ink }]}>
-        <Search size={20} color={white} />
+        style={[styles.searchButton, { backgroundColor: c.cta }]}>
+        <Search size={20} color={c.ctaInk} />
       </Pressable>
     </View>
     <Notice text={error} />
@@ -136,20 +134,23 @@ export function ShipmentsHome({ rib, home, openParcel, showParcels, openPass, co
   }), [shipments]);
   return <>
     <Entrance><ParcelSearch shipments={shipments} open={openParcel} /></Entrance>
-    <RequestActions rib={rib} />
     {active.length ? <Entrance>
       <View style={[parcelStyles.row, styles.wrap, { justifyContent: 'space-between' }]}>
         <Text accessibilityRole="header" style={[c.heading, { color: c.ink }]}>Active parcels ({active.length})</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="View all active parcels" onPress={() => showParcels('In delivery')}
-          style={styles.viewAll}><Text style={{ color: c.ink, fontSize: 14, fontWeight: '600' }}>View all</Text></Pressable>
+          style={styles.viewAll}><Text style={{ color: c.primary, fontSize: 14, fontWeight: '600' }}>View all</Text></Pressable>
       </View>
-      <ParcelDeck shipments={active} rib={rib} today={today} open={openParcel} />
+      <RefreshRow revision={active[0]}>
+        <ParcelCard shipment={active[0]} rib={rib} today={today} open={openParcel} lead />
+      </RefreshRow>
+      {active.length > 1 ? <ParcelDeck shipments={active.slice(1)} rib={rib} today={today} open={openParcel} /> : null}
     </Entrance> : shipments.length ? <Entrance>
       <Card style={parcelStyles.row}>
         <BusinessArt layout="logistics" width={96} />
         <View style={{ flex: 1 }}><Copy heading>Nothing on the way</Copy><Copy muted>Parcels you book will show up here.</Copy></View>
       </Card>
     </Entrance> : <EmptyState text="No parcels yet." />}
+    <RequestActions rib={rib} />
     <CounterPass code={code} open={openPass} />
     <Figures items={[
       { label: 'In delivery', value: active.length, caption: recentOnly, icon: Truck, open: () => showParcels('In delivery') },
@@ -163,29 +164,30 @@ export function ShipmentsHome({ rib, home, openParcel, showParcels, openPass, co
 
 /** Left to right, like the pictures: booked dot, green line, ring where the parcel is now, dashes to the last dot.
  *  Without a known position (returned, cancelled, not tracked yet) only grey dots and dashes. */
-function RouteLine({ shipment }: { shipment: Shipment }) {
+function RouteLine({ shipment, lead = false }: { shipment: Shipment; lead?: boolean }) {
   const c = useTheme();
   const { progress } = statusInfo(shipment);
   const status = statusOf(shipment);
-  const end = c.dark ? '#6f6f6f' : '#d5d8de';
   const done = status === 'delivered';
   const at = done ? 1 : progress == null || status === 'booked' ? 0 : progress;
-  const now = status === 'failed' ? parcelTones.coral : parcelTones.green;
-  return <View aria-hidden style={styles.route}>
-    {at > 0 ? <View style={[styles.routeDot, { backgroundColor: parcelTones.green }]} /> : null}
-    {at > 0 ? <View style={{ flex: at, height: 1.5, backgroundColor: parcelTones.green }} /> : null}
+  const now = status === 'failed' ? c.danger : c.primary;
+  const weight = lead ? 3 : 2;
+  return <View aria-hidden style={[styles.route, lead && styles.routeLead]}>
+    {at > 0 ? <View style={[styles.routeDot, { backgroundColor: c.success }]} /> : null}
+    {at > 0 ? <View style={{ flex: at, height: weight, backgroundColor: c.success }} /> : null}
     {at < 1 ? <>
-      <View style={progress == null ? [styles.routeDot, { backgroundColor: end }] : [styles.routeRing, { borderColor: now }]} />
-      <View style={{ flex: 1 - at, height: 2 }}>
-        <Svg width="100%" height={2} style={StyleSheet.absoluteFill}><Line x1={0} y1={1} x2="100%" y2={1} stroke={end} strokeWidth={1.5} strokeDasharray="4 4" /></Svg>
+      <View style={progress == null ? [styles.routeDot, { backgroundColor: c.line }]
+        : [styles.routeRing, lead && styles.routeRingLead, { borderColor: now, backgroundColor: c.paper }]} />
+      <View style={{ flex: 1 - at, height: weight }}>
+        <Svg width="100%" height={weight} style={StyleSheet.absoluteFill}><Line x1={0} y1={weight / 2} x2="100%" y2={weight / 2} stroke={c.line} strokeWidth={weight} strokeDasharray="4 4" /></Svg>
       </View>
     </> : null}
-    {done ? <View style={[styles.routeEnd, { backgroundColor: parcelTones.green }]}><Check size={11} color={white} strokeWidth={3.5} /></View>
-      : <View style={[styles.routeDot, { backgroundColor: end }]} />}
+    {done ? <View style={[styles.routeEnd, { backgroundColor: c.success }]}><Check size={11} color={c.ctaInk} strokeWidth={3.5} /></View>
+      : <View style={[styles.routeDot, { backgroundColor: c.line }]} />}
   </View>;
 }
 
-function ParcelCard({ shipment, rib, today, open }: { shipment: Shipment; rib: Portal; today: string; open: (number: number) => void }) {
+function ParcelCard({ shipment, rib, today, open, lead = false }: { shipment: Shipment; rib: Portal; today: string; open: (number: number) => void; lead?: boolean }) {
   const c = useTheme();
   const { label } = statusInfo(shipment);
   const { receiver, destination, origin } = parcelPlaces(shipment);
@@ -202,18 +204,18 @@ function ParcelCard({ shipment, rib, today, open }: { shipment: Shipment; rib: P
     onPress={() => open(shipment.number)}>
     <Card style={{ gap: 0 }}>
       <View style={[parcelStyles.row, { gap: 12 }]}>
-        <View style={[parcelStyles.disc, { backgroundColor: white }]}><SolidBox size={22} color={ink} /></View>
+        <View style={[styles.tile, { backgroundColor: c.chip, borderColor: c.line }]}><SolidBox size={22} color={c.chipInk} /></View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: '600', color: c.ink }}>#{shipment.number}</Text>
-          {about ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: c.dark ? c.ink : c.muted }}>{about}</Text> : null}
+          <Text style={[styles.number, { color: c.ink }]}>#{shipment.number}</Text>
+          {about ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: c.muted }}>{about}</Text> : null}
         </View>
         <View style={{ flexShrink: 0, maxWidth: '56%' }}><StatusPill status={shipment.status} /></View>
       </View>
-      <View style={[styles.ends, { marginTop: 20 }]}>
-        <Text numberOfLines={1} style={[styles.place, { color: c.ink }]}>{from}</Text>
-        <Text numberOfLines={1} style={[styles.place, { color: c.ink, textAlign: 'right' }]}>{destination}</Text>
+      <View style={[styles.ends, { marginTop: lead ? 24 : 20 }]}>
+        <Text numberOfLines={1} style={[styles.place, lead && styles.placeLead, { color: c.ink }]}>{from}</Text>
+        <Text numberOfLines={1} style={[styles.place, lead && styles.placeLead, { color: c.ink, textAlign: 'right' }]}>{destination}</Text>
       </View>
-      <RouteLine shipment={shipment} />
+      <RouteLine shipment={shipment} lead={lead} />
       <View style={styles.ends}>
         <View style={{ flex: 1 }}>{booked ? <>
           <Text style={[styles.date, { color: c.ink }]}>{booked}</Text>
@@ -277,19 +279,19 @@ function Timeline({ shipment, rib, due }: { shipment: Shipment; rib: Portal; due
       const newest = index === events.length - 1;
       const status = statusOf(event);
       const closed = status === 'returned' || status === 'cancelled';
-      const color = status === 'failed' ? parcelTones.coral : closed ? c.muted : parcelTones.green;
+      const color = status === 'failed' ? c.danger : closed ? c.muted : newest ? c.primary : c.success;
       const ring = newest && !closed;
       const label = status === 'picked_up' ? 'Picked up by courier' : statusInfo(event).label;
       return <View key={event.at + '/' + index} style={styles.timelineRow}>
         <View style={styles.timelineRail}>
-          <View style={[styles.eventDot, { borderColor: color, backgroundColor: ring ? white : color },
+          <View style={[styles.eventDot, { borderColor: color, backgroundColor: ring ? c.paper : color },
             ring && { width: 18, height: 18, borderRadius: 9, borderWidth: 4 }]} />
-          {!newest ? <View style={[styles.eventLine, { backgroundColor: parcelTones.green }]} />
+          {!newest ? <View style={[styles.eventLine, { backgroundColor: c.success }]} />
             : active ? <DashedLine color={c.muted} /> : null}
         </View>
         <View style={{ flex: 1, paddingBottom: !newest || active ? 16 : 0 }}>
           <Text style={{ color: c.ink, fontSize: newest ? 18 : 15, lineHeight: newest ? 26 : 20, fontWeight: newest ? '500' : '400' }}>{label}</Text>
-          {Number.isFinite(timestampOf(event.at)) ? <Text style={{ color: c.muted, fontSize: 13 }}>{rib.timestamp(event.at)}</Text> : null}
+          {Number.isFinite(timestampOf(event.at)) ? <Text style={[styles.eventAt, { color: c.muted }]}>{rib.timestamp(event.at)}</Text> : null}
         </View>
       </View>;
     })}
@@ -303,7 +305,7 @@ function Timeline({ shipment, rib, due }: { shipment: Shipment; rib: Portal; due
 function Place({ label, text, icon: Icon }: { label: string; text: string; icon: ParcelIcon }) {
   const c = useTheme();
   return <View style={[parcelStyles.row, { gap: 12, marginTop: 4 }]}>
-    <View style={[parcelStyles.disc, { backgroundColor: c.tile, ...c.edge }]}><Icon size={20} color={c.ink} /></View>
+    <View style={[styles.tile, { backgroundColor: c.chip, borderColor: c.line }]}><Icon size={20} color={c.chipInk} /></View>
     <View style={{ flex: 1 }}>
       <Text style={{ color: c.muted, fontSize: 13, lineHeight: 18 }}>{label}</Text>
       <Text style={{ color: c.ink, fontSize: 15, lineHeight: 20 }}>{text}</Text>
@@ -318,7 +320,7 @@ function DetailHeader({ title, close }: { title: string; close: () => void }) {
     <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={dismiss} style={[styles.back, { borderColor: c.dark ? '#5c5c5c' : c.line }]}>
       <ChevronLeft size={22} color={c.ink} />
     </Pressable>
-    <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, textAlign: 'center', color: c.ink, fontSize: 17, lineHeight: 24 }}>{title}</Text>
+    <Text accessibilityRole="header" numberOfLines={1} style={[styles.number, { flex: 1, textAlign: 'center', color: c.ink }]}>{title}</Text>
     <View style={{ width: 52 }} />
   </View>;
 }
@@ -338,7 +340,7 @@ export function ShipmentDetail({ shipment, rib, close, deliveryChange }: {
   const active = isActive(shipment);
   const eta = late ? 'Running late. It was due ' + due
     : shipment.due_on === today || statusOf(shipment) === 'out_for_delivery' ? 'Arriving today' : 'Expected by ' + due;
-  const { origin, delivery } = parcelPlaces(shipment);
+  const { origin, destination, delivery } = parcelPlaces(shipment);
   const contents = [shipment.contents?.trim(), shipment.pieces != null ? `${shipment.pieces} ${shipment.pieces === 1 ? 'piece' : 'pieces'}` : '',
     shipment.weight_kg != null ? shipment.weight_kg + ' kg' : ''].filter(Boolean).join(' · ');
   const track = () => {
@@ -374,18 +376,26 @@ export function ShipmentDetail({ shipment, rib, close, deliveryChange }: {
         <Check size={16} color={c.success} /><Copy muted>Tracking link shared</Copy>
       </View> : null}
       <Entrance><Card style={[parcelStyles.row, { gap: 12 }]}>
-        <View style={[parcelStyles.disc, { backgroundColor: white }]}><SolidBox size={22} color={ink} /></View>
+        <View style={[styles.tile, { backgroundColor: c.chip, borderColor: c.line }]}><SolidBox size={22} color={c.chipInk} /></View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ color: c.ink, fontSize: 17, lineHeight: 22, fontWeight: '600' }}>{number}</Text>
-          {contents ? <Text style={{ color: c.dark ? c.ink : c.muted, fontSize: 13, lineHeight: 18 }}>{contents}</Text> : null}
+          <Text style={[styles.number, { color: c.ink }]}>{number}</Text>
+          {contents ? <Text style={{ color: c.muted, fontSize: 13, lineHeight: 18 }}>{contents}</Text> : null}
         </View>
         <View style={{ maxWidth: '56%' }}><StatusPill status={shipment.status} /></View>
       </Card></Entrance>
-      {active && (due || statusOf(shipment) === 'out_for_delivery') ? <Entrance><View style={[parcelStyles.row, {
-        paddingVertical: 14, paddingHorizontal: 16, borderRadius: 14, backgroundColor: late ? parcelTones.coral : parcelTones.mint,
+      {origin || destination ? <Entrance><Card>
+        <View style={styles.ends}>
+          <Text numberOfLines={1} style={[styles.place, styles.placeLead, { color: c.ink }]}>{origin}</Text>
+          <Text numberOfLines={1} style={[styles.place, styles.placeLead, { color: c.ink, textAlign: 'right' }]}>{destination}</Text>
+        </View>
+        <RouteLine shipment={shipment} lead />
+      </Card></Entrance> : null}
+      {active && (due || statusOf(shipment) === 'out_for_delivery') ? <Entrance><View style={[parcelStyles.row, styles.eta, {
+        backgroundColor: late ? c.danger + '14' : c.chip,
+        borderColor: late ? c.danger + '40' : c.chipInk + '40',
       }]}>
-        <Clock size={20} color={ink} />
-        <Text style={{ flex: 1, color: ink, fontSize: 14, lineHeight: 20, fontWeight: '500' }}>{eta}</Text>
+        <Clock size={20} color={late ? c.danger : c.chipInk} />
+        <Text style={{ flex: 1, color: late ? c.danger : c.ink, fontSize: 14, lineHeight: 20, fontWeight: '600' }}>{eta}</Text>
       </View></Entrance> : null}
       <Entrance><Card><Copy heading>Route</Copy><Timeline shipment={shipment} rib={rib} due={due} /></Card></Entrance>
       {origin || delivery ? <Entrance><Card>
@@ -400,21 +410,28 @@ export function ShipmentDetail({ shipment, rib, close, deliveryChange }: {
 
 const styles = StyleSheet.create({
   stack: { gap: 8 },
-  search: { minHeight: 58, borderRadius: 12, paddingLeft: 16, paddingRight: 7 },
-  back: { width: 52, height: 52, borderRadius: 26, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  searchButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  search: { minHeight: 58, borderRadius: 12, borderWidth: 1, borderCurve: 'continuous', paddingLeft: 16, paddingRight: 7 },
+  back: { width: 52, height: 52, borderRadius: 12, borderCurve: 'continuous', borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  searchButton: { width: 44, height: 44, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   wrap: { flexWrap: 'wrap' },
   viewAll: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
+  tile: { width: 44, height: 44, borderRadius: 12, borderCurve: 'continuous', borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  number: { fontSize: 17, lineHeight: 22, fontWeight: '600', fontVariant: ['tabular-nums'] },
   ends: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   place: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '500' },
-  date: { fontSize: 14, lineHeight: 20 },
+  placeLead: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
+  date: { fontSize: 14, lineHeight: 20, fontWeight: '500', fontVariant: ['tabular-nums'] },
   dateLabel: { fontSize: 12, lineHeight: 16 },
   route: { flexDirection: 'row', alignItems: 'center', height: 18, marginTop: 8, marginBottom: 12 },
+  routeLead: { height: 22, marginTop: 12, marginBottom: 14 },
   routeDot: { width: 13, height: 13, borderRadius: 7 },
-  routeRing: { width: 17, height: 17, borderRadius: 9, borderWidth: 4, backgroundColor: white },
+  routeRing: { width: 17, height: 17, borderRadius: 9, borderWidth: 4 },
+  routeRingLead: { width: 21, height: 21, borderRadius: 11, borderWidth: 5 },
   routeEnd: { width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  eta: { paddingVertical: 14, paddingHorizontal: 16, borderRadius: 14, borderCurve: 'continuous', borderWidth: 1 },
   timelineRow: { flexDirection: 'row', gap: 14 },
   timelineRail: { alignItems: 'center', width: 18, paddingTop: 4 },
   eventDot: { width: 12, height: 12, borderRadius: 8 },
+  eventAt: { fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] },
   eventLine: { width: 1.5, flex: 1, marginBottom: -4 },
 });

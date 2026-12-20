@@ -8,7 +8,7 @@ import {
   Leaf, Percent, Pizza, Salad, Sandwich, Soup, Star, Tag, Wine,
 } from 'lucide-react-native';
 import { AddStepper, Checkbox, EmptyState, Pressable, Action, Card, Chip, Copy, DetailSheet, FilterChip, HeroFigure, ListPage, Notice, SearchField } from '../../ui';
-import { inkOn, space, type, useTheme } from '../../theme';
+import { space, type, useTheme } from '../../theme';
 import type { Menu, PlaceOrderResponse } from '../../lib/portal';
 import type { Portal } from '../customer-home/interactor';
 import { SolidFood, SolidReceipt } from '../../solid-icons';
@@ -31,13 +31,19 @@ const rowStyle = { flexDirection: 'row', alignItems: 'center', gap: 8 } as const
 const productKey = (item: Item) => item.id;
 const productGap = () => <View style={{ height: space.sm }} />;
 
+/** Gallery ledger leader: dotted rule running from a name to its price. */
+function Leader() {
+  const c = useTheme();
+  return <View accessible={false} style={{ flex: 1, minWidth: space.sm, borderBottomWidth: 1, borderStyle: 'dotted', borderColor: c.line, alignSelf: 'flex-end', marginBottom: 5 }} />;
+}
+
 const menuStyles = StyleSheet.create({
   grid: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: 20 },
   gridHeader: { gap: 10, marginBottom: 2 },
   gridRow: { gap: space.sm },
   product: { padding: space.sm, gap: space.sm },
   productBody: { gap: space.xs },
-  productArt: { borderRadius: space.md, borderCurve: 'continuous', overflow: 'hidden' },
+  productArt: { borderRadius: 8, borderCurve: 'continuous', overflow: 'hidden' },
   productFooter: { justifyContent: 'space-between', gap: space.xs },
   favouritePosition: { position: 'absolute', top: space.xs, right: space.xs },
   sheetContent: { gap: space.md },
@@ -63,15 +69,15 @@ export const iconFor = (text: string): ParcelIcon => categoryIcons.find(([patter
 function ItemArt({ item, size, height }: { item: Item; size: number; height: number }) {
   const c = useTheme();
   return (
-    <View style={{ height, borderRadius: space.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
-      {createElement(iconFor(item.category + ' ' + item.name), { size, color: c.muted })}
+    <View style={{ height, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
+      {createElement(iconFor(item.category + ' ' + item.name), { size, color: c.primary })}
     </View>
   );
 }
 
 const ProductCard = memo(function ProductCard({
   i, column, price, qty, inPeriod, periodName, orderable, canAdd, isFav, orderedBefore,
-  tag, savedOptionNames, usual, usualIds, accent, tint, outletId, open, add, remove, favourite,
+  tag, savedOptionNames, usual, usualIds, outletId, open, add, remove, favourite,
 }: {
   i: Item;
   column: number;
@@ -87,8 +93,6 @@ const ProductCard = memo(function ProductCard({
   savedOptionNames: string;
   usual: boolean;
   usualIds: string[] | null;
-  accent: string;
-  tint: string;
   open: (item: Item) => void;
   add: (item: Item, ids: string[] | null, usual: boolean) => void;
   remove: (id: string) => void;
@@ -96,7 +100,7 @@ const ProductCard = memo(function ProductCard({
   favourite: (outletId: string, item: Item) => void;
 }) {
   const c = useTheme();
-  const accentInk = c.dark ? tint : accent;
+  const accentInk = c.primary;
   return (
     <Entrance>
       <RefreshRow revision={i}>
@@ -130,8 +134,8 @@ const ProductCard = memo(function ProductCard({
                   <ItemArt item={i} size={Math.round(column * 0.34)} height={Math.round(column * 0.78)} />
                   {tag ? (
                     <View style={{ position: 'absolute', left: 0, top: 0, paddingHorizontal: 6, paddingVertical: 3, borderBottomRightRadius: space.sm, borderCurve: 'continuous',
-                      backgroundColor: orderable ? (c.dark ? tint : accent) : c.ink }}>
-                      <Text style={{ fontSize: 9, fontWeight: '600', letterSpacing: 0.3, color: orderable ? inkOn(c.dark ? tint : accent) : c.paper }}>{tag}</Text>
+                      backgroundColor: orderable ? c.cta : c.ink }}>
+                      <Text style={{ fontSize: 9, fontWeight: '600', letterSpacing: 0.3, color: orderable ? c.ctaInk : c.paper }}>{tag}</Text>
                     </View>
                   ) : null}
                 </View>
@@ -163,7 +167,7 @@ const ProductCard = memo(function ProductCard({
                   style={{
                     width: 32,
                     height: 32,
-                    borderRadius: c.buttonRadius, borderCurve: 'continuous',
+                    borderRadius: 8, borderCurve: 'continuous',
                     alignItems: 'center',
                     justifyContent: 'center',
                     backgroundColor: c.paper,
@@ -192,8 +196,9 @@ const ProductCard = memo(function ProductCard({
               >
                 {price}
               </Text>
+              <Leader />
               {inPeriod ? (
-                <AddStepper small qty={qty} label={i.name} accent={accent} disabled={!canAdd}
+                <AddStepper small qty={qty} label={i.name} accent={c.cta} disabled={!canAdd}
                   add={() => add(i, usualIds, usual)}
                   remove={() => remove(i.id)} />
               ) : (
@@ -237,7 +242,7 @@ function ItemSheet({
   toggleFav: (ids: string[]) => void;
 }) {
   const c = useTheme();
-  const accentInk = c.dark ? rib.config.tint : rib.config.accent;
+  const accentInk = c.primary;
   const [ids, setIds] = useState<string[]>(() => savedIds ?? []),
     [qty, setQty] = useState(1);
   const valid = item.groups.every((g) => !g.required || g.options.some((o) => ids.includes(o.id)));
@@ -278,7 +283,7 @@ function ItemSheet({
               style={{
                 width: 44,
                 height: 44,
-                borderRadius: c.cardRadius, borderCurve: 'continuous',
+                borderRadius: 8, borderCurve: 'continuous',
                 alignItems: 'center',
                 justifyContent: 'center',
                 backgroundColor: c.tile, ...c.edge,
@@ -326,7 +331,7 @@ function ItemSheet({
         ))}
         <Notice text={error} />
         <View style={[rowStyle, { gap: 16 }]}>
-          <AddStepper wide qty={qty} label={item.name} accent={accentInk} disabled={!orderable || qty >= 100}
+          <AddStepper wide qty={qty} label={item.name} accent={c.cta} disabled={!orderable || qty >= 100}
             add={() => setQty(Math.min(100, qty + 1))} remove={() => setQty(Math.max(1, qty - 1))} />
           <View style={{ flex: 1 }}>
             <Action
@@ -381,7 +386,7 @@ function Field({
             backgroundColor: c.tile,
             minHeight: 48,
             padding: 12,
-            borderRadius: space.md, borderCurve: 'continuous',
+            borderRadius: c.buttonRadius, borderCurve: 'continuous',
             borderWidth: 1.5,
             borderColor: focused ? c.focus : c.dark ? 'transparent' : c.line,
           },
@@ -397,7 +402,8 @@ function BillRow({ label, value, strong, icon }: { label: string; value: string;
   return (
     <View style={[rowStyle, { minHeight: 28 }]}>
       {icon && createElement(icon, { size: 16, color: c.ink })}
-      <Text style={[style, { flex: 1, color: c.ink }]}>{label}</Text>
+      <Text style={[style, { flexShrink: 1, color: c.ink }]}>{label}</Text>
+      <Leader />
       <Text style={[style, type.mono, { color: c.ink }]}>{value}</Text>
     </View>
   );
@@ -431,8 +437,8 @@ function CartSheet({
               <Card style={menuStyles.cartLines}>
                 {/* Like a delivery app's cart: who it's from and how many items, then the lines. */}
                 <View style={[rowStyle, { gap: 12, paddingVertical: 6 }]}>
-                  <View style={{ width: 40, height: 40, borderRadius: space.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
-                    <SolidFood size={20} color={c.ink} />
+                  <View style={{ width: 40, height: 40, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
+                    <SolidFood size={20} color={c.primary} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text numberOfLines={1} style={{ fontSize: 16, lineHeight: 21, fontWeight: '600', color: c.ink }}>Your order from {outlet.outlet}</Text>
@@ -451,13 +457,13 @@ function CartSheet({
                     <Entrance key={line.item.id + '/' + line.ids.join(',')}>
                       {/* Like a delivery app's cart line: picture, name and options, then the stepper with the line price under it. */}
                       <View style={[rowStyle, { gap: 12, paddingVertical: 10, borderTopWidth: 1, borderColor: c.line }]}>
-                        <View style={{ width: 64, padding: space.xs, borderRadius: space.md, borderCurve: 'continuous', backgroundColor: c.tile }}><ItemArt item={line.item} size={24} height={56} /></View>
+                        <View style={{ width: 64, padding: space.xs, borderRadius: 8, borderCurve: 'continuous', backgroundColor: c.tile, ...c.edge }}><ItemArt item={line.item} size={24} height={56} /></View>
                         <View style={{ flex: 1, gap: 2 }}>
                           <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink }}>{line.item.name}</Text>
                           <Text numberOfLines={2} style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>{options || rib.money(unit(line)) + ' each'}</Text>
                           <Text style={[type.mono, { fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink }]}>{rib.money(lineTotal(line))}</Text>
                         </View>
-                        <AddStepper qty={line.qty} label={line.item.name} accent={c.dark ? rib.config.tint : rib.config.accent} disabled={busy || line.qty >= 100}
+                        <AddStepper qty={line.qty} label={line.item.name} accent={c.cta} disabled={busy || line.qty >= 100}
                           add={() => flow.quantity(i, line.qty + 1)} remove={() => !busy && flow.quantity(i, line.qty - 1)} />
                       </View>
                     </Entrance>
@@ -467,7 +473,7 @@ function CartSheet({
                   <Text style={[type.text, { color: c.muted, fontSize: 14 }]}>Forgot something?</Text>
                   <Pressable accessibilityRole="button" accessibilityLabel="Add more items" disabled={busy} onPress={close}
                     style={{ minHeight: 44, justifyContent: 'center' }}>
-                    <Text style={{ color: c.dark ? rib.config.tint : rib.config.accent, fontSize: 14, fontWeight: '600' }}>Add more items</Text>
+                    <Text style={{ color: c.primary, fontSize: 14, fontWeight: '600' }}>Add more items</Text>
                   </Pressable>
                 </View>
               </Card>
@@ -516,7 +522,7 @@ function CartSheet({
       </ListPage>
       {/* Next to the button, so a long cart can't hide why the order didn't go through. */}
       {!!error && (
-        <Animated.View style={{ transform: [{ scale: shake }], marginHorizontal: space.lg, marginBottom: space.sm, padding: space.md, borderRadius: space.md, borderCurve: 'continuous', backgroundColor: c.tile, ...c.edge }}>
+        <Animated.View style={{ transform: [{ scale: shake }], marginHorizontal: space.lg, marginBottom: space.sm, padding: space.md, borderRadius: 8, borderCurve: 'continuous', backgroundColor: c.tile, ...c.edge }}>
           <Notice text={error} />
         </Animated.View>
       )}
@@ -538,7 +544,7 @@ function CartSheet({
 
 type SideEntry = { label: string; icon: ParcelIcon; on: boolean; press: () => void };
 /** Outlets or categories down the left edge, like a quick-commerce listing: round picture, short label, a bar on the chosen one. */
-function Sidebar({ entries, accent, tint }: { entries: SideEntry[]; accent: string; tint: string }) {
+function Sidebar({ entries }: { entries: SideEntry[] }) {
   const c = useTheme();
   return (
     <ScrollView style={{ width: 80, flexGrow: 0, backgroundColor: c.paper, borderRightWidth: StyleSheet.hairlineWidth, borderColor: c.line }} contentContainerStyle={{ paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
@@ -546,11 +552,11 @@ function Sidebar({ entries, accent, tint }: { entries: SideEntry[]; accent: stri
         return (
           <Pressable key={label} accessibilityRole="tab" aria-selected={on} accessibilityState={{ selected: on }} accessibilityLabel={label}
             onPress={press} style={{ alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 4 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
-              {createElement(icon, { size: 22, color: on ? (c.dark ? tint : accent) : c.ink })}
+            <View style={{ width: 44, height: 44, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, borderWidth: 1, borderColor: on ? c.primary : c.line }}>
+              {createElement(icon, { size: 22, color: on ? c.primary : c.muted })}
             </View>
             <Text numberOfLines={2} style={{ fontSize: 11, lineHeight: 14, textAlign: 'center', color: on ? c.ink : c.muted, fontWeight: on ? '600' : '500' }}>{label}</Text>
-            <RailMark on={on} accent={c.dark ? tint : accent} />
+            <RailMark on={on} accent={c.primary} />
           </Pressable>
         );
       })}
@@ -656,7 +662,6 @@ export function CustomerMenuRouter({
   const itemCount = state.cart.lines.reduce((count, line) => count + line.qty, 0);
   const { tax, total } = cartTotals(state.cart.lines);
   const c = useTheme();
-  const accent = c.dark ? rib.config.tint : rib.config.accent;
   const cartVisibility = useTransition(itemCount > 0 ? 1 : 0);
   const cartScale = useBump(itemCount + '/' + total, true);
   const categories = [...new Set(outlet?.items.map((i) => i.category))];
@@ -765,7 +770,7 @@ export function CustomerMenuRouter({
                   gap: 6,
                   paddingHorizontal: 10,
                   paddingVertical: 4,
-                  borderRadius: c.buttonRadius, borderCurve: 'continuous',
+                  borderRadius: 8, borderCurve: 'continuous',
                   backgroundColor: c.tile,
                   borderWidth: mealPeriod.active ? 0 : 1,
                   borderColor: c.line,
@@ -820,15 +825,15 @@ export function CustomerMenuRouter({
                     <View accessible accessibilityLabel={offerLabel} style={[rowStyle, { gap: 10 }]}>
                       <View
                         style={{
-                          width: 34,
-                          height: 34,
-                          borderRadius: 17, borderCurve: 'continuous',
+                          width: 36,
+                          height: 36,
+                          borderRadius: 8, borderCurve: 'continuous',
                           alignItems: 'center',
                           justifyContent: 'center',
                           backgroundColor: c.tile, ...c.edge,
                         }}
                       >
-                        <Tag size={16} color={c.ink} strokeWidth={2} />
+                        <Tag size={16} color={c.primary} strokeWidth={2} />
                       </View>
                       <View style={{ flex: 1, gap: 2 }}>
                         <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink }}>
@@ -854,7 +859,7 @@ export function CustomerMenuRouter({
         </View>
       )}
       <View style={{ flex: 1, flexDirection: 'row' }}>
-      {outlet && side.length > 0 && <Sidebar entries={side} accent={accent} tint={rib.config.tint} />}
+      {outlet && side.length > 0 && <Sidebar entries={side} />}
       <View style={{ flex: 1, backgroundColor: c.page }} onLayout={event => setGridWidth(event.nativeEvent.layout.width)}>
         <Refreshing.Provider value={refreshing}><EntranceGroup key={column ? 'menu' : 'layout'}>
           <FlatList
@@ -966,7 +971,7 @@ export function CustomerMenuRouter({
                   qty={qty} inPeriod={inPeriod} periodName={periodName} orderable={orderable} canAdd={canAdd}
                   isFav={isFav} orderedBefore={!!buyAgain?.has(i.name)} tag={tag} savedOptionNames={savedOptionNames}
                   usual={usual} usualIds={usualIds}
-                  accent={accent} tint={rib.config.tint} open={selectItem} add={addProduct}
+                  open={selectItem} add={addProduct}
                   remove={removeItem} outletId={outlet.outlet_id} favourite={toggleFavourite} />
               );
             }}
@@ -984,25 +989,26 @@ export function CustomerMenuRouter({
             accessibilityLabel={'View cart, ' + itemCount + (itemCount === 1 ? ' item, ' : ' items, ') + rib.money(total) + (state.cart.coupon.trim() ? ' before offer' : '')}
             onPress={() => showCart(true)}
             style={{
-              height: 58,
-              borderRadius: 29, borderCurve: 'continuous',
+              minHeight: 58,
+              borderRadius: c.cardRadius, borderCurve: 'continuous',
               paddingHorizontal: 12,
+              paddingVertical: 8,
               gap: 10,
-              backgroundColor: rib.config.band,
+              backgroundColor: c.cta,
               overflow: 'hidden',
               flexDirection: 'row',
               alignItems: 'center',
             }}
           >
             {(() => {
-              const fg = rib.config.bandInk;
+              const fg = c.ctaInk;
               return (
                 <>
                   <View
                     style={{
                       width: 36,
                       height: 36,
-                      borderRadius: 11, borderCurve: 'continuous',
+                      borderRadius: 8, borderCurve: 'continuous',
                       alignItems: 'center',
                       justifyContent: 'center',
                       backgroundColor: fg + '2e',
@@ -1026,12 +1032,12 @@ export function CustomerMenuRouter({
                       paddingLeft: 14,
                       paddingRight: 10,
                       paddingVertical: 8,
-                      borderRadius: 999, borderCurve: 'continuous',
+                      borderRadius: 8, borderCurve: 'continuous',
                       backgroundColor: fg,
                     }}
                   >
-                    <Text style={{ fontSize: 13, lineHeight: 16, fontWeight: '600', color: rib.config.band }}>View cart</Text>
-                    <ChevronRight size={15} color={rib.config.band} strokeWidth={2.5} />
+                    <Text style={{ fontSize: 13, lineHeight: 16, fontWeight: '600', color: c.cta }}>View cart</Text>
+                    <ChevronRight size={15} color={c.cta} strokeWidth={2.5} />
                   </View>
                 </>
               );
