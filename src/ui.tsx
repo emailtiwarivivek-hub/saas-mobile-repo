@@ -119,9 +119,11 @@ export function Action({ label, accessibilityLabel, onPress, disabled = false, p
   </Pressable>;
 }
 
-export function Notice({ text }: { text: string }) {
+export function Notice({ text, tone }: { text: string; tone?: 'danger' }) {
   const c = useTheme();
-  return text ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[type.text, { color: c.ink }]}>{text[0].toUpperCase() + text.slice(1)}</Text> : null;
+  return text ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite"
+    style={[type.text, { color: tone === 'danger' ? c.danger : c.ink, fontWeight: tone === 'danger' ? '500' : undefined }]}>
+    {text[0].toUpperCase() + text.slice(1)}</Text> : null;
 }
 
 export function Dot({ color }: { color: string }) {

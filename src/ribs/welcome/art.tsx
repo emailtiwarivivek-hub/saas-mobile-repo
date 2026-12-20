@@ -1,186 +1,138 @@
-/** The drawing on the get started screen, measured on a 390 pt wide phone: a small phone on a dashed orbit, with each page's own circles around it. */
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Animated, Easing, Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+/** The drawing on the get-started and sign-in screens: one counter ticket, presented plainly.
+ *  The 3D business objects sit on the ticket like items on a receipt — no orbit, no pastel
+ *  circles, no floating. The ticket carries the one signature move (the diagonal Blade cut,
+ *  as on the deck focal card) and a perforated divider; everything else is flat and quiet. */
+import { useMemo, useState } from 'react';
+import { Animated, Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Art, type ArtName } from '../../art';
-import { useReducedMotion } from '../../motion';
-import { introFont, Text } from '../../text';
-import { space } from '../../theme';
+import { Text } from '../../text';
+import { space, useTheme } from '../../theme';
 
-export const INK = '#0a0a0b';
 // A web loop marked for the native driver stops after one round.
 export const NATIVE = Platform.OS !== 'web';
-/** The drawing's height at full size, and the half of it above the phone's middle. */
-const ART_HEIGHT = 396;
-const ABOVE = 208;
-const FLOAT = 6000;
-const inputRange = Array.from({ length: 17 }, (_, n) => n / 16);
+/** Pale blue ambience behind the ticket in light mode; the page colour in dark mode. */
+export const introBackdrop = (dark: boolean) => (dark ? '#161616' : '#e9f0fd');
+const TICKET_HEIGHT = 316;
 
-const tint = { peach: '#ffe4d6', aqua: '#d6f4f2', sky: '#dcebff', mint: '#ddf5e3', lilac: '#eadfff', rose: '#ffe0e8', lemon: '#fff3c4' };
-type Swipe = Animated.AnimatedInterpolation<number>;
-type Bubble = { icon: ArtName; fill: string; x: number; y: number; d: number };
-// x and y: from the phone's middle to the circle's middle.
-const bubbles: Bubble[][] = [
-  [
-    { icon: 'cup', fill: tint.peach, x: -21, y: -151, d: 100 },
-    { icon: 'bell', fill: tint.sky, x: 109, y: -95, d: 58 },
-    { icon: 'dumbbell', fill: tint.mint, x: 132, y: 26, d: 80 },
-    { icon: 'parcel', fill: tint.lemon, x: 35, y: 157, d: 48 },
-    { icon: 'medicine', fill: tint.rose, x: -54, y: 141, d: 76 },
-    { icon: 'books', fill: tint.lilac, x: -134, y: 33, d: 88 },
-    { icon: 'cutlery', fill: tint.aqua, x: -105, y: -99, d: 62 },
-  ],
-  [
-    { icon: 'bell', fill: tint.lemon, x: 24, y: -139, d: 64 },
-    { icon: 'calendar', fill: tint.lilac, x: 124, y: -62, d: 92 },
-    { icon: 'star', fill: tint.mint, x: 113, y: 70, d: 54 },
-    { icon: 'pin', fill: tint.sky, x: 18, y: 147, d: 84 },
-    { icon: 'parcel', fill: tint.rose, x: -112, y: 88, d: 66 },
-    { icon: 'bag', fill: tint.peach, x: -125, y: -56, d: 100 },
-  ],
-  [
-    { icon: 'tick', fill: tint.mint, x: 34, y: -147, d: 88 },
-    { icon: 'bill', fill: tint.sky, x: 128, y: -18, d: 72 },
-    { icon: 'calendar', fill: tint.rose, x: 88, y: 112, d: 56 },
-    { icon: 'ticket', fill: tint.peach, x: -44, y: 147, d: 96 },
-    { icon: 'wallet', fill: tint.lemon, x: -130, y: 22, d: 84 },
-    { icon: 'star', fill: tint.lilac, x: -92, y: -100, d: 54 },
-  ],
+const places: { icon: ArtName; label: string }[] = [
+  { icon: 'cup', label: 'Café' }, { icon: 'cutlery', label: 'Restaurant' },
+  { icon: 'bell', label: 'Hotel' }, { icon: 'dumbbell', label: 'Gym' },
+  { icon: 'books', label: 'School' }, { icon: 'medicine', label: 'Pharmacy' },
+  { icon: 'parcel', label: 'Courier' },
+];
+const activity: { icon: ArtName; name: string; detail: string; status: string }[] = [
+  { icon: 'cup', name: 'Café order #248', detail: 'Pickup counter', status: 'Ready 9:47' },
+  { icon: 'dumbbell', name: 'HIIT class', detail: 'Coach Kabir', status: 'Booked · 7:00 AM' },
+  { icon: 'parcel', name: 'Parcel BL48291', detail: 'Koramangala', status: 'Out for delivery' },
 ];
 
-/** One loop that every circle floats on, and one run that pops them in. Both rest when still or with reduced motion. */
-function useFloat(still: boolean) {
-  const calm = useReducedMotion();
-  const reduced = still || calm;
-  const [time] = useState(() => new Animated.Value(0));
-  const [pop] = useState(() => new Animated.Value(still ? 1 : 0));
-  useEffect(() => {
-    if (reduced === null) return;
-    if (reduced) { time.setValue(0); pop.setValue(1); return; }
-    const enter = Animated.timing(pop, { toValue: 1, duration: 900, easing: Easing.linear, useNativeDriver: NATIVE });
-    const loop = Animated.loop(Animated.timing(time, { toValue: 1, duration: FLOAT, easing: Easing.linear, useNativeDriver: NATIVE, isInteraction: false }));
-    enter.start(); loop.start();
-    return () => { enter.stop(); loop.stop(); };
-  }, [pop, reduced, time]);
-  return { time, pop };
-}
-
-function Floating({ bubble: { icon, fill, x, y, d }, index, page, width, scroll, time, pop }: {
-  bubble: Bubble; index: number; page: number; width: number; scroll: Swipe; time: Animated.Value; pop: Animated.Value;
-}) {
-  const moving = useMemo(() => {
-    const from = index * 0.08;
-    return {
-      float: time.interpolate({ inputRange, outputRange: inputRange.map(t => 4 * (Math.sin(2 * Math.PI * (t + index * 0.29)) - Math.sin(2 * Math.PI * index * 0.29))) }),
-      // Bigger circles sit nearer, so they travel a little further than the page.
-      slide: scroll.interpolate({ inputRange: [(page - 1) * width, page * width, (page + 1) * width], outputRange: [d, 0, -d] }),
-      scale: pop.interpolate({ inputRange: [from, from + 0.3, from + 0.45].map(n => Math.min(n, 1)), outputRange: [0, 1.08, 1], extrapolate: 'clamp' }),
-    };
-  }, [d, index, page, pop, scroll, time, width]);
-  return <Animated.View style={[styles.bubble, {
-    width: d, height: d, borderRadius: d / 2, backgroundColor: fill, left: width / 2 + x - d / 2, top: ABOVE + y - d / 2,
-    transform: [{ translateX: moving.slide }, { translateY: moving.float }, { scale: moving.scale }],
-  }]}><Art name={icon} size={d * 0.66} /></Animated.View>;
-}
-
-const Bar = ({ w, dark = false }: { w: number; dark?: boolean }) => <View style={{ width: w, height: 4, borderRadius: 2, backgroundColor: dark ? INK : '#c9cbd1' }} />;
-
-/** The part that stays put while the pages slide: the orbit and the phone, whose screen fades from page to page. */
-function Phone({ width, scroll }: { width: number; scroll: Swipe }) {
-  return <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-    <Svg width={240} height={240} style={{ position: 'absolute', left: width / 2 - 120, top: ABOVE - 120 }}>
-      <Circle cx={120} cy={120} r={119} fill="none" stroke="rgba(255, 255, 255, 0.16)" strokeWidth={1} strokeDasharray="3 3" />
-    </Svg>
-    <View style={[styles.phone, { left: width / 2 - 57 }]}><View style={styles.glass}>
-      <View style={styles.island} />
-      <View style={styles.bar}><Bar w={40} dark /><View style={styles.avatar} /></View>
-      {screens.map((screen, n) => <Animated.View key={n} style={[styles.screen, {
-        opacity: scroll.interpolate({ inputRange: [(n - 0.5) * width, n * width, (n + 0.5) * width], outputRange: [0, 1, 0], extrapolate: 'clamp' }),
-      }]}>{screen}</Animated.View>)}
-    </View></View>
+function Row({ icon, name, detail, status }: (typeof activity)[number]) {
+  const c = useTheme();
+  return <View style={[styles.row, { borderBottomColor: c.line }]}>
+    <Art name={icon} size={40} />
+    <View style={styles.rowText}>
+      <Text numberOfLines={1} style={[styles.rowName, { color: c.ink }]}>{name}</Text>
+      <Text numberOfLines={1} style={[styles.rowDetail, { color: c.muted }]}>{detail}</Text>
+    </View>
+    <Text numberOfLines={1} style={[styles.rowStatus, { color: c.dark ? c.ink : '#1d4ed8' }]}>{status}</Text>
   </View>;
 }
 
+/** What the ticket shows on each get-started page. Sign-in shows the first page, standing still. */
+function TicketFace({ page }: { page: number }) {
+  const c = useTheme();
+  if (page === 0) return <View style={styles.grid}>
+    {places.map(({ icon, label }) => <View key={label} style={styles.place}>
+      <Art name={icon} size={52} /><Text style={[styles.placeLabel, { color: c.muted }]}>{label}</Text>
+    </View>)}
+  </View>;
+  if (page === 1) return <View>{activity.map(row => <Row key={row.name} {...row} />)}</View>;
+  return <View>
+    <View style={styles.pass}>
+      <View style={styles.code}>{[3, 1, 2, 1, 1, 3, 1, 2, 3, 1, 1, 2, 1, 3, 1, 2, 2, 1, 3, 1].map((w, n) =>
+        <View key={n} style={{ width: w * 1.6, height: 54, backgroundColor: c.ink }} />)}</View>
+      <Text style={[styles.passLabel, { color: c.muted }]}>Show at the desk</Text>
+    </View>
+    <Row icon="wallet" name="Wallet balance" detail="Café and restaurant" status="₹1,250" />
+    <Row icon="bill" name="Term 2 fees" detail="School" status="Due 5 Jan" />
+  </View>;
+}
+
+const kickers = ['Seven industries, one app', 'Live, from your phone', 'Your pass and bills'];
+
 /**
- * The drawing, scaled to the room its parent leaves. `swipe` is how far the pages have moved, in screen points;
- * without it the first page stands still.
+ * The ticket, scaled to the room its parent leaves. `swipe` is how far the get-started pages
+ * have moved, in screen points; without it the first face stands still. Faces cross-fade with
+ * the swipe; nothing floats, and with reduced motion the pager itself does not animate.
  */
 export function Artwork({ swipe }: { swipe?: Animated.Value }) {
+  const c = useTheme();
   const { width } = useWindowDimensions();
   const [height, setHeight] = useState(0);
   const [rest] = useState(() => new Animated.Value(0));
-  const { time, pop } = useFloat(!swipe);
+  const scroll = swipe ?? rest;
   // Too small to read, as above an open keyboard: draw nothing.
-  const fit = height < 140 ? 0 : Math.min(width / 390, height / ART_HEIGHT, 1.3);
-  // The drawing works in its own points, so it gets the swipe in those too.
-  const page = fit ? width / fit : 0;
-  const scroll = useMemo(() => (swipe ?? rest).interpolate({ inputRange: [0, width], outputRange: [0, page] }), [page, rest, swipe, width]);
-  return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden style={styles.stage} onLayout={event => setHeight(event.nativeEvent.layout.height)}>
-    {fit ? <View style={{ position: 'absolute', width: page, height: ART_HEIGHT, left: (width - page) / 2, top: (height - ART_HEIGHT) / 2, transform: [{ scale: fit }] }}>
-      <Phone width={page} scroll={scroll} />
-      {(swipe ? bubbles : bubbles.slice(0, 1)).map((group, n) => <Animated.View key={n} style={[StyleSheet.absoluteFill, { transform: [{ translateX: scroll.interpolate({ inputRange: [0, page], outputRange: [n * page, (n - 1) * page] }) }] }]}>
-        {group.map((bubble, index) => <Floating key={bubble.icon} bubble={bubble} index={index} page={n} width={page} scroll={scroll} time={time} pop={pop} />)}
+  const fit = height < 150 ? 0 : Math.min((width - space.xl * 2) / 342, height / TICKET_HEIGHT, 1.15);
+  const faces = useMemo(() => [0, 1, 2], []);
+  return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
+    style={styles.stage} onLayout={event => setHeight(event.nativeEvent.layout.height)}>
+    {fit ? <View style={[styles.ticket, {
+      width: 342, height: TICKET_HEIGHT, backgroundColor: c.paper, borderColor: c.line,
+      left: (width - 342) / 2, top: (height - TICKET_HEIGHT) / 2, transform: [{ scale: fit }],
+    }]}>
+      {/* The Blade cut: one diagonal corner, backdrop-coloured so it reads as a cut in both modes. */}
+      <View style={[styles.cut, { backgroundColor: introBackdrop(c.dark) }]} />
+      <View style={styles.head}>
+        <Text style={[styles.kicker, { color: c.muted }]}>BLADE</Text>
+        <View style={[styles.dot, { backgroundColor: c.dark ? c.ink : '#1d4ed8' }]} />
+      </View>
+      {faces.map(page => <Animated.View key={page} style={[styles.face, {
+        opacity: swipe
+          ? scroll.interpolate({ inputRange: [(page - 0.5) * width, page * width, (page + 0.5) * width], outputRange: [0, 1, 0], extrapolate: 'clamp' })
+          : page === 0 ? 1 : 0,
+      }]}>
+        <Text style={[styles.faceTitle, { color: c.ink }]}>{kickers[page]}</Text>
+        <View style={[styles.perforation, { borderTopColor: c.line }]} />
+        <TicketFace page={page} />
       </Animated.View>)}
     </View> : null}
   </View>;
 }
 
-/** The ringed mark and name on the black screens before sign-in. */
+/** The mark and name on the get-started and sign-in screens. */
 export function IntroBrand() {
+  const c = useTheme();
   return <View style={styles.brand}>
-    <View style={styles.ring}><Image accessible={false} source={require('../../../assets/razorbill-black.png')} style={styles.mark} /></View>
-    <Text style={styles.name}>Blade</Text>
+    <View style={[styles.markBox, { backgroundColor: '#ffffff', borderColor: c.line }]}>
+      <Image accessible={false} source={require('../../../assets/razorbill-black.png')} style={styles.mark} />
+    </View>
+    <Text style={[styles.name, { color: c.ink }]}>Blade</Text>
   </View>;
 }
 
 const styles = StyleSheet.create({
   stage: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 },
-  ring: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: '#3a3a40', alignItems: 'center', justifyContent: 'center' },
-  mark: { width: 33, height: 33 },
-  name: { fontFamily: introFont.title, fontSize: 18, lineHeight: 24, color: '#ffffff' },
-  bubble: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  phone: { position: 'absolute', top: ABOVE - 93, width: 114, height: 186, padding: 6, borderRadius: 31, borderCurve: 'continuous', backgroundColor: '#1c1c1f', borderWidth: 1, borderColor: '#3a3a40' },
-  glass: { flex: 1, borderRadius: 24, borderCurve: 'continuous', backgroundColor: '#ffffff', overflow: 'hidden' },
-  island: { position: 'absolute', top: 10, alignSelf: 'center', width: 34, height: 8, borderRadius: 4, backgroundColor: INK },
-  bar: { position: 'absolute', top: 25, left: 10, right: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  avatar: { width: 12, height: 12, borderRadius: 6, backgroundColor: INK },
-  screen: { position: 'absolute', top: 44, left: 8, right: 8, bottom: 10, gap: 7 },
-  panel: { borderRadius: 9, borderCurve: 'continuous', backgroundColor: '#f5f6f8' },
-  line: { height: 25, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 6 },
-  disc: { width: 18, height: 18, borderRadius: 9 },
-  bars: { gap: 3.5 },
-  cta: { height: 18, marginTop: 4, borderRadius: 9, backgroundColor: INK },
-  steps: { flex: 1, justifyContent: 'space-evenly', paddingLeft: 8 },
-  rail: { position: 'absolute', left: 14.5, top: 18, bottom: 18, width: 1.5, backgroundColor: '#d4d6dc' },
-  step: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  node: { width: 14, height: 14, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
-  pass: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 9 },
-  code: { flexDirection: 'row', gap: 1.6 },
-  pair: { flexDirection: 'row', gap: 6 },
-  half: { flex: 1, height: 26, borderRadius: 9, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  markBox: { width: 36, height: 36, borderRadius: 8, borderCurve: 'continuous', borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  mark: { width: 30, height: 30 },
+  name: { fontSize: 19, lineHeight: 24, fontWeight: '600', letterSpacing: -0.3 },
+  ticket: { position: 'absolute', borderRadius: 14, borderCurve: 'continuous', borderWidth: 1, overflow: 'hidden', padding: space.lg },
+  cut: { position: 'absolute', top: -21, right: -21, width: 42, height: 42, transform: [{ rotate: '45deg' }] },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  kicker: { fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 1.6 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  face: { position: 'absolute', top: 52, left: space.lg, right: space.lg, bottom: space.lg },
+  faceTitle: { fontSize: 20, lineHeight: 26, fontWeight: '600', letterSpacing: -0.3 },
+  perforation: { borderTopWidth: 1, borderStyle: 'dashed', marginVertical: space.md },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.md },
+  place: { width: '25%', alignItems: 'center', gap: 2 },
+  placeLabel: { fontSize: 11, lineHeight: 14, fontWeight: '500' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm, borderBottomWidth: 1 },
+  rowText: { flex: 1, minWidth: 0, gap: 1 },
+  rowName: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  rowDetail: { fontSize: 13, lineHeight: 17 },
+  rowStatus: { fontSize: 13, lineHeight: 17, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  pass: { alignItems: 'center', gap: space.sm, paddingVertical: space.sm },
+  code: { flexDirection: 'row', gap: 2 },
+  passLabel: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
 });
-
-// What the small phone shows on each page.
-const screens: ReactNode[] = [
-  <Fragment key="places">
-    {([[tint.peach, 38, 26], [tint.mint, 31, 38], [tint.lemon, 43, 21]] as const).map(([fill, a, b]) => <View key={fill} style={[styles.panel, styles.line]}>
-      <View style={[styles.disc, { backgroundColor: fill }]} /><View style={styles.bars}><Bar w={a} dark /><Bar w={b} /></View>
-    </View>)}
-    <View style={styles.cta} />
-  </Fragment>,
-  <View key="progress" style={[styles.panel, styles.steps]}>
-    <View style={styles.rail} />
-    {([[tint.mint, 40, 24], [tint.mint, 34, 30], [tint.lilac, 44, 20], ['#e3e5ea', 30, 26]] as const).map(([fill, a, b], n) => <View key={n} style={styles.step}>
-      <View style={[styles.node, { backgroundColor: fill }]}>{n < 2 ? <Svg width={9} height={9} viewBox="0 0 24 24" fill="none"><Path d="M5 12.5L10 17.5L19 7" stroke={INK} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" /></Svg> : null}</View>
-      <View style={styles.bars}><Bar w={a} dark={n < 3} /><Bar w={b} /></View>
-    </View>)}
-  </View>,
-  <Fragment key="pass">
-    <View style={[styles.panel, styles.pass]}>
-      <View style={styles.code}>{[3, 1, 2, 1, 1, 3, 1, 2, 3, 1, 1, 2, 1, 3, 1, 2].map((w, n) => <View key={n} style={{ width: w * 1.35, height: 46, backgroundColor: INK }} />)}</View>
-      <Bar w={42} dark />
-    </View>
-    <View style={styles.pair}>{[tint.lemon, tint.sky].map(fill => <View key={fill} style={[styles.half, { backgroundColor: fill }]}><Bar w={22} dark /></View>)}</View>
-  </Fragment>,
-];

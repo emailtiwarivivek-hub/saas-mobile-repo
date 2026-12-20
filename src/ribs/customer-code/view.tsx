@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../text';
 import { Action, Notice } from '../../ui';
-import { radius, space, type, useTheme } from '../../theme';
+import { space, useTheme } from '../../theme';
 import { Check } from 'lucide-react-native';
 import { Entrance, EntranceGroup, useBump, useCloseSheet, useShake } from '../../motion';
 import { AuthLayout, introCopy } from '../logged-out/view';
@@ -30,7 +30,7 @@ export function CustomerCodeView({ email, code, error, pending, resendAt, enter,
   }, [resendAt]);
   return <AuthLayout back={back}><EntranceGroup>
     <Entrance><Text accessibilityRole="header" style={[introCopy.title, { color: c.ink }]}>Enter your code</Text></Entrance>
-    <Animated.View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, transform: [{ scale: resent }] }}>
+    <Animated.View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs, transform: [{ scale: resent }] }}>
       <Check size={16} color={c.success} strokeWidth={3} />
       <Text accessibilityLiveRegion="polite" style={[introCopy.text, { color: c.muted, flexShrink: 1 }]}>{resendAt !== firstSend ? 'New code sent to ' : 'Sent to '}{email}</Text>
     </Animated.View>
@@ -38,13 +38,13 @@ export function CustomerCodeView({ email, code, error, pending, resendAt, enter,
       {Array.from({ length: 6 }, (_, i) => {
         const active = focused && i === code.length;
         return <View key={i} accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
-          style={{ flex: 1, height: 56, borderRadius: radius, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, borderWidth: active ? 2 : 1.5, borderColor: error ? c.danger : active ? c.focus : code[i] ? c.ink : c.line }}>
-          <Text style={[type.heading, { color: c.ink }]}>{code[i]}</Text></View>;
+          style={{ flex: 1, height: 60, borderRadius: c.buttonRadius, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.paper, borderWidth: active || error ? 2 : 1, borderColor: error ? c.danger : active ? c.focus : code[i] ? c.subtle : c.line }}>
+          <Text style={{ fontSize: 24, lineHeight: 30, fontWeight: '600', fontVariant: ['tabular-nums'], color: c.ink }}>{code[i]}</Text></View>;
       })}
       <TextInput accessibilityLabel="Six-digit verification code" autoFocus autoComplete="one-time-code" textContentType="oneTimeCode" keyboardType="number-pad" value={code} onChangeText={enter}
         editable={!busy} selectTextOnFocus caretHidden onFocus={() => focus(true)} onBlur={() => focus(false)} style={[StyleSheet.absoluteFill, { opacity: 0.02, color: c.paper }]}/>
     </Animated.View></Entrance>
-    <Notice text={error} />
+    <Notice text={error} tone="danger" />
     <Entrance><Action primary large loading={busy} disabled={seconds > 0}
       label={pending === 'verify' ? 'Checking code' : pending === 'resend' ? 'Sending a new code' : seconds > 0 ? 'Resend code in ' + seconds + 's' : 'Resend code'} onPress={resend} /></Entrance>
     <Action large label="Use a different email" onPress={close}/>

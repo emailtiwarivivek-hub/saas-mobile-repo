@@ -2,30 +2,31 @@ import { useRef, useState } from 'react';
 import { Animated, ScrollView, StyleSheet, type ScrollViewInstance, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { introFont, Text } from '../../text';
+import { Text } from '../../text';
 import { Pressable } from '../../ui';
-import { size, space } from '../../theme';
+import { size, space, useTheme } from '../../theme';
 import { Entrance, EntranceGroup, useReducedMotion, useTransition } from '../../motion';
-import { Artwork, INK, IntroBrand, NATIVE } from './art';
+import { Artwork, introBackdrop, IntroBrand, NATIVE } from './art';
 
 const pages = [
-  { title: 'Every place you belong', text: 'Café, hotel, gym, school, hospital and courier, all in one app.' },
-  { title: 'Order, book and track', text: 'Order food, book classes and follow your parcels step by step.' },
-  { title: 'One pass at the desk', text: 'Show your pass, and see your plan, bills and balance any time.' },
+  { title: 'Every place you belong', text: 'Cafés, restaurants, hotels, gyms, schools, hospital pharmacies and couriers — one app for all of them.' },
+  { title: 'Order, book and track', text: 'Order ahead, book your class, and follow your parcel from the hub to your door.' },
+  { title: 'One pass at the desk', text: 'Show your pass at the counter, and check your plan, bills and balance any time.' },
 ];
 
-function Dot({ on }: { on: boolean }) {
-  const grown = useTransition(on ? 1 : 0, false);
-  return <Animated.View style={[styles.dot, {
-    width: grown.interpolate({ inputRange: [0, 1], outputRange: [6, 24] }),
-    backgroundColor: grown.interpolate({ inputRange: [0, 1], outputRange: ['#d4d6dc', INK] }),
+/** Progress as three ledger segments, not dots: the current page fills in Blade blue. */
+function Segment({ on }: { on: boolean }) {
+  const c = useTheme();
+  const filled = useTransition(on ? 1 : 0, false);
+  return <Animated.View style={[styles.segment, {
+    backgroundColor: filled.interpolate({ inputRange: [0, 1], outputRange: [c.line, c.dark ? c.ink : '#1d4ed8'] }),
   }]} />;
 }
 
 export function WelcomeView({ start }: { start: () => void }) {
+  const c = useTheme();
   const insets = useSafeAreaInsets();
   const { width, height: screen } = useWindowDimensions();
-  const titleSize = Math.min(28, width / 14); // the title stays on one line on narrow phones
   const reduced = useReducedMotion();
   const pager = useRef<ScrollViewInstance>(null);
   const [page, setPage] = useState(0);
@@ -33,12 +34,13 @@ export function WelcomeView({ start }: { start: () => void }) {
   const [swipe] = useState(() => new Animated.Value(0));
   const next = () => last ? start() : pager.current?.scrollTo({ x: (page + 1) * width, animated: reduced === false });
 
-  return <View style={styles.root}>
-    <StatusBar style="light" />
+  return <View style={[styles.root, { backgroundColor: introBackdrop(c.dark) }]}>
+    <StatusBar style={c.dark ? 'light' : 'dark'} />
     <ScrollView alwaysBounceVertical={false} contentInsetAdjustmentBehavior="never" showsVerticalScrollIndicator={false} contentContainerStyle={styles.grow}>
       <View style={[styles.header, { paddingTop: insets.top + space.md, paddingLeft: insets.left + space.xl, paddingRight: insets.right + space.lg }]}>
         <IntroBrand />
-        {last ? null : <Pressable accessibilityRole="button" accessibilityLabel="Skip the introduction" onPress={start} style={styles.skip}><Text style={styles.skipText}>Skip</Text></Pressable>}
+        {last ? null : <Pressable accessibilityRole="button" accessibilityLabel="Skip the introduction" onPress={start} style={styles.skip}>
+          <Text style={[styles.skipText, { color: c.muted }]}>Skip</Text></Pressable>}
       </View>
       <View style={styles.stage}>
         <Artwork swipe={swipe} />
@@ -52,14 +54,23 @@ export function WelcomeView({ start }: { start: () => void }) {
           {pages.map(({ title }) => <View key={title} style={{ width }} />)}
         </Animated.ScrollView>
       </View>
-      <View style={[styles.sheet, { paddingLeft: insets.left + space.xl, paddingRight: insets.right + space.xl, paddingBottom: Math.max(space.xxl, insets.bottom + space.sm) }]}>
+      <View style={[styles.sheet, {
+        backgroundColor: c.paper, borderTopColor: c.line,
+        paddingLeft: insets.left + space.xl, paddingRight: insets.right + space.xl,
+        paddingBottom: Math.max(space.xxl, insets.bottom + space.sm),
+      }]}>
         <View style={styles.body}>
-          <View accessible accessibilityRole="progressbar" accessibilityLabel={`Page ${page + 1} of ${pages.length}`} style={styles.dots}>{pages.map(({ title }, n) => <Dot key={title} on={n === page} />)}</View>
+          <View accessible accessibilityRole="progressbar" accessibilityLabel={`Page ${page + 1} of ${pages.length}`} style={styles.segments}>
+            {pages.map(({ title }, n) => <Segment key={title} on={n <= page} />)}
+          </View>
           <View style={[styles.copy, screen < 700 && styles.copyShort]}><EntranceGroup key={page}>
-            <Entrance><Text accessibilityRole="header" style={[styles.title, { fontSize: titleSize }]}>{pages[page].title}</Text></Entrance>
-            <Entrance><Text style={styles.text}>{pages[page].text}</Text></Entrance>
+            <Entrance><Text accessibilityRole="header" style={[styles.title, { color: c.ink }]}>{pages[page].title}</Text></Entrance>
+            <Entrance><Text style={[styles.text, { color: c.muted }]}>{pages[page].text}</Text></Entrance>
           </EntranceGroup></View>
-          <Pressable accessibilityRole="button" onPress={next} style={styles.button}><Text style={styles.buttonText}>{last ? 'Get started' : 'Next'}</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={next}
+            style={[styles.button, { backgroundColor: c.cta }]}>
+            <Text style={[styles.buttonText, { color: c.ctaInk }]}>{last ? 'Get started' : 'Next'}</Text>
+          </Pressable>
         </View>
       </View>
     </ScrollView>
@@ -67,20 +78,20 @@ export function WelcomeView({ start }: { start: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: INK },
+  root: { flex: 1 },
   grow: { flexGrow: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
-  skip: { minWidth: 48, minHeight: 44, paddingHorizontal: space.md, alignItems: 'center', justifyContent: 'center' },
-  skipText: { fontFamily: introFont.strong, fontSize: 15, lineHeight: 20, color: '#ffffff' },
+  skip: { minWidth: 56, minHeight: 44, paddingHorizontal: space.md, alignItems: 'center', justifyContent: 'center' },
+  skipText: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
   stage: { flexGrow: 1, minHeight: 240, marginVertical: space.md, overflow: 'hidden' },
-  sheet: { paddingTop: space.xl, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderCurve: 'continuous', backgroundColor: '#ffffff' },
+  sheet: { paddingTop: space.xl, borderTopWidth: 1, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderCurve: 'continuous' },
   body: { width: '100%', maxWidth: size.form, alignSelf: 'center' },
-  dots: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 6 },
-  dot: { height: 6, borderRadius: 3 },
-  copy: { marginTop: space.lg, marginBottom: 52 },
+  segments: { flexDirection: 'row', gap: space.sm },
+  segment: { width: 32, height: 4, borderRadius: 2 },
+  copy: { marginTop: space.lg, marginBottom: 40 },
   copyShort: { marginBottom: space.xl },
-  title: { fontFamily: introFont.title, lineHeight: 34, letterSpacing: -0.5, textAlign: 'center', color: INK },
-  text: { fontFamily: introFont.body, fontSize: 15, lineHeight: 22, minHeight: 44, maxWidth: 336, alignSelf: 'center', marginTop: space.sm, textAlign: 'center', color: '#5f616a' },
-  button: { minHeight: 56, paddingHorizontal: space.xl, paddingVertical: space.md, borderRadius: 20, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: INK },
-  buttonText: { fontFamily: introFont.strong, fontSize: 16, lineHeight: 22, color: '#ffffff' },
+  title: { fontSize: 30, lineHeight: 36, fontWeight: '600', letterSpacing: -0.6 },
+  text: { fontSize: 15, lineHeight: 22, minHeight: 44, marginTop: space.sm },
+  button: { minHeight: 56, paddingHorizontal: space.xl, paddingVertical: space.md, borderRadius: 12, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  buttonText: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
 });
