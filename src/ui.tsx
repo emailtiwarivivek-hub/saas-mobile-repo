@@ -13,9 +13,48 @@ const row = { flexDirection: 'row', alignItems: 'center', gap: space.sm } as con
 const center = { alignItems: 'center', justifyContent: 'center' } as const;
 const circle = { ...center, width: 48, height: 48, borderRadius: 24 } as const;
 
-export function Pressable({ onPressIn, onPressOut, containerStyle, ...props }: PressableProps & { containerStyle?: StyleProp<ViewStyle> }) {
+// Layout styles that position/size the pressable in its parent's flex layout. The press
+// scale needs an Animated.View wrapper, so these must land on the wrapper — on the inner
+// native pressable they never reach the row/column and the pressable shrink-wraps its
+// content (the tab bar bug: tabs crammed left). Pressable forwards them automatically;
+// containerStyle still wins when a call site sets the slot explicitly.
+const slotKeys = ['flex', 'flexGrow', 'flexShrink', 'flexBasis', 'alignSelf',
+  'width', 'height', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight',
+  'margin', 'marginTop', 'marginBottom', 'marginLeft', 'marginRight',
+  'marginHorizontal', 'marginVertical', 'marginStart', 'marginEnd',
+  'position', 'top', 'bottom', 'left', 'right', 'start', 'end', 'zIndex'] as const;
+
+function splitSlotStyle(style: PressableProps['style']): { slot?: ViewStyle; inner: PressableProps['style'] } {
+  const flat = StyleSheet.flatten(
+    typeof style === 'function' ? style({ pressed: false, hovered: false }) : style,
+  ) as Record<string, unknown> | undefined;
+  if (!flat) return { inner: style };
+  const slot: Record<string, unknown> = {};
+  const overrides: Record<string, unknown> = {};
+  for (const key of slotKeys) if (flat[key] !== undefined) slot[key] = flat[key];
+  if (!Object.keys(slot).length) return { inner: style };
+  // Keys that would apply twice (margin), size against the wrapper instead of the
+  // parent (percentage width/height, flexBasis) or reposition inside the wrapper
+  // (absolute offsets) are neutralised on the inner pressable.
+  for (const key of slotKeys) {
+    if (key.startsWith('margin') || key === 'flexBasis') overrides[key] = undefined;
+  }
+  if (typeof flat.width === 'string') overrides.width = '100%';
+  if (typeof flat.height === 'string') overrides.height = '100%';
+  if (flat.position === 'absolute') {
+    for (const key of ['position', 'top', 'bottom', 'left', 'right', 'start', 'end']) overrides[key] = undefined;
+  }
+  if (!Object.keys(overrides).length) return { slot: slot as ViewStyle, inner: style };
+  const inner = typeof style === 'function'
+    ? (state: Parameters<Extract<PressableProps['style'], Function>>[0]) => [style(state), overrides as ViewStyle]
+    : [style, overrides as ViewStyle];
+  return { slot: slot as ViewStyle, inner: inner as PressableProps['style'] };
+}
+
+export function Pressable({ onPressIn, onPressOut, containerStyle, style, ...props }: PressableProps & { containerStyle?: StyleProp<ViewStyle> }) {
   const { scale, press } = usePressScale();
-  return <Animated.View style={[containerStyle, { transform: [{ scale }] }]}><NativePressable pressRetentionOffset={48} {...props}
+  const { slot, inner } = splitSlotStyle(style);
+  return <Animated.View style={[slot, containerStyle, { transform: [{ scale }] }]}><NativePressable pressRetentionOffset={48} {...props} style={inner}
     onPressIn={event => { press(true); onPressIn?.(event); }}
     onPressOut={event => { press(false); onPressOut?.(event); }}
   /></Animated.View>;
@@ -307,8 +346,8 @@ export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab;
       const selected = tab === active;
       const label = tabLabel(tab);
       const color = selected ? '#ff6b3d' : c.subtle;
-      // flex must go on containerStyle: Pressable's style lands on the inner native
-      // pressable, so flex there never reaches the row and tabs shrink-wrap to the left.
+      // containerStyle sets the slot explicitly; Pressable also forwards slot-layout
+      // styles (flex, alignSelf, …) from style to its wrapper — see splitSlotStyle.
       return <Pressable key={tab} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }}
         aria-selected={selected} onPress={() => select(tab)}
         containerStyle={{ flex: 1 }}
