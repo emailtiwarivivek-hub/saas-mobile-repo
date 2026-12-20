@@ -382,7 +382,7 @@ export function ShipmentDetail({ shipment, rib, close, deliveryChange }: {
         <View style={{ maxWidth: '56%' }}><StatusPill status={shipment.status} /></View>
       </Card></Entrance>
       {active && (due || statusOf(shipment) === 'out_for_delivery') ? <Entrance><View style={[parcelStyles.row, {
-        paddingVertical: 14, paddingHorizontal: 16, borderRadius: 22, backgroundColor: late ? parcelTones.coral : parcelTones.mint,
+        paddingVertical: 14, paddingHorizontal: 16, borderRadius: 14, backgroundColor: late ? parcelTones.coral : parcelTones.mint,
       }]}>
         <Clock size={20} color={ink} />
         <Text style={{ flex: 1, color: ink, fontSize: 14, lineHeight: 20, fontWeight: '500' }}>{eta}</Text>
@@ -400,7 +400,7 @@ export function ShipmentDetail({ shipment, rib, close, deliveryChange }: {
 
 const styles = StyleSheet.create({
   stack: { gap: 8 },
-  search: { minHeight: 58, borderRadius: 999, paddingLeft: 22, paddingRight: 7 },
+  search: { minHeight: 58, borderRadius: 12, paddingLeft: 16, paddingRight: 7 },
   back: { width: 52, height: 52, borderRadius: 26, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   searchButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   wrap: { flexWrap: 'wrap' },

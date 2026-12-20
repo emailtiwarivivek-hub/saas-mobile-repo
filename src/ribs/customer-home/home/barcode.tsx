@@ -62,5 +62,5 @@ export function CounterPass({ code, open }: { code?: string | null; open: () => 
 
 const styles = StyleSheet.create({
   pass: { gap: 8, paddingVertical: 16 },
-  barcode: { backgroundColor: white, borderRadius: 22, borderCurve: 'continuous', paddingVertical: 12, paddingHorizontal: 8 },
+  barcode: { backgroundColor: white, borderRadius: 14, borderCurve: 'continuous', paddingVertical: 12, paddingHorizontal: 8 },
 });

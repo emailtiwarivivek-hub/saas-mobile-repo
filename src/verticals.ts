@@ -10,11 +10,13 @@ type Design = {
   tint: string;
   page: string;
   darkPage: string;
+  /** Top bar band in light mode (dark mode uses darkPage). */
+  topBar: string;
   surface: string;
   darkSurface: string;
   /** Card corner radius; nested elements use less. */
   radius: number;
-  /** Button and chip radius (999 = pill). */
+  /** Button radius; chips use 8, pills are only for status badges and the tab bar. */
   buttonRadius: number;
   /** Focal figure type (big numbers and the band headline). */
   display: TextStyle;
@@ -40,15 +42,15 @@ type Design = {
 // Every business shares this look (DESIGN.md); each adds its own colours, icon and settings.
 // Shared screens read these settings; they never check which business it is.
 const look = {
-  page: '#ffffff', darkPage: '#1b1b1b', surface: '#ffffff', darkSurface: '#282828',
-  radius: 22, buttonRadius: 999,
+  page: '#ffffff', darkPage: '#1b1b1b', topBar: '#0b1e4b', surface: '#ffffff', darkSurface: '#282828',
+  radius: 14, buttonRadius: 12,
   palette: {
-    light: { tile: '#ffffff', ink: '#1b1b1b', muted: '#5f6673', line: '#e1e4ea', cta: '#1b1b1b' },
-    dark: { tile: '#3f3f3f', ink: '#ffffff', muted: '#a3a3a3', line: '#3f3f3f', cta: '#ffffff', ctaInk: '#1b1b1b' },
+    light: { tile: '#ffffff', ink: '#0b1e4b', muted: '#46597e', subtle: '#5b6e94', line: '#d9e2f0', cta: '#1d4ed8', ctaInk: '#ffffff' },
+    dark: { tile: '#3f3f3f', ink: '#ffffff', muted: '#b0b0b0', subtle: '#a3a3a3', line: '#3f3f3f', cta: '#ffffff', ctaInk: '#1b1b1b' },
   },
   display: { fontWeight: '600', letterSpacing: -0.4 },
   heading: { fontSize: 17, lineHeight: 26, fontWeight: '500', letterSpacing: 0 },
-  bodySize: 15, accent: '#111214', primary: '#111214', bandInk: '#1b1b1b',
+  bodySize: 15, accent: '#1d4ed8', primary: '#1d4ed8', bandInk: '#1b1b1b',
 } satisfies Partial<Design>;
 const designs: Record<Layout, Design> = {
   food: {
@@ -82,8 +84,8 @@ const designs: Record<Layout, Design> = {
 };
 /** Six soft colours every business shares for tiles and icons, so screens aren't only black and white: fill then ink, light and dark. */
 export const pastels = {
-  light: { fill: ['#ffedd5', '#fce7f3', '#dcfce7', '#ede9fe', '#e0f2fe', '#fef9c3'], ink: ['#c2410c', '#be185d', '#15803d', '#6d28d9', '#0369a1', '#a16207'] },
-  dark: { fill: ['#3a2a1c', '#3a2230', '#1c3326', '#2b2642', '#1c2f3d', '#3a3520'], ink: ['#fdba74', '#f9a8d4', '#86efac', '#c4b5fd', '#7dd3fc', '#fde047'] },
+  light: { fill: ['#f3e8d8', '#f3e3ec', '#e2efe4', '#e9e7f5', '#e3edf5', '#f5f0d8'], ink: ['#9a3412', '#9d174d', '#166534', '#5b21b6', '#075985', '#854d0e'] },
+  dark: { fill: ['#33291f', '#33242c', '#223028', '#28253a', '#22303a', '#33301f'], ink: ['#fdba74', '#f9a8d4', '#86efac', '#c4b5fd', '#7dd3fc', '#fde047'] },
 };
 /** Status colours and the courier's palette; text on them is always `ink`. */
 export const parcelTones = {

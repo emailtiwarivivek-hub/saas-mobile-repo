@@ -339,7 +339,7 @@ export function CustomerHomeRouter({
   return (
     <BusinessStyle.Provider value={config}>
       <ReminderSync rib={rib} home={data} />
-      <View style={{ flex: 1, backgroundColor: config.darkPage }}>
+      <View style={{ flex: 1, backgroundColor: c.dark ? config.darkPage : config.topBar }}>
         <StatusBar style="light" />
         <View
           style={{

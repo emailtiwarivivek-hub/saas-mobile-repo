@@ -26,7 +26,7 @@ export function VerticalMark({ config, large = false, dark = false }: { config: 
   const icon = large ? 44 : dark ? 26 : 32;
   return <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
     style={[center, { width: diameter, height: diameter, borderRadius: diameter / 2,
-    backgroundColor: dark ? 'rgba(255,255,255,0.14)' : c.dark ? (config.accent === '#111214' ? c.tile : config.accent) : config.tint }]}>
+    backgroundColor: dark ? 'rgba(255,255,255,0.14)' : c.dark ? (config.accent === '#1d4ed8' ? c.tile : config.accent) : config.tint }]}>
     <Svg width={icon} height={icon} viewBox="0 0 44 42">
       <Path d={config.art} fill="none" stroke={dark ? '#ffffff' : c.dark ? config.tint : config.accent}
         strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
@@ -112,7 +112,7 @@ export function Action({ label, accessibilityLabel, onPress, disabled = false, p
   const ink = destructive ? '#fff' : primary ? (c.onBand ? inkOn(c.ink) : c.ctaInk) : muted ? c.muted : c.ink;
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled, busy: loading }} disabled={disabled || loading} onPress={onPress}
     style={({ pressed }) => ({ ...center, minHeight: large ? 56 : compact ? 44 : Math.max(48, size.control), paddingHorizontal: compact ? space.md : space.lg,
-      borderRadius: large ? 20 : c.buttonRadius, borderCurve: 'continuous',
+      borderRadius: c.buttonRadius, borderCurve: 'continuous',
       backgroundColor: fill ?? 'transparent', borderWidth: fill ? 0 : 1, borderColor: c.line, opacity: disabled && !loading ? 0.5 : pressed ? 0.85 : 1 })}>
     <View style={row}>{loading ? <ActivityIndicator size="small" color={ink} /> : null}
       <Text style={[type.label, { fontSize: compact ? 13 : 15, lineHeight: compact ? 18 : 20, fontWeight: '600', color: ink }]}>{label}</Text></View>
@@ -146,7 +146,7 @@ export function HeaderPill({ label, icon, onPress, accessibilityLabel }: {
   const config = useContext(BusinessStyle);
   const accent = config ? (c.dark ? config.tint : config.accent) : c.primary;
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} hitSlop={4} onPress={onPress}
-    style={[row, { justifyContent: 'center', height: 36, minWidth: 36, paddingHorizontal: space.md, gap: 6, borderRadius: 999,
+    style={[row, { justifyContent: 'center', height: 36, minWidth: 36, paddingHorizontal: space.md, gap: 6, borderRadius: 8,
       backgroundColor: c.paper, borderWidth: 1, borderColor: c.line }]}>
     {icon ? (isLucideIcon(icon) ? createElement(icon, { size: 15, color: accent, strokeWidth: 2 }) : icon) : null}
     <Text numberOfLines={1} style={[type.label, type.mono, { fontWeight: '600', color: c.ink }]}>{label}</Text>
@@ -173,7 +173,7 @@ export function BadgeIconButton({ icon: Icon, badge = false, onPress, accessibil
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress?: () => void }) {
   const c = useTheme();
   return <Pressable accessibilityRole={onPress ? 'button' : 'text'} aria-selected={selected} accessibilityState={{ selected }} onPress={onPress}
-    style={[center, { minHeight: 40, paddingHorizontal: 16, borderRadius: 999, borderCurve: 'continuous', backgroundColor: selected ? c.primary : c.paper },
+    style={[center, { minHeight: 40, paddingHorizontal: 16, borderRadius: 8, borderCurve: 'continuous', backgroundColor: selected ? c.primary : c.paper },
       !selected && { borderWidth: 1, borderColor: c.line }]}>
     <Text style={[type.label, { color: selected ? inkOn(c.primary) : c.ink }]}>{label}</Text></Pressable>;
 }
@@ -220,14 +220,14 @@ export function AddStepper({ qty, add, remove, label, accent, disabled = false, 
   const fg = inkOn(accent);
   const hit = { top: 6, bottom: 6, left: 6, right: 6 };
   const handlers = { onPressIn: () => press(true), onPressOut: () => press(false) };
-  return <Animated.View style={{ height: wide ? 44 : small ? 34 : 36, width: wide ? 132 : small ? 64 : 88, borderRadius: 999, transform: [{ scale }], opacity: disabled && !qty ? 0.45 : 1 }}>
+  return <Animated.View style={{ height: wide ? 44 : small ? 34 : 36, width: wide ? 132 : small ? 64 : 88, borderRadius: 10, transform: [{ scale }], opacity: disabled && !qty ? 0.45 : 1 }}>
     <Animated.View pointerEvents={qty > 0 ? 'none' : 'auto'} style={[small ? { position: 'absolute', top: 0, right: 0, bottom: 0, width: 56 } : StyleSheetFill, { opacity: Animated.subtract(1, shown) }]}>
       <NativePressable {...handlers} hitSlop={hit} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Add ' + label} accessibilityState={{ disabled }} onPress={add}
-        style={[center, { flex: 1, borderRadius: 999, borderWidth: 1, backgroundColor: c.paper, borderColor: c.dark ? c.ink : accent }]}>
+        style={[center, { flex: 1, borderRadius: 10, borderWidth: 1, backgroundColor: c.paper, borderColor: c.dark ? c.ink : accent }]}>
         <Text style={{ color: c.dark ? c.ink : accent, fontSize: 13, fontWeight: '600', letterSpacing: 0.3 }}>ADD</Text>
       </NativePressable>
     </Animated.View>
-    <Animated.View pointerEvents={qty > 0 ? 'auto' : 'none'} style={[StyleSheetFill, row, { gap: 0, borderRadius: 999, backgroundColor: accent, opacity: shown,
+    <Animated.View pointerEvents={qty > 0 ? 'auto' : 'none'} style={[StyleSheetFill, row, { gap: 0, borderRadius: 10, backgroundColor: accent, opacity: shown,
       transform: [{ scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]}>
       <NativePressable {...handlers} hitSlop={hit} accessibilityRole="button" accessibilityLabel={(qty === 1 ? 'Remove ' : 'Remove one ') + label} onPress={remove} style={[center, { flex: 1, alignSelf: 'stretch' }]}>
         {qty === 1 ? <Trash2 size={15} color={fg} strokeWidth={2.5} /> : <Minus size={16} color={fg} strokeWidth={3} />}</NativePressable>
@@ -269,20 +269,20 @@ export function Pill({ text, accent }: { text: string; accent: string }) {
     last.current = text;
     return () => opacity.stopAnimation();
   }, [text, reduced, opacity]);
-  return <View style={{ alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 32, backgroundColor: accent }}>
+  return <View style={{ alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: accent }}>
     {outgoing && <AnimatedText aria-hidden numberOfLines={1} style={[type.label, { position: 'absolute', color: inkOn(accent), opacity: Animated.subtract(1, opacity) }]}>{outgoing}</AnimatedText>}
     <AnimatedText style={[type.label, type.mono, { color: inkOn(accent), opacity }]}>{text}</AnimatedText></View>;
 }
 
 export function Signature({ text }: { text: string }) {
   const c = useTheme();
-  return <View style={[center, { minWidth: 54, minHeight: 54, paddingHorizontal: 6, backgroundColor: c.tile, borderRadius: 16 }, c.edge]}>
+  return <View style={[center, { minWidth: 54, minHeight: 54, paddingHorizontal: 6, backgroundColor: c.tile, borderRadius: 12 }, c.edge]}>
     <Text style={[type.label, type.mono, { color: c.ink }]}>{text}</Text></View>;
 }
 
 export function SearchField({ value, change, label }: { value: string; change: (text: string) => void; label: string }) {
   const c = useTheme();
-  return <View style={[row, { minHeight: 48, borderRadius: 999, paddingHorizontal: space.lg, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line }]}>
+  return <View style={[row, { minHeight: 48, borderRadius: 12, paddingHorizontal: space.lg, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line }]}>
     <Search color={c.muted} size={20} />
     <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={c.muted} value={value} onChangeText={change}
       autoCapitalize="none" autoCorrect={false} returnKeyType="search" style={[type.text, { flex: 1, minHeight: 48, color: c.ink }]} />
@@ -413,7 +413,7 @@ const raisedThumbShadow = {} as const;
 export function Segmented<T extends string>({ options, value, change, label }: { options: { value: T; label: string }[]; value: T; change: (value: T) => void; label: string }) {
   const c = useTheme();
   const config = useContext(BusinessStyle);
-  const accent = config ? (c.dark && config.accent === '#111214' ? c.flat ? labelledTabColors.fill : c.cta : config.accent) : c.cta;
+  const accent = config ? (c.dark && config.accent === '#1d4ed8' ? c.flat ? labelledTabColors.fill : c.cta : config.accent) : c.cta;
   const activeInk = inkOn(accent);
   const reduced = useReducedMotion();
   const [width, setWidth] = useState(0);
@@ -430,7 +430,7 @@ export function Segmented<T extends string>({ options, value, change, label }: {
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, row, { gap, alignItems: 'stretch' }]}>
       {options.map(o => <View key={o.value} style={[uiStyles.segment, { backgroundColor: c.paper, borderColor: c.line }]} />)}
     </View>
-    {pillWidth > 0 ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { right: undefined, width: pillWidth, borderRadius: 999,
+    {pillWidth > 0 ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { right: undefined, width: pillWidth, borderRadius: 10,
       backgroundColor: accent, transform: [{ translateX: Animated.multiply(position, pillWidth + gap) }] }]} /> : null}
     {options.map(o => {
       const active = o.value === value;
@@ -480,7 +480,7 @@ const uiStyles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: space.xs,
     paddingVertical: space.xs,
-    borderRadius: 999,
+    borderRadius: 10,
     borderCurve: 'continuous',
     borderWidth: 1,
     borderColor: 'transparent',
@@ -492,7 +492,7 @@ const uiStyles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: space.sm,
     gap: space.xs,
-    borderRadius: 999,
+    borderRadius: 8,
     borderCurve: 'continuous',
     borderWidth: 1,
   },
@@ -503,7 +503,7 @@ const uiStyles = StyleSheet.create({
     minHeight: 36,
     paddingHorizontal: 14,
     gap: 6,
-    borderRadius: 999,
+    borderRadius: 8,
     borderCurve: 'continuous',
   },
   dateHeader: {
@@ -537,7 +537,7 @@ const uiStyles = StyleSheet.create({
     minHeight: 56,
     padding: space.sm,
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: 12,
     borderCurve: 'continuous',
   },
   flatRow: { borderWidth: 0, borderRadius: 0, paddingHorizontal: 0 },
@@ -563,7 +563,7 @@ const uiStyles = StyleSheet.create({
   ledgerChip: {
     paddingHorizontal: space.sm,
     paddingVertical: 2,
-    borderRadius: 999,
+    borderRadius: 8,
     borderCurve: 'continuous',
   },
   settingRow: {
@@ -674,7 +674,7 @@ export type PeriodPillProps = {
 export function PeriodPill({ label, onPress, accessibilityLabel, disabled = false, selected = true }: PeriodPillProps) {
   const c = useTheme();
   const config = useContext(BusinessStyle);
-  const fill = selected ? (config ? (c.dark && config.accent === '#111214' ? c.cta : config.accent) : c.cta) : c.paper;
+  const fill = selected ? (config ? (c.dark && config.accent === '#1d4ed8' ? c.cta : config.accent) : c.cta) : c.paper;
   const ink = selected ? inkOn(fill) : c.ink;
   return (
     <Pressable
@@ -933,7 +933,7 @@ function ToggleTrack({ value, accent, disabled }: { value: boolean; accent?: str
   const c = useTheme();
   const config = useContext(BusinessStyle);
   const progress = useTransition(value ? 1 : 0, true);
-  const trackOn = accent ?? (config ? (c.dark && config.accent === '#111214' ? c.primary : config.accent) : c.primary);
+  const trackOn = accent ?? (config ? (c.dark && config.accent === '#1d4ed8' ? c.primary : config.accent) : c.primary);
   const thumbColor = value && c.dark && !isDark(trackOn) ? c.ctaInk : '#ffffff';
   const trackOff = c.subtle + '59';
   return (
