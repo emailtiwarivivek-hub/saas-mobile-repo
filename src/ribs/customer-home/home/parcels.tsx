@@ -6,7 +6,8 @@ import type { Home } from '../../../lib/portal';
 import { Text } from '../../../text';
 import { useTheme } from '../../../theme';
 import { Pressable } from '../../../ui';
-import { parcelTones, statusFill } from '../../../verticals';
+import { parcelTones, pastels, statusFill } from '../../../verticals';
+import Svg, { Ellipse } from 'react-native-svg';
 import { shipmentLabel, type Portal } from '../interactor';
 
 export type Shipment = NonNullable<Home['shipments']>[number];
@@ -105,7 +106,7 @@ export function StatusPill({ status, variant }: { status: string; variant?: 'out
   const ink = fill ? parcelTones.ink : c.ink;
   return <View style={[parcelStyles.pill, {
     backgroundColor: fill ?? c.chip,
-    borderWidth: fill ? 0 : 1, borderColor: c.line,
+    borderWidth: 0, borderColor: c.line,
   }]}>
     <Icon size={17} color={ink} />
     <Text style={{ flexShrink: 1, color: ink, fontSize: 13, lineHeight: 18, fontWeight: '500' }}>{label}</Text>
@@ -113,16 +114,24 @@ export function StatusPill({ status, variant }: { status: string; variant?: 'out
 }
 
 export type ParcelTile = { label: string; icon: ParcelIcon; onPress: () => void; loading?: boolean };
+const tileTones = ['#ff6b3d', '#858df5', '#ffb36b', '#55c48d'];
+const tileInks = ['#111111', '#ffffff', '#111111', '#063d33'];
+/** Shortcut tiles as flat colour cards (reference subject cards): icon top-left, bold label
+ *  bottom-left, organic blob intruding from the top-right corner. */
 export function ParcelTiles({ items }: { items: ParcelTile[] }) {
   const c = useTheme();
+  const tones = c.dark ? pastels.dark.fill : tileTones;
+  const inks = c.dark ? pastels.dark.ink : tileInks;
   return <View style={parcelStyles.tiles}>
-    {items.map(({ label, icon: Icon, onPress, loading }) =>
+    {items.map(({ label, icon: Icon, onPress, loading }, i) =>
       <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy: loading, disabled: loading }}
-        disabled={loading} onPress={onPress} containerStyle={parcelStyles.tileSlot} style={[parcelStyles.tile, { backgroundColor: c.paper, ...c.edge }]}>
-        <View style={[parcelStyles.disc, { backgroundColor: c.chip }]}>
-          {loading ? <ActivityIndicator color={c.chipInk} /> : <Icon size={20} color={c.chipInk} />}
-        </View>
-        <Text style={{ flex: 1, fontSize: 14, lineHeight: 18, fontWeight: '500', color: c.ink }}>{label}</Text>
+        disabled={loading} onPress={onPress} containerStyle={parcelStyles.tileSlot}
+        style={[parcelStyles.tile, { backgroundColor: tones[i % tones.length] }]}>
+        <Svg pointerEvents="none" accessible={false} style={{ position: 'absolute', right: -26, top: -26 }} width={96} height={96} viewBox="0 0 96 96">
+          <Ellipse cx={72} cy={30} rx={46} ry={40} fill="#ffffff" opacity={0.22} />
+        </Svg>
+        {loading ? <ActivityIndicator color={inks[i % inks.length]} /> : <Icon size={24} color={inks[i % inks.length]} />}
+        <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '700', color: inks[i % inks.length] }}>{label}</Text>
       </Pressable>)}
   </View>;
 }
@@ -130,11 +139,11 @@ export function ParcelTiles({ items }: { items: ParcelTile[] }) {
 export const parcelStyles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   // The icon square: pale-blue fill (set by callers from c.chip) with a 10px corner, never a disc.
-  disc: { width: 44, height: 44, borderRadius: 10, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  disc: { width: 44, height: 44, borderRadius: 14, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   pill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', minHeight: 32,
     paddingHorizontal: 12, paddingVertical: 4, gap: 6, borderRadius: 999, maxWidth: '100%' },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tileSlot: { flexGrow: 1, flexBasis: '45%', minWidth: 0 },
-  tile: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 12, gap: 10,
-    minHeight: 72, borderRadius: 14, borderCurve: 'continuous' },
+  tile: { flex: 1, flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between',
+    padding: 16, gap: 18, minHeight: 108, borderRadius: 17, borderCurve: 'continuous', overflow: 'hidden' },
 });

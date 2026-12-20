@@ -110,6 +110,6 @@ const styles = StyleSheet.create({
   identityText: { flex: 1, gap: space.xs, alignItems: 'flex-start' },
   name: { fontSize: 24, lineHeight: 30, fontWeight: '600', letterSpacing: -0.4 },
   avatar: { width: 72, height: 72, alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
-  badge: { borderWidth: 1, borderRadius: 999, paddingHorizontal: space.sm, paddingVertical: 2 },
+  badge: { borderWidth: 0, borderRadius: 999, paddingHorizontal: space.sm, paddingVertical: 2 },
   logout: { paddingVertical: space.xs },
 });

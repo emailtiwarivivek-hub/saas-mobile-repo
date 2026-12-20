@@ -23,6 +23,8 @@ import { CustomerOrdersRouter } from '../customer-orders/router';
 import { CustomerPassSheet } from '../customer-pass/router';
 import { CustomerClassesRouter } from '../customer-classes/router';
 import { NoticesCard } from '../customer-notices/view';
+import { BusinessArt } from './home/art';
+import Svg, { Circle, Ellipse } from 'react-native-svg';
 import { ReminderSync } from '../customer-reminders/sync';
 import type { buildCustomerHome } from './builder';
 import { openOrder, ordersOf, shipmentLabel } from './interactor';
@@ -344,31 +346,45 @@ export function CustomerHomeRouter({
     <BusinessStyle.Provider value={config}>
       <ReminderSync rib={rib} home={data} />
       <View style={{ flex: 1, backgroundColor: c.dark ? config.darkPage : config.page }}>
-        <StatusBar style={c.dark ? 'light' : 'dark'} />
+        <StatusBar style={tab === 'Home' || c.dark ? 'light' : 'dark'} />
+        {/* Reference home: deep teal illustrated header, white sheet overlapping it. Other tabs stay white. */}
         <View
           style={{
             paddingTop: insets.top + space.md,
-            paddingBottom: space.sm,
-            paddingHorizontal: space.lg,
+            paddingBottom: tab === 'Home' ? 52 : space.sm,
+            paddingHorizontal: 20,
             flexDirection: 'row',
-            alignItems: 'center',
+            alignItems: 'flex-start',
             gap: space.md,
+            backgroundColor: tab === 'Home' ? '#056354' : 'transparent',
+            overflow: 'hidden',
           }}
         >
+          {tab === 'Home' ? <>
+            <Svg pointerEvents="none" accessible={false} style={{ position: 'absolute', right: -30, top: -20 }} width={230} height={190} viewBox="0 0 230 190">
+              <Ellipse cx={165} cy={55} rx={95} ry={70} fill="#0a7a67" />
+              <Circle cx={205} cy={130} r={42} fill="#55c48d" opacity={0.55} />
+              <Ellipse cx={40} cy={165} rx={70} ry={34} fill="#0a7a67" opacity={0.7} />
+            </Svg>
+            <View pointerEvents="none" accessible={false} style={{ position: 'absolute', right: 18, bottom: 34 }}>
+              <BusinessArt layout={config.layout} width={104} />
+            </View>
+          </> : null}
           <Pressable accessibilityRole="button" accessibilityLabel="Profile" onPress={() => select('Profile')}
-            style={{ width: 48, height: 48, borderRadius: 12, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: '#1d4ed8' }}>
-            <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: '600', color: '#ffffff' }}>{initials}</Text>
+            style={{ width: 48, height: 48, borderRadius: 14, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ff6b3d' }}>
+            <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: '700', color: '#111111' }}>{initials}</Text>
           </Pressable>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Text accessibilityRole="header" numberOfLines={1}
-              style={{ fontSize: 20, lineHeight: 26, fontWeight: '600', letterSpacing: -0.3, color: c.ink }}>{tab === 'Home' ? greeting : tabLabel(tab)}</Text>
-            {profile.business ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: c.muted }}>{profile.business}</Text> : null}
+            <Text accessibilityRole="header" numberOfLines={2}
+              style={{ fontSize: tab === 'Home' ? 24 : 22, lineHeight: 30, fontWeight: '700', letterSpacing: -0.3, color: tab === 'Home' ? '#ffffff' : c.ink }}>{tab === 'Home' ? greeting : tabLabel(tab)}</Text>
+            {profile.business ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: tab === 'Home' ? '#c9ead9' : c.muted }}>{profile.business}</Text> : null}
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            {config.layout !== 'empty' ? <BadgeIconButton outlined icon={QrCode} accessibilityLabel="My pass"
+            {config.layout !== 'empty' ? <BadgeIconButton outlined dark={tab === 'Home'} icon={QrCode} accessibilityLabel="My pass"
               onPress={() => setPassOpen(true)} /> : null}
             <BadgeIconButton
               outlined
+              dark={tab === 'Home'}
               icon={SolidBell}
               badge={notifications.unread}
               accessibilityLabel={notifications.unread ? 'Notifications, unread updates' : 'Notifications'}
@@ -376,7 +392,8 @@ export function CustomerHomeRouter({
             />
           </View>
         </View>
-        <View style={{ flex: 1, backgroundColor: c.dark ? config.darkPage : config.page }}>
+        <View style={{ flex: 1, backgroundColor: c.dark ? config.darkPage : config.page,
+          ...(tab === 'Home' ? { marginTop: -28, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' as const } : null) }}>
           <TabContent active={tab}>
             {tab === 'Order' && menu.data ? (
               <View style={{ flex: 1, paddingTop: space.md }}>

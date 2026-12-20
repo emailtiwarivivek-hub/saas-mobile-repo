@@ -446,7 +446,7 @@ function RateSheet({ rib, order, refresh, close }: { rib: Portal; order: OrderSu
                   minHeight: 96,
                   padding: 12,
                   borderRadius: c.buttonRadius, borderCurve: 'continuous',
-                  borderWidth: 1.5,
+                  borderWidth: 0.5,
                   borderColor: focused ? c.focus : c.dark ? 'transparent' : c.line,
                 },
               ]}

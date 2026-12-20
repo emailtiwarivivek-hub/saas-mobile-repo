@@ -30,11 +30,11 @@ function ToastView({ text, warn, done }: { text: string; warn: boolean; done: ()
     animation.start(({ finished }) => { if (finished) finish.current(); });
     return () => animation.stop();
   }, [progress, reduced]);
-  const fill = c.dark ? c.cta : '#0b1e4b';
-  const ink = c.dark ? '#0b1e4b' : '#ffffff';
+  const fill = c.dark ? c.cta : '#056354';
+  const ink = c.dark ? '#063d33' : '#ffffff';
   return <View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, bottom: 88, alignItems: 'center' }}>
     <Animated.View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingLeft: 10, paddingRight: 16,
-      borderRadius: 14, backgroundColor: fill, maxWidth: 420, opacity: progress,
+      borderRadius: 16, backgroundColor: fill, maxWidth: 420, opacity: progress,
       transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) },
         { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }}>
       <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: warn ? undefined : c.success }}>

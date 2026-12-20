@@ -389,7 +389,7 @@ function ParcelUpdate({ parcel, time, open }: { parcel: NonNullable<Update['parc
       <View style={parcelStyles.row}>
         <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <StatusPill status={parcel.status} />
-          <View style={[parcelStyles.pill, { borderWidth: 1, borderColor: c.dark ? '#6f6f6f' : c.line }]}>
+          <View style={[parcelStyles.pill, { borderWidth: 0, borderColor: c.dark ? '#6f6f6f' : c.line }]}>
             <Text style={{ color: c.ink, fontSize: 13, fontWeight: '600' }}>{number}</Text>
           </View>
         </View>
@@ -485,8 +485,8 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   day: { justifyContent: 'center' },
   dayGap: { width: space.sm },
-  category: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, paddingHorizontal: space.md, paddingVertical: space.sm, borderWidth: 1 },
-  input: { minHeight: 48, borderWidth: 1, borderRadius: radius, borderCurve: 'continuous', paddingHorizontal: space.md, paddingVertical: space.sm },
+  category: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, paddingHorizontal: space.md, paddingVertical: space.sm, borderWidth: 0 },
+  input: { minHeight: 48, borderWidth: 0, borderRadius: radius, borderCurve: 'continuous', paddingHorizontal: space.md, paddingVertical: space.sm },
   details: { minHeight: 104, textAlignVertical: 'top' },
   confirmation: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   confirmationText: { flexShrink: 1 },

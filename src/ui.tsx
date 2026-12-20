@@ -44,20 +44,19 @@ export function EmptyState({ text, action }: { text: string; action?: ReactNode 
 
 export function Brand({ onPaper = false }: { onPaper?: boolean }) {
   const c = useTheme();
-  return <View style={row}><View style={[center, { width: 44, height: 44, borderRadius: 22, backgroundColor: '#0b0b0c' }]}>
+  return <View style={row}><View style={[center, { width: 44, height: 44, borderRadius: 22, backgroundColor: '#056354' }]}>
     <Image accessible={false} source={require('../assets/razorbill-black.png')} style={{ width: size.mark, height: size.mark }} /></View>
     <Text style={[type.brand, { color: onPaper ? c.ink : '#fff' }]}>Blade</Text></View>;
 }
 
-/** A flat content card: paper fill, 1px border, no shadow. `band` fills it navy with white text. */
+/** A flat content card: warm-grey fill, generous radius, no border/shadow. `band` fills it mint. */
 export function Card({ children, style, band = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; band?: boolean }) {
   const c = useTheme();
   const config = useContext(BusinessStyle);
   const focal = band && config;
   const card = <View style={[{
     backgroundColor: focal ? config.band : c.paper, borderRadius: c.cardRadius, borderCurve: 'continuous',
-    overflow: focal ? 'hidden' : 'visible', padding: 16, gap: space.sm },
-    { borderWidth: 1, borderColor: focal ? config.band : c.line }, style]}>
+    overflow: focal ? 'hidden' : 'visible', padding: 18, gap: space.sm }, style]}>
     {children}</View>;
   return band ? <OnBand.Provider value>{card}</OnBand.Provider> : card;
 }
@@ -114,9 +113,9 @@ export function Action({ label, accessibilityLabel, onPress, disabled = false, p
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled, busy: loading }} disabled={disabled || loading} onPress={onPress}
     style={({ pressed }) => ({ ...center, minHeight: large ? 56 : compact ? 44 : Math.max(48, size.control), paddingHorizontal: compact ? space.md : space.lg,
       borderRadius: c.buttonRadius, borderCurve: 'continuous',
-      backgroundColor: fill ?? 'transparent', borderWidth: fill ? 0 : 1, borderColor: c.line, opacity: disabled && !loading ? 0.5 : pressed ? 0.85 : 1 })}>
+      backgroundColor: fill ?? c.paper, borderWidth: 0, opacity: disabled && !loading ? 0.5 : pressed ? 0.85 : 1 })}>
     <View style={row}>{loading ? <ActivityIndicator size="small" color={ink} /> : null}
-      <Text style={[type.label, { fontSize: compact ? 13 : 15, lineHeight: compact ? 18 : 20, fontWeight: '600', color: ink }]}>{label}</Text></View>
+      <Text style={[type.label, { fontSize: compact ? 13 : 15, lineHeight: compact ? 18 : 20, fontWeight: '700', color: ink }]}>{label}</Text></View>
   </Pressable>;
 }
 
@@ -134,7 +133,7 @@ export function Dot({ color }: { color: string }) {
 export function IconButton({ label, children, onPress, dark, disabled }:  { label: string; children: ReactNode; onPress: () => void; dark?: boolean; disabled?: boolean }) {
   const c = useTheme();
   return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} accessibilityState={{ disabled }} onPress={onPress}
-    style={[circle, { borderWidth: 1, borderColor: dark ? '#444' : c.line, backgroundColor: dark ? '#262626' : c.paper }]}>
+    style={[circle, { borderRadius: 14, backgroundColor: dark ? 'rgba(255,255,255,0.16)' : c.paper }]}>
     {children}</Pressable>;
 }
 
@@ -149,8 +148,8 @@ export function HeaderPill({ label, icon, onPress, accessibilityLabel }: {
   const config = useContext(BusinessStyle);
   const accent = config ? (c.dark ? config.tint : config.accent) : c.primary;
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} hitSlop={4} onPress={onPress}
-    style={[row, { justifyContent: 'center', height: 36, minWidth: 36, paddingHorizontal: space.md, gap: 6, borderRadius: 8,
-      backgroundColor: c.paper, borderWidth: 1, borderColor: c.line }]}>
+    style={[row, { justifyContent: 'center', height: 40, minWidth: 40, paddingHorizontal: space.md, gap: 6, borderRadius: 12,
+      backgroundColor: c.paper }]}>
     {icon ? (isLucideIcon(icon) ? createElement(icon, { size: 15, color: accent, strokeWidth: 2 }) : icon) : null}
     <Text numberOfLines={1} style={[type.label, type.mono, { fontWeight: '600', color: c.ink }]}>{label}</Text>
   </Pressable>;
@@ -164,11 +163,11 @@ export function BadgeIconButton({ icon: Icon, badge = false, onPress, accessibil
   const accent = config ? (c.dark || dark ? config.tint : config.accent) : (dark ? '#ffffff' : c.primary);
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} hitSlop={4} onPress={onPress}
     style={[center, outlined
-      ? { width: 48, height: 48, borderRadius: 12, borderCurve: 'continuous', backgroundColor: c.paper, borderWidth: 1, borderColor: c.line }
+      ? { width: 48, height: 48, borderRadius: 14, borderCurve: 'continuous', backgroundColor: dark ? 'rgba(255,255,255,0.16)' : c.paper }
       : dark
       ? { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)' }
-      : { width: 38, height: 38, borderRadius: 19, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line }]}>
-    <Icon size={outlined ? 22 : dark ? 19 : 18} color={dark && !outlined ? '#ffffff' : c.ink} strokeWidth={2} />
+      : { width: 44, height: 44, borderRadius: 14, backgroundColor: c.paper }]}>
+    <Icon size={outlined ? 22 : dark ? 19 : 18} color={dark ? '#ffffff' : c.ink} strokeWidth={2} />
     {badge ? <View pointerEvents="none" accessible={false}
       style={{ position: 'absolute', top: outlined ? 6 : 7, right: outlined ? 6 : dark ? 7 : 5, width: 8, height: 8, borderRadius: 4,
         backgroundColor: outlined ? parcelTones.coral : accent }} /> : null}
@@ -178,9 +177,8 @@ export function BadgeIconButton({ icon: Icon, badge = false, onPress, accessibil
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress?: () => void }) {
   const c = useTheme();
   return <Pressable accessibilityRole={onPress ? 'button' : 'text'} aria-selected={selected} accessibilityState={{ selected }} onPress={onPress}
-    style={[center, { minHeight: 40, paddingHorizontal: 16, borderRadius: 8, borderCurve: 'continuous', backgroundColor: selected ? c.primary : c.paper },
-      !selected && { borderWidth: 1, borderColor: c.line }]}>
-    <Text style={[type.label, { color: selected ? inkOn(c.primary) : c.ink }]}>{label}</Text></Pressable>;
+    style={[center, { minHeight: 44, paddingHorizontal: 16, borderRadius: 12, borderCurve: 'continuous', backgroundColor: selected ? '#ff6b3d' : c.paper }]}>
+    <Text style={[type.label, { fontWeight: '600', color: selected ? '#111111' : c.ink }]}>{label}</Text></Pressable>;
 }
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -228,7 +226,7 @@ export function AddStepper({ qty, add, remove, label, accent, disabled = false, 
   return <Animated.View style={{ height: wide ? 44 : small ? 34 : 36, width: wide ? 132 : small ? 64 : 88, borderRadius: 10, transform: [{ scale }], opacity: disabled && !qty ? 0.45 : 1 }}>
     <Animated.View pointerEvents={qty > 0 ? 'none' : 'auto'} style={[small ? { position: 'absolute', top: 0, right: 0, bottom: 0, width: 56 } : StyleSheetFill, { opacity: Animated.subtract(1, shown) }]}>
       <NativePressable {...handlers} hitSlop={hit} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Add ' + label} accessibilityState={{ disabled }} onPress={add}
-        style={[center, { flex: 1, borderRadius: 10, borderWidth: 1, backgroundColor: c.paper, borderColor: c.dark ? c.ink : accent }]}>
+        style={[center, { flex: 1, borderRadius: 10, borderWidth: 0, backgroundColor: c.paper, borderColor: c.dark ? c.ink : accent }]}>
         <Text style={{ color: c.dark ? c.ink : accent, fontSize: 13, fontWeight: '600', letterSpacing: 0.3 }}>ADD</Text>
       </NativePressable>
     </Animated.View>
@@ -287,7 +285,7 @@ export function Signature({ text }: { text: string }) {
 
 export function SearchField({ value, change, label }: { value: string; change: (text: string) => void; label: string }) {
   const c = useTheme();
-  return <View style={[row, { minHeight: 48, borderRadius: 12, paddingHorizontal: space.lg, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line }]}>
+  return <View style={[row, { minHeight: 52, borderRadius: 14, paddingHorizontal: space.lg, backgroundColor: c.paper }]}>
     <Search color={c.muted} size={20} />
     <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={c.muted} value={value} onChangeText={change}
       autoCapitalize="none" autoCorrect={false} returnKeyType="search" style={[type.text, { flex: 1, minHeight: 48, color: c.ink }]} />
@@ -297,23 +295,24 @@ export function SearchField({ value, change, label }: { value: string; change: (
 }
 
 const tabIcons = { Home: SolidHome, Order: SolidFood, Orders: SolidReceipt, Classes: SolidCalendar, Timetable: SolidCalendar, Fees: SolidWallet, Parcels: SolidBox, Profile: SolidUser };
-/** Gallery bottom nav: paper bar with a top hairline; every tab shows its icon and label,
- *  the open one in Blade blue (white in dark mode), the rest muted. No pill, no sliding fill. */
+/** Reference bottom nav: white/paper bar, thin icons, active coral with a dot beneath;
+ *  small labels kept for usability/accessibility. */
 export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab; select: (tab: Tab) => void }) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
   return <View accessibilityRole="tablist" style={[uiStyles.tabBar,
-    { backgroundColor: c.paper, borderTopColor: c.line, paddingBottom: Math.max(insets.bottom, space.sm) }]}>
+    { backgroundColor: c.paper, borderTopColor: 'transparent', paddingBottom: Math.max(insets.bottom, space.sm) }]}>
     {tabs.map(tab => {
       const Icon = tabIcons[tab];
       const selected = tab === active;
       const label = tabLabel(tab);
-      const color = selected ? c.primary : c.muted;
+      const color = selected ? '#ff6b3d' : c.subtle;
       return <Pressable key={tab} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }}
         aria-selected={selected} onPress={() => select(tab)}
         style={[center, { flex: 1, minHeight: 52, gap: 2, paddingTop: space.sm }]}>
-        <Icon size={22} color={color} />
-        <Text numberOfLines={1} style={{ fontSize: 11, lineHeight: 14, fontWeight: selected ? '600' : '500', color }}>{label}</Text>
+        <Icon size={23} color={color} />
+        <Text numberOfLines={1} style={{ fontSize: 11, lineHeight: 14, fontWeight: selected ? '700' : '500', color }}>{label}</Text>
+        <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: selected ? '#ff6b3d' : 'transparent' }} />
       </Pressable>;
     })}
   </View>;
@@ -325,7 +324,7 @@ export function Copy({children,muted=false,heading=false}:{children:ReactNode;mu
 }
 export function ListPage({children,refresh,refreshing=false}:{children:ReactNode;refresh?:()=>void;refreshing?:boolean}) {
   const c=useTheme();
-  return <Refreshing.Provider value={refreshing}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:space.lg,paddingTop:space.md,paddingBottom:20,gap:10}}
+  return <Refreshing.Provider value={refreshing}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:20,paddingTop:space.lg,paddingBottom:24,gap:14}}
     refreshControl={refresh?<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.ink}/>:undefined}>{children}</ScrollView></Refreshing.Provider>;
 }
 export function Skeleton() {
@@ -405,7 +404,7 @@ const raisedThumbShadow = {} as const;
 export function Segmented<T extends string>({ options, value, change, label }: { options: { value: T; label: string }[]; value: T; change: (value: T) => void; label: string }) {
   const c = useTheme();
   const config = useContext(BusinessStyle);
-  const accent = config ? (c.dark && config.accent === '#1d4ed8' ? c.flat ? labelledTabColors.fill : c.cta : config.accent) : c.cta;
+  const accent = config ? (c.dark && config.accent === '#ff6b3d' ? c.flat ? labelledTabColors.fill : c.cta : config.accent) : c.cta;
   const activeInk = inkOn(accent);
   const reduced = useReducedMotion();
   const [width, setWidth] = useState(0);
@@ -464,10 +463,8 @@ const uiStyles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: space.xs,
     paddingVertical: space.xs,
-    borderRadius: 10,
+    borderRadius: 12,
     borderCurve: 'continuous',
-    borderWidth: 1,
-    borderColor: 'transparent',
   },
   periodPill: {
     flexDirection: 'row',
@@ -476,18 +473,17 @@ const uiStyles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: space.sm,
     gap: space.xs,
-    borderRadius: 8,
+    borderRadius: 12,
     borderCurve: 'continuous',
-    borderWidth: 1,
   },
   filterChip: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 36,
+    minHeight: 40,
     paddingHorizontal: 14,
     gap: 6,
-    borderRadius: 8,
+    borderRadius: 12,
     borderCurve: 'continuous',
   },
   dateHeader: {
@@ -518,19 +514,18 @@ const uiStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    minHeight: 56,
-    padding: space.sm,
-    borderWidth: 1,
-    borderRadius: 12,
+    minHeight: 60,
+    padding: space.md,
+    borderRadius: 16,
     borderCurve: 'continuous',
   },
   flatRow: { borderWidth: 0, borderRadius: 0, paddingHorizontal: 0 },
   ledgerBox: { flexDirection: 'column', alignItems: 'stretch', gap: 0, padding: 0 },
   ledgerFooter: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: space.sm, paddingHorizontal: space.sm, paddingBottom: space.sm },
   ledgerIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
@@ -558,9 +553,9 @@ const uiStyles = StyleSheet.create({
     paddingVertical: space.sm,
   },
   settingIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
@@ -658,7 +653,7 @@ export type PeriodPillProps = {
 export function PeriodPill({ label, onPress, accessibilityLabel, disabled = false, selected = true }: PeriodPillProps) {
   const c = useTheme();
   const config = useContext(BusinessStyle);
-  const fill = selected ? (config ? (c.dark && config.accent === '#1d4ed8' ? c.cta : config.accent) : c.cta) : c.paper;
+  const fill = selected ? (config ? (c.dark && config.accent === '#ff6b3d' ? c.cta : config.accent) : c.cta) : c.paper;
   const ink = selected ? inkOn(fill) : c.ink;
   return (
     <Pressable
@@ -679,9 +674,8 @@ export function PeriodPill({ label, onPress, accessibilityLabel, disabled = fals
 }
 
 export function SectionLink({ label, onPress }: { label: string; onPress: () => void }) {
-  const c = useTheme();
   return <Pressable accessibilityRole="button" onPress={onPress} style={[center, { minHeight: 44, paddingHorizontal: space.xs }]}>
-    <Text style={[type.label, { color: c.ink, fontWeight: '600' }]}>{label}</Text>
+    <Text style={[type.label, { color: '#e4572e', fontWeight: '700' }]}>{label}</Text>
   </Pressable>;
 }
 
@@ -717,16 +711,16 @@ export function FilterChip({ label, outlined = false, detail, selected = false, 
         c.flat && { paddingHorizontal: 16 },
         minHeight ? { minHeight } : undefined,
         selected
-          ? { backgroundColor: c.flat && c.dark ? labelledTabColors.fill : c.cta }
+          ? { backgroundColor: '#ff6b3d' }
           : { backgroundColor: c.paper, borderWidth: c.flat && c.dark && !outlined ? 0 : 1, borderColor: c.line },
         { opacity: pressed ? 0.85 : 1 },
       ]}
     >
-      <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 16, fontWeight: selected ? '600' : '500', color: selected ? c.ctaInk : c.ink }}>
+      <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 16, fontWeight: selected ? '600' : '500', color: selected ? '#111111' : c.ink }}>
         {label}
       </Text>
-      {detail ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 16, fontWeight: '500', color: selected ? c.ctaInk : c.muted }}>{detail}</Text> : null}
-      {showClear ? <X size={14} color={c.ctaInk} strokeWidth={2.2} /> : dropdown && !selected ? <ChevronDown size={14} color={c.muted} strokeWidth={2} /> : null}
+      {detail ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 16, fontWeight: '500', color: selected ? '#111111' : c.muted }}>{detail}</Text> : null}
+      {showClear ? <X size={14} color='#111111' strokeWidth={2.2} /> : dropdown && !selected ? <ChevronDown size={14} color={c.muted} strokeWidth={2} /> : null}
     </Pressable>
   );
 }
@@ -917,7 +911,7 @@ function ToggleTrack({ value, accent, disabled }: { value: boolean; accent?: str
   const c = useTheme();
   const config = useContext(BusinessStyle);
   const progress = useTransition(value ? 1 : 0, true);
-  const trackOn = accent ?? (config ? (c.dark && config.accent === '#1d4ed8' ? c.primary : config.accent) : c.primary);
+  const trackOn = accent ?? (config ? (c.dark && config.accent === '#ff6b3d' ? c.primary : config.accent) : c.primary);
   const thumbColor = value && c.dark && !isDark(trackOn) ? c.ctaInk : '#ffffff';
   const trackOff = c.onBand ? c.line : c.subtle + '59';
   return (

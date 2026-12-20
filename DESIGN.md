@@ -5,41 +5,39 @@ How the customer app looks and feels. Read with AGENTS.md (how it is built). Eve
 
 The app borrows the production patterns of quick-commerce apps (fast scanning, one-tap add, a cart that is
 always one tap away) and applies them to cafés, restaurants, hotels, gyms, schools, hospitals and couriers.
-We copy no brand: no names, logos, colours or artwork from any other app. The in-business screens match the
-approved design gallery: white/pale-blue ambience, solid Blade blue, navy ink, flat bordered cards, ledger
-rows with dotted price leaders, and one signature layout per industry (below).
+The visual system follows the owner's reference (Figma Community "Schedule Management Platform" by Ilia
+Utkin): friendly playful flat design, lots of white space, soft geometry, organic blob accents, no gradients,
+no heavy shadows, no hard borders. We copy no brand assets: no names, logos or artwork from any other app.
 
 ## Foundations
-- **Font:** one pairing everywhere — Space Grotesk for display (titles, headings, figures: anything set at 17 px or larger)
-  and Plus Jakarta Sans for body and UI text, mostly 400 and 500, with 600 only for the key thing on a card. No third or
-  fourth typeface. Import `Text`, `TextInput` and `AnimatedText` from `src/text.tsx`, never from react-native: it turns
-  `fontWeight` (and size, for display) into the matching font file. Never set `fontFamily` elsewhere.
-- **Get started:** three swipeable pages on the pale blue backdrop (`#e9f0fd` light, page colour dark; `welcome/view.tsx`).
-  One counter ticket (`welcome/art.tsx`) carries the page: white/paper card, 1 px edge, 14 px radius, the diagonal Blade cut on its
-  top-right corner and a perforated dashed divider. Its face cross-fades with the swipe — the seven 3D objects plainly labelled
-  (café to courier), then live ledger rows (order ready, class booked, parcel out), then the pass barcode with wallet and fees rows.
-  No orbit, no pastel circles, nothing floats. Below, on a white/paper sheet: three progress segments (current fills Blade blue),
-  left-aligned Space Grotesk title, one operational sentence, and a 56 px Blade blue button (12 px radius; white in dark mode).
-  Skip is a quiet text button and goes straight to sign in. Promise only what the app does. Everything stands still with reduced motion.
-- **Sign in, code:** the same ticket above the sheet, standing still on its first face; it hides when the keyboard leaves too little room.
-  Left-aligned title and sentence, label close above the field, 12 px-radius input with a Blade blue focus border, errors in
-  `c.danger` with words (never colour alone), then a 56 px button (`Action large`). Code boxes are 60 px, 12 px radius, tabular
-  Space Grotesk digits; the active box takes the blue focus border, an error turns every border danger. These screens follow the
-  appearance setting like the rest of the app — pale backdrop and white sheet in light mode, charcoal page and paper in dark mode,
-  status bar matched to the backdrop.
-- **Header:** greeting header on the pale page (no navy band, no rounded sheet): Home greets by first name
-  ("Good morning, …") with the business name muted beneath; other tabs show the tab name and business. Avatar
-  initials in a Blade blue rounded square (taps to Profile), then pass and notifications as outlined paper
-  buttons with navy icons. Status bar is dark in light mode, light in dark mode.
-- **Page and cards:** `look` in `src/verticals.ts`. Light: page pale `#f7f9fc`, cards white with a 1 px `#d9e2f0`
-  edge (`c.edge`), icon tiles pale blue (`c.tile`/`c.chip`). Dark: page `#1b1b1b`, cards `#282828` with 1 px
-  hairlines. No shadows, 4 px spacing grid.
-  Radius is a deliberate scale, not one big squircle: cards 14 px (deck focal card 18 px), buttons and inputs 12 px, chips 8 px;
-  pills are only for status badges, dots and the tab bar. Primary buttons are Blade blue (`#1d4ed8`) in light mode and white in dark mode;
-  headings and body ink are navy (`#0b1e4b`) in light mode. Muted and subtle text (`#46597e` / `#5b6e94` light, `#b0b0b0` / `#a3a3a3`
-  on dark cards) pass WCAG AA at small sizes — do not lighten them.
-- **Tab bar:** gallery bottom navigation — full-width paper bar with a top 1 px border, every tab shows icon and
-  label, the open tab is Blade blue (white in dark mode), the rest muted. No black pill.
+- **Font:** Poppins everywhere — the reference's rounded geometric sans. Extra-bold (700/800) tight headings,
+  bold card titles, small grey metadata; tabular numerals for times, prices and IDs. Import `Text`, `TextInput`
+  and `AnimatedText` from `src/text.tsx`, never from react-native: it turns `fontWeight` into the matching font
+  file (headings at 17 px+ render at least bold). Never set `fontFamily` elsewhere.
+- **Get started:** three swipeable pages on the deep teal backdrop (`#056354`; `welcome/view.tsx`). One white
+  rounded card (24 px radius) carries the page — the seven 3D objects plainly labelled (café to courier), then
+  live rows (order ready, class booked, parcel out), then the pass barcode with wallet and fees rows. Below, a
+  white sheet with large rounded top corners (28 px): progress segments (current fills coral), bold title, one
+  operational sentence, and a 58 px coral button (16 px radius, near-black text for contrast). Skip is a quiet
+  text button and goes straight to sign in. Promise only what the app does. Reduced motion respected.
+- **Sign in, code:** the same card above the white sheet on teal, standing still on its first face; it hides when
+  the keyboard leaves too little room. Bold title and sentence, label close above the field, warm-grey input with
+  a coral focus border, errors in `c.danger` with words (never colour alone), then a 56 px mint button
+  (`Action large`, dark teal text). Code boxes are 60 px, tabular Poppins digits; the active box takes the coral
+  focus border, an error turns every border danger. Status bar is light on the teal backdrop in both modes.
+- **Header (Home):** deep teal (`#056354`) illustrated panel — greeting by first name and business name in
+  white, the business's 3D object plainly at the right, organic blob shapes behind it, avatar initials in a
+  coral rounded square (taps to Profile), pass/notifications as translucent rounded-square buttons. The white
+  content sheet overlaps the header with 28 px rounded top corners. Other tabs: white page, bold tab name,
+  business muted beneath. Status bar light on Home, matched to mode elsewhere.
+- **Page and cards:** `look` in `src/verticals.ts`. Light: white page, warm-grey (`#f7f7f5`) flat cards, pale
+  mint (`#e7f7ee`) tiles. Dark: deep teal-charcoal page (`#0d2420`), teal-grey cards (`#17332d`). No borders,
+  no shadows — separation by flat colour and spacing. Generous radius: sheets 28 px, cards 17 px, buttons 14 px,
+  chips 12 px, icon buttons 14 px; pills only for status badges and the nav dot. Primary buttons are mint
+  (`#55c48d`) with dark teal text (`#063d33`, AA); selection/active is coral (`#ff6b3d`, near-black text).
+  Near-black ink (`#111111`); muted `#5f6b66` / subtle `#6b7671` pass AA — do not lighten them.
+- **Tab bar:** reference bottom navigation — white/paper bar, thin icons, the open tab coral with a tiny dot
+  beneath, the rest light grey. Small labels are kept under icons for usability/accessibility.
 - **Icons:** solid ones (`src/solid-icons.tsx`) for tabs, tiles and deck cards.
 - **Figures and privacy:** tabular numbers (`HeroFigure` renders integers in `ink`, decimals/units in `subtle`, and masks as `••••` when hidden).
   Money tiles use short money (₹15K) so a tile never wraps. A persisted hide-balances preference (`useBalanceHidden` / `setBalanceHidden` in
@@ -50,20 +48,19 @@ rows with dotted price leaders, and one signature layout per industry (below).
   `SettingRow` and `ToggleSwitch`. `customer-home/view.tsx` exports compact 2-up `Figures` cards (label top-left, tinted round icon top-right,
   22 px bold tabular figure bottom-left, optional caption). `customer-home/home/chart.tsx` exports `SoftBarChart`, `TrendAreaChart` and
   `DonutRing` (plus `SpendChart`/`VisitsChart`), and `shared.tsx` exports `groupByDay` using the business clock.
-- **Colour:** white and pale-blue surfaces carry the chrome, Blade blue (`#1d4ed8`) is the one primary action colour in light mode,
-  and colour beyond that comes only from status pills and graphs — where it encodes meaning. Deck/live-status cards are
-  white or pale-blue tints, never a rainbow stack; the focal band is navy with white ink. No purple gradients, no cream
-  backgrounds, no new dark sections. Text on a status fill is always `#1b1b1b`.
-  Green (`c.success`) only confirms something succeeded; red (`c.danger`) only marks a problem (cancelled, overdue, absent).
-  The deck focal card carries the one signature move: a diagonal Blade cut on its top-right corner (`deck.tsx`); everything
-  else stays flat and quiet.
+- **Colour:** mint green (`#52b982`–`#55c48d`) is primary, deep teal (`#056354`) is the hero/header, coral
+  (`#ff6b3d`) is selection/active, and flat coral/periwinkle (`#858df5`)/amber (`#ffb36b`)/mint cards carry
+  categories and shortcuts with organic blob corners. Pale mint tints and warm grey carry inactive/upcoming
+  surfaces. No gradients anywhere. Text on mint/coral/amber fills is dark (`#063d33`/`#111111`) for AA; white
+  text only on deep teal/navy/periwinkle at bold sizes. Status colours still encode meaning (below), adapted
+  to the palette. Green (`c.success`) only confirms; red (`c.danger`) only marks a problem.
 
 ## Patterns
 - **Home per business:** each industry leads with its gallery signature (below), then shortcut tiles
   (`RequestActions`), the customer number as a barcode (`CounterPass`), figure tiles, graphs and lists. The
-  `Deck` is the live-status card: white/pale-blue, 1 px border, Blade cut corner, status pill, timeline stops,
+  `Deck` is the live-status card: wide flat mint with an organic blob intruding from the right, status pill, timeline stops,
   the business's 3D object small and plain at the bottom right, swiped or tapped through when there are several.
-  Section headings sit outside/above their card.
+  Section headings are bold ~20 px with a small grey subtitle, outside/above their card.
   The objects (`src/art.tsx`) are our own models in natural, bright colours (kraft parcel, gold bell, orange medicine bottle), rendered by `scripts/render-art.py`
   in Blender, so they sit on any card colour. No brand marks; the medicine's cross is green because the red one is protected.
 - **Statuses:** one colour each, from `statusFill` in `src/verticals.ts`, as a filled pill with dark text: yellow waiting (placed,
@@ -72,21 +69,21 @@ rows with dotted price leaders, and one signature layout per industry (below).
   Progress bars are green. Always with the word, never colour alone.
 - **Barcode:** Code 39, always dark bars on white, because scanners can't read it inverted. Staff scan it into the web app's
   search; "Check pass" takes only the QR pass.
-- **Figure tiles:** figure big and tabular, label small and muted, icon in a pale-blue square; tapping opens
-  detail. Category tiles and shortcut tiles use the same pale-blue square icon tile — no pastel rotation, no discs.
+- **Figure tiles:** figure big and tabular, label small and muted, icon in a pale-mint square; tapping opens
+  detail. Shortcut/category tiles are flat colour cards (coral/periwinkle/amber/mint rotation): icon top-left, bold label bottom-left, blob corner.
 - **Café / restaurant Home:** live orders lead (live-status deck above the shortcut tiles when orders are open);
   "Order again" is ledger rows in one bordered card — name, dotted price leader, tabular price, blue ADD/Choose;
   "Shop by category" tiles with pale-blue square icons and item counts. Table booking uses 8 px time chips,
-  selected Blade blue.
+  selected coral.
 - **Hotel Home:** the stay key-style card first — room number big and tabular, checkout countdown pill, dashed
   perforation, check-in/check-out/bill ledger rows; it opens stay charges. No digital-key claim without a real
   key API. Upcoming stays stay in the deck; then figures, folio spend and the venue guide.
 - **Order tab:** search box on top, then the outlet's offers (its banners) as a sideways strip of small cards; a
-  coupon offer has a dashed code pill and "Apply", which fills the cart's coupon and turns into a green "Applied"; a left sidebar of outlets (or categories with one outlet), round picture, label and an
-  blue rail on the chosen one; a white pane with category chips, the shelf name and a two-column grid of white product
+  coupon offer has a dashed code pill and "Apply", which fills the cart's coupon and turns into a green "Applied"; a left sidebar of outlets (or categories with one outlet), round picture, label and a
+  coral rail on the chosen one; a white pane with category chips, the shelf name and a two-column grid of warm-grey product
   cards (picture, name, one meta line, price with dotted leader to an outlined ADD; "BUY AGAIN" on dishes ordered before, else "BESTSELLER" on popular ones; a star rating with its review count
   replaces the meta line when the dish has one).
-  ADD turns into − qty + in place (Blade blue); customisable items open the item sheet first. A Blade blue cart
+  ADD turns into − qty + in place (mint); customisable items open the item sheet first. A mint cart
   bar slides up from the bottom once anything is in the cart.
 - **Cart sheet:** "Your order from …" with the item count, lines with a picture on a filled tile, price and stepper; fields;
   terms with a `Checkbox`; bill details with icons; a pay bar fixed at the bottom (total · TOTAL, "Place order ›").
@@ -98,21 +95,21 @@ rows with dotted price leaders, and one signature layout per industry (below).
   opens Order; dishes that are sold out or need a choice the old order lacks are left out, with a toast saying how many.
   Rate order opens a sheet: five large stars, an optional note and "Send rating", confirmed inline.
 - **Gym Home and Classes:** membership/next-class deck, then a Mon–Sun week strip from real check-ins (today
-  filled Blade blue, visited days pale blue with tabular counts; no invented streak). Classes are bordered ledger
+  filled coral, visited days pale mint with tabular counts; no invented streak). Classes are flat ledger
   rows: tabular time, duration, trainer/site, spots left (blue at 3 or fewer), Book/Cancel/Full preserved.
-  Day pickers are square day cells, selected Blade blue, today ringed.
+  Day pickers are rounded day cells, selected coral, today ringed.
 - **School Home, Timetable, Fees:** next lessons deck, week-at-a-glance strip, timetable as a full-width time
-  ledger (tabular time column, subject, teacher/room, next lesson with blue left rule and "Next" pill). Fees are
+  ledger (tabular time column, subject, teacher/room, next lesson filled mint with "Next" pill). Fees are
   a ticket card: big tabular total, perforated dashed divider, due ledger rows with pay/share, overdue pill.
-- **Hospital Home:** next-dose deck leads, dose timeline with blue next marker and tabular times, then a
+- **Hospital Home:** next-dose deck leads, dose timeline with mint next marker and tabular times, then a
   prescriptions-and-refills ledger from real prescription end dates ("Ends in N days" pill at 7 days or fewer).
   No prescription-upload hero unless a real upload/request function exists.
 - **Timelines:** the dose schedule (hospital) is a line of nodes with muted past steps and an accent for the next dose.
-- **Courier:** Home leads with tracking search (white bordered field, square Blade blue button), then the first
-  active parcel as a route card — origin to destination, blue/green route line, tabular booked/expected dates —
+- **Courier:** Home leads with tracking search (warm-grey field, square mint button), then the first
+  active parcel as a route card — origin to destination, mint/coral route line, tabular booked/expected dates —
   with remaining active parcels in the deck. Parcel detail repeats the route card above the tracking timeline.
-- **Profile:** left-aligned header with blue initials square, name and business, the figure tiles, then
-  "Your information" rows (pale-blue square icon tile, label, chevron): Order history, Switch profile,
+- **Profile:** header with coral initials square, name and business, the figure tiles, then
+  "Your information" rows (pale-mint square icon tile, label, chevron): Order history, Switch profile,
   Appearance, and Log out on its own.
 
 ## Motion
@@ -126,16 +123,16 @@ rows with dotted price leaders, and one signature layout per industry (below).
 ## Per business
 
 Every business shares the type, chrome and parts; the Home signature layout, object and icon change per business.
-Deck/live-status cards are white/pale-blue for every business; status colours are shared and encode meaning.
+Live-status cards are mint for every business; flat card colours rotate coral/periwinkle/amber/mint; status colours are shared and encode meaning.
 
 | Business | Home signature | Graph | Object |
 |---|---|---|---|
-| Café / restaurant | live order status, ledger menu rows | Blade blue | coffee cup |
-| Hotel (guests and residents; staff and other customers see the café row) | stay key-style card first | muted teal | reception bell |
-| Gym | week strip, class ledger | Blade blue | dumbbell |
-| School | time ledger, fees ticket | Blade blue | books and a graduation cap |
-| Hospital | next-dose timeline, refills ledger | muted teal | medicine bottle |
-| Courier | route card, tracking timeline | Blade blue | parcel |
+| Café / restaurant | live order status, ledger menu rows | coral | coffee cup |
+| Hotel (guests and residents; staff and other customers see the café row) | stay key-style card first | deep teal | reception bell |
+| Gym | week strip, class ledger | coral | dumbbell |
+| School | time ledger, fees ticket | navy/periwinkle | books and a graduation cap |
+| Hospital | next-dose timeline, refills ledger | deep teal | medicine bottle |
+| Courier | route card, tracking timeline | periwinkle | parcel |
 
 ### Where each business lives
 

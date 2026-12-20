@@ -171,7 +171,7 @@ const ProductCard = memo(function ProductCard({
                     alignItems: 'center',
                     justifyContent: 'center',
                     backgroundColor: c.paper,
-                    borderWidth: 1,
+                    borderWidth: 0,
                     borderColor: c.line,
                   }}
                 >
@@ -387,7 +387,7 @@ function Field({
             minHeight: 48,
             padding: 12,
             borderRadius: c.buttonRadius, borderCurve: 'continuous',
-            borderWidth: 1.5,
+            borderWidth: 0.5,
             borderColor: focused ? c.focus : c.dark ? 'transparent' : c.line,
           },
         ]}
@@ -552,7 +552,7 @@ function Sidebar({ entries }: { entries: SideEntry[] }) {
         return (
           <Pressable key={label} accessibilityRole="tab" aria-selected={on} accessibilityState={{ selected: on }} accessibilityLabel={label}
             onPress={press} style={{ alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 4 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, borderWidth: 1, borderColor: on ? c.primary : c.line }}>
+            <View style={{ width: 44, height: 44, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, borderWidth: 0, borderColor: on ? c.primary : c.line }}>
               {createElement(icon, { size: 22, color: on ? c.primary : c.muted })}
             </View>
             <Text numberOfLines={2} style={{ fontSize: 11, lineHeight: 14, textAlign: 'center', color: on ? c.ink : c.muted, fontWeight: on ? '600' : '500' }}>{label}</Text>

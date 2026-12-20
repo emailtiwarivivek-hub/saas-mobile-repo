@@ -11,7 +11,7 @@ import { space, useTheme } from '../../theme';
 // A web loop marked for the native driver stops after one round.
 export const NATIVE = Platform.OS !== 'web';
 /** Pale blue ambience behind the ticket in light mode; the page colour in dark mode. */
-export const introBackdrop = (dark: boolean) => (dark ? '#161616' : '#e9f0fd');
+export const introBackdrop = (dark: boolean) => (dark ? '#0a3d34' : '#056354');
 const TICKET_HEIGHT = 316;
 
 const places: { icon: ArtName; label: string }[] = [
@@ -34,7 +34,7 @@ function Row({ icon, name, detail, status }: (typeof activity)[number]) {
       <Text numberOfLines={1} style={[styles.rowName, { color: c.ink }]}>{name}</Text>
       <Text numberOfLines={1} style={[styles.rowDetail, { color: c.muted }]}>{detail}</Text>
     </View>
-    <Text numberOfLines={1} style={[styles.rowStatus, { color: c.dark ? c.ink : '#1d4ed8' }]}>{status}</Text>
+    <Text numberOfLines={1} style={[styles.rowStatus, { color: c.dark ? c.ink : '#056354' }]}>{status}</Text>
   </View>;
 }
 
@@ -77,14 +77,14 @@ export function Artwork({ swipe }: { swipe?: Animated.Value }) {
   return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
     style={styles.stage} onLayout={event => setHeight(event.nativeEvent.layout.height)}>
     {fit ? <View style={[styles.ticket, {
-      width: 342, height: TICKET_HEIGHT, backgroundColor: c.paper, borderColor: c.line,
+      width: 342, height: TICKET_HEIGHT, backgroundColor: c.dark ? c.paper : '#ffffff',
       left: (width - 342) / 2, top: (height - TICKET_HEIGHT) / 2, transform: [{ scale: fit }],
     }]}>
       {/* The Blade cut: one diagonal corner, backdrop-coloured so it reads as a cut in both modes. */}
       <View style={[styles.cut, { backgroundColor: introBackdrop(c.dark) }]} />
       <View style={styles.head}>
         <Text style={[styles.kicker, { color: c.muted }]}>BLADE</Text>
-        <View style={[styles.dot, { backgroundColor: c.dark ? c.ink : '#1d4ed8' }]} />
+        <View style={[styles.dot, { backgroundColor: '#ff6b3d' }]} />
       </View>
       {faces.map(page => <Animated.View key={page} style={[styles.face, {
         opacity: swipe
@@ -106,23 +106,23 @@ export function IntroBrand() {
     <View style={[styles.markBox, { backgroundColor: '#ffffff', borderColor: c.line }]}>
       <Image accessible={false} source={require('../../../assets/razorbill-black.png')} style={styles.mark} />
     </View>
-    <Text style={[styles.name, { color: c.ink }]}>Blade</Text>
+    <Text style={[styles.name, { color: '#ffffff' }]}>Blade</Text>
   </View>;
 }
 
 const styles = StyleSheet.create({
   stage: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 },
-  markBox: { width: 36, height: 36, borderRadius: 8, borderCurve: 'continuous', borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  markBox: { width: 40, height: 40, borderRadius: 12, borderCurve: 'continuous', borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
   mark: { width: 30, height: 30 },
-  name: { fontSize: 19, lineHeight: 24, fontWeight: '600', letterSpacing: -0.3 },
-  ticket: { position: 'absolute', borderRadius: 14, borderCurve: 'continuous', borderWidth: 1, overflow: 'hidden', padding: space.lg },
+  name: { fontSize: 20, lineHeight: 25, fontWeight: '700', letterSpacing: -0.3 },
+  ticket: { position: 'absolute', borderRadius: 24, borderCurve: 'continuous', borderWidth: 0, overflow: 'hidden', padding: space.lg },
   cut: { position: 'absolute', top: -21, right: -21, width: 42, height: 42, transform: [{ rotate: '45deg' }] },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   kicker: { fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 1.6 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   face: { position: 'absolute', top: 52, left: space.lg, right: space.lg, bottom: space.lg },
-  faceTitle: { fontSize: 20, lineHeight: 26, fontWeight: '600', letterSpacing: -0.3 },
+  faceTitle: { fontSize: 21, lineHeight: 27, fontWeight: '700', letterSpacing: -0.3 },
   perforation: { borderTopWidth: 1, borderStyle: 'dashed', marginVertical: space.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.md },
   place: { width: '25%', alignItems: 'center', gap: 2 },

@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
   title: { gap: space.xs },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   fill: { flex: 1 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: space.xs, borderWidth: 1, borderRadius: 999,
+  pill: { flexDirection: 'row', alignItems: 'center', gap: space.xs, borderWidth: 0, borderRadius: 999,
     paddingHorizontal: space.sm, paddingVertical: 2 },
   urgentCard: { borderLeftWidth: 3 },
   body: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.sm },

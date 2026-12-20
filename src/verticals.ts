@@ -41,57 +41,57 @@ type Design = {
 };
 // Every business shares this look (DESIGN.md); each adds its own colours, icon and settings.
 // Shared screens read these settings; they never check which business it is.
-// Gallery chrome: pale blue-grey page, white bordered cards, navy ink, solid Blade blue.
-// Colour beyond blue/navy only encodes status (statusFill below, kept as-is).
+// Reference chrome: white page, warm-grey flat cards, mint primary, deep teal hero (topBar),
+// coral selection accent, near-black ink. Flat colour cards per business; status colours encode meaning.
 const look = {
-  page: '#f7f9fc', darkPage: '#1b1b1b', topBar: '#f7f9fc', surface: '#ffffff', darkSurface: '#282828',
-  radius: 14, buttonRadius: 12,
+  page: '#ffffff', darkPage: '#0d2420', topBar: '#056354', surface: '#f7f7f5', darkSurface: '#17332d',
+  radius: 17, buttonRadius: 14,
   palette: {
-    light: { tile: '#eef4fe', ink: '#0b1e4b', muted: '#46597e', subtle: '#5b6e94', line: '#d9e2f0', cta: '#1d4ed8', ctaInk: '#ffffff' },
-    dark: { tile: '#3f3f3f', ink: '#ffffff', muted: '#b0b0b0', subtle: '#a3a3a3', line: '#3f3f3f', cta: '#ffffff', ctaInk: '#1b1b1b' },
+    light: { tile: '#e7f7ee', ink: '#111111', muted: '#5f6b66', subtle: '#6b7671', line: '#eef0ec', cta: '#55c48d', ctaInk: '#063d33' },
+    dark: { tile: '#1d4038', ink: '#f4fbf7', muted: '#b9cdc4', subtle: '#a8bfb4', line: '#24463d', cta: '#55c48d', ctaInk: '#063d33' },
   },
-  display: { fontWeight: '600', letterSpacing: -0.4 },
-  heading: { fontSize: 17, lineHeight: 26, fontWeight: '500', letterSpacing: 0 },
-  bodySize: 15, accent: '#1d4ed8', primary: '#1d4ed8', band: '#0b1e4b', bandInk: '#ffffff',
+  display: { fontWeight: '700', letterSpacing: -0.4 },
+  heading: { fontSize: 18, lineHeight: 25, fontWeight: '700', letterSpacing: -0.2 },
+  bodySize: 15, accent: '#ff6b3d', primary: '#2da36f', band: '#55c48d', bandInk: '#063d33',
 } satisfies Partial<Design>;
 const designs: Record<Layout, Design> = {
   food: {
-    ...look, name: 'Food', tint: '#c7dbfa', graph: '#2e6be6',
+    ...look, name: 'Food', tint: '#ff6b3d', graph: '#ff6b3d',
     art: 'M4 25h38 M8 23a15 15 0 0 1 30 0 M21 6h5 M11 31h24',
   },
   hotel: {
-    ...look, name: 'Hotel', tint: '#bfd9f6', graph: '#1a8a94',
+    ...look, name: 'Hotel', tint: '#858df5', graph: '#056354',
     art: 'M6 9h32v22H6z M6 15h32 M13 24h9', liveClock: true,
   },
   gym: {
-    ...look, name: 'Gym', tint: '#c9d8fb', graph: '#2e6be6',
+    ...look, name: 'Gym', tint: '#ffb36b', graph: '#ff6b3d',
     art: 'M6 15v12 M11 10v22 M11 21h23 M34 10v22 M39 15v12', liveClock: true,
   },
   school: {
-    ...look, name: 'School', tint: '#c3d4f8', graph: '#2e6be6',
+    ...look, name: 'School', tint: '#858df5', graph: '#252b7a',
     art: 'M3 17l19-9 19 9-19 9z M10 21v8q12 9 24 0v-8 M40 18v12', liveClock: true,
   },
   hospital: {
-    ...look, name: 'Hospital', tint: '#bfe0ec', graph: '#1a8a94',
+    ...look, name: 'Hospital', tint: '#55c48d', graph: '#056354',
     art: 'M18 7h9v9h9v9h-9v9h-9v-9H9v-9h9z', liveClock: true,
   },
   logistics: {
-    ...look, name: 'Courier', tint: '#c7dbfa', graph: '#2e6be6',
+    ...look, name: 'Courier', tint: '#ffb36b', graph: '#858df5',
     art: 'M7 31h10q7 0 7-8t7-8h5 M6 27v8 M36 11v8', refreshMs: 30000, hideBalancePreference: true,
   },
   empty: {
-    ...look, name: 'Profile', tint: '#dbe7f7', graph: '#2e6be6',
+    ...look, name: 'Profile', tint: '#e7f7ee', graph: '#52b982',
     art: 'M8 20h28', hideBalancePreference: true,
   },
 };
-/** Pale-blue fills with blue/navy inks for tiles and icons (deep blue tints in dark): fill then ink. No rainbow. */
+/** Flat reference colours for tiles/cards: coral, periwinkle, amber, mint, navy, peach (deep tints in dark). */
 export const pastels = {
-  light: { fill: ['#e3edfd', '#e8f1fe', '#dfeafd', '#eef4fe', '#e1ecfb', '#e6effc'], ink: ['#1d4ed8', '#1e40af', '#0b1e4b', '#1d4ed8', '#2456c4', '#173a8a'] },
-  dark: { fill: ['#1e2c47', '#1c2a44', '#223354', '#1e2c47', '#1a2942', '#20304e'], ink: ['#a9c6f5', '#bcd3f7', '#c7dbfa', '#a9c6f5', '#b4cdf6', '#c2d7f9'] },
+  light: { fill: ['#ff6b3d', '#858df5', '#ffb36b', '#55c48d', '#252b7a', '#ffd9c2'], ink: ['#111111', '#ffffff', '#111111', '#063d33', '#ffffff', '#7a3b16'] },
+  dark: { fill: ['#5a2c1c', '#2e3266', '#5a3d1c', '#1d4038', '#1c2048', '#4a3220'], ink: ['#ffb59d', '#c3c8ff', '#ffd0a0', '#7fe0b2', '#c3c8ff', '#ffd9c2'] },
 };
 /** Status colours and the courier's palette; text on them is always `ink`. */
 export const parcelTones = {
-  yellow: '#F9CD61', violet: '#7679FE', coral: '#F66554', mint: '#C6D6C8', green: '#2FB865', ink: '#1b1b1b',
+  yellow: '#ffb36b', violet: '#858df5', coral: '#ff6b3d', mint: '#a9e8c6', green: '#55c48d', ink: '#111111',
 } as const;
 /** One colour per status everywhere: yellow waiting, violet under way, mint nearly there, green done, coral went wrong. */
 const statusTones: Record<string, Exclude<keyof typeof parcelTones, 'ink'>> = {
@@ -103,15 +103,15 @@ const statusTones: Record<string, Exclude<keyof typeof parcelTones, 'ink'>> = {
 };
 export const statusFill = (status: string): string | undefined =>
   Object.hasOwn(statusTones, status) ? parcelTones[statusTones[status]] : undefined;
-/** Deck card surfaces in light mode, in order: white and pale-blue tints (dark mode uses the paper token). */
+/** Live-status card fills, in order: mint leads (reference lesson card), then flat coral/periwinkle/amber. */
 export const deckTones: Record<Layout, string[]> = {
-  logistics: ['#ffffff', '#eef4fe', '#e3edfd'],
-  food: ['#ffffff', '#eef4fe', '#e3edfd'],
-  hotel: ['#eef4fe', '#ffffff', '#e3edfd'],
-  gym: ['#ffffff', '#e3edfd', '#eef4fe'],
-  school: ['#eef4fe', '#e3edfd', '#ffffff'],
-  hospital: ['#ffffff', '#e8f2f8', '#eef4fe'],
-  empty: ['#ffffff'],
+  logistics: ['#55c48d', '#ffb36b', '#858df5'],
+  food: ['#55c48d', '#ff6b3d', '#858df5'],
+  hotel: ['#55c48d', '#858df5', '#ffb36b'],
+  gym: ['#55c48d', '#ffb36b', '#ff6b3d'],
+  school: ['#55c48d', '#858df5', '#ffb36b'],
+  hospital: ['#55c48d', '#858df5', '#ffb36b'],
+  empty: ['#55c48d'],
 };
 const kinds: Record<string, { kinds: string[]; layout: Layout }> = {
   cafeteria: { kinds: ['guest', 'employee', 'resident', 'customer'], layout: 'food' },

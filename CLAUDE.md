@@ -30,18 +30,27 @@ Run lint and typecheck before declaring any task done.
 
 Expo ships breaking changes every SDK release; APIs from training data are likely renamed, moved or removed. Before writing code that touches an Expo, EAS or React Native API: read the major version of `expo` in `package.json`, fetch the matching versioned docs (`https://docs.expo.dev/versions/v<major>.0.0/`), and use https://docs.expo.dev/llms.txt as the index. Never answer Expo questions from memory.
 
-## Design rules (unslop)
+## Design rules (reference system)
 
-Full detail in `DESIGN.md`. The non-negotiables:
+Full detail in `DESIGN.md`. The visual system follows the owner's reference (Figma "Schedule Management
+Platform"): friendly playful flat design, white space, soft geometry, organic blobs, no gradients/shadows/borders.
 
-- **Two typefaces, one pairing:** Space Grotesk for display (titles, headings, figures — 17 px and up), Plus Jakarta Sans for body/UI text. No third typeface. Never set `fontFamily` or import `Text`/`TextInput` from react-native; use `src/text.tsx`, which maps `fontWeight` (and size, for display) to font files. Figures use tabular numerals.
-- **Tokens, not hard-coded values:** colours, radii and type come from `src/theme.ts` and `src/verticals.ts` (`c.heading`, `c.primary`, `c.buttonRadius`, `c.success`, …). Screens read tokens; they never hard-code colours or sizes that a token already owns.
-- **Colour discipline:** white/pale surfaces, navy ink (`#0b1e4b`), Blade blue (`#1d4ed8`) as the one primary action colour in light mode (white CTAs in dark mode). Colour beyond that only where it encodes meaning: status pills and graphs. In-business screens match the approved design gallery: greeting header, white/pale-blue live-status cards, ledger rows with dotted leaders, labelled bottom navigation, and one signature Home layout per industry (see DESIGN.md). No purple gradients, no cream backgrounds, no new dark sections, no gradient-as-default on components.
-- **Radius scale:** cards 14, buttons/inputs 12, chips 8. Pills only for status badges, dots and the tab bar. No radius/pill soup.
-- **Contrast:** muted/subtle tokens pass WCAG AA at small sizes in both modes. Never lighten them or hard-code a paler grey for text.
-- **Flat and quiet:** 1 px borders, no shadows. The one signature move is the diagonal Blade cut on live-status cards (`src/ribs/customer-home/home/deck.tsx`); everything else stays quieter. No bounce/elastic easing, no decorative blur, no identical-card-grid filler, no sequenceless 01/02/03 markers.
-- **Check light and dark** for every change (Profile → Appearance: Phone / Light / Dark).
-- Every submit gets a loading state (`Action loading`) and a success moment (`SuccessMoment`, `showToast`, or an inline tick inside sheets). Use `Pressable` from `src/ui.tsx`, `VerticalMark` in customer headers, `EmptyState` with the vertical illustration. Touch targets at least 44 px. Respect reduced motion.
+- **One typeface:** Poppins everywhere, extra-bold tight headings, tabular figures. Never set `fontFamily` or
+  import `Text`/`TextInput` from react-native; use `src/text.tsx`.
+- **Tokens, not hard-coded values:** colours, radii and type come from `src/theme.ts` and `src/verticals.ts`.
+- **Colour:** mint (`#55c48d`, dark teal text) primary, deep teal (`#056354`) hero/header, coral (`#ff6b3d`,
+  near-black text) selection/active, flat coral/periwinkle/amber/mint cards, pale mint tints, warm-grey
+  inactive cards, near-black ink. Dark mode is deep teal-charcoal with mint/coral accents. No gradients.
+- **Radius:** sheets 28, cards 17, buttons 14, chips 12, icon buttons 14; pills only for status badges/nav dot.
+- **Flat:** no hard borders or shadows; separation by colour/spacing; organic blob corners on colour cards.
+- **Contrast:** muted/subtle pass AA; dark text on mint/coral/amber fills, white only on deep teal/navy.
+- **Home:** teal illustrated header (greeting, 3D object, blobs) with white sheet overlapping; mint live-status
+  card; bold section headings with grey subtitles; per-industry signature layouts (see DESIGN.md).
+- **Schedule screens:** big date numeral, week strip with coral selected day, time column + card rows,
+  active filled mint, upcoming warm grey. Bottom nav: active coral + dot, small labels kept.
+- **Check light and dark** for every change. Every submit gets a loading state and a success moment.
+  Use `Pressable` from `src/ui.tsx`, `VerticalMark` in customer headers, `EmptyState` with the vertical
+  illustration. Touch targets at least 44 px. Respect reduced motion.
 
 ## Do not remove functionality
 
