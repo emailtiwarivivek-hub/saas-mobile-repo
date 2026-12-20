@@ -8,19 +8,23 @@ always one tap away) and applies them to cafés, restaurants, hotels, gyms, scho
 We copy no brand: no names, logos, colours or artwork from any other app.
 
 ## Foundations
-- **Font:** Poppins inside a business, mostly 400 and 500, with 600 only for the key thing on a card; Plus Jakarta Sans on the
-  profile picker; get started, sign in and code have their own pair, Space Grotesk titles and Inter text (`introFont`). Import `Text`, `TextInput` and `AnimatedText` from `src/text.tsx`,
-  never from react-native: it turns `fontWeight` into the matching font file. Never set `fontFamily` elsewhere.
+- **Font:** one pairing everywhere — Space Grotesk for display (titles, headings, figures: anything set at 17 px or larger)
+  and Plus Jakarta Sans for body and UI text, mostly 400 and 500, with 600 only for the key thing on a card. No third or
+  fourth typeface. Import `Text`, `TextInput` and `AnimatedText` from `src/text.tsx`, never from react-native: it turns
+  `fontWeight` (and size, for display) into the matching font file. Never set `fontFamily` elsewhere.
 - **Get started:** three swipeable pages on black (`welcome/view.tsx`): a small phone stays on a dashed orbit while its screen fades and each page's
   pastel circles (`welcome/art.tsx`), each holding one of the 3D objects, slide past and float a few points; dots, title, one sentence and the button sit on a white sheet. Skip
   goes straight to sign in. Promise only what the app does. Everything stands still with reduced motion.
 - **Sign in, code:** the same drawing above the sheet, standing still with no pages; it hides when the keyboard leaves too little room.
   Centred title and sentence, then the fields and a 56 px button (`Action large`).
-- **Top bar:** only the page name (28 px, 500, white) and two outlined 56 px round buttons: pass and notifications. It has the
-  page colour in dark mode and is near-black in light mode.
+- **Top bar:** only the page name (28 px, 500, white) and two outlined 56 px round buttons: pass and notifications. It is
+  navy (`#0b1e4b`, `topBar` in `src/verticals.ts`) in light mode and the page colour in dark mode.
 - **Page and cards:** `look` in `src/verticals.ts`. Dark: page `#1b1b1b`, cards `#282828`, discs `#3f3f3f`. Light: page white,
-  cards and discs white with a 1 px `#e1e4ea` edge (`c.edge`), never grey. Dark cards are plain fills. No shadows, 22 px continuous radius, 4 px spacing grid.
-  Primary buttons are white pills in dark mode and near-black in light mode.
+  cards and discs white with a 1 px `#d9e2f0` edge (`c.edge`), never grey. Dark cards are plain fills. No shadows, 4 px spacing grid.
+  Radius is a deliberate scale, not one big squircle: cards 14 px (deck focal card 18 px), buttons and inputs 12 px, chips 8 px;
+  pills are only for status badges, dots and the tab bar. Primary buttons are Blade blue (`#1d4ed8`) in light mode and white in dark mode;
+  headings and body ink are navy (`#0b1e4b`) in light mode. Muted and subtle text (`#46597e` / `#5b6e94` light, `#b0b0b0` / `#a3a3a3`
+  on dark cards) pass WCAG AA at small sizes — do not lighten them.
 - **Tab bar:** a full-width black pill; the open tab is a white pill that slides and shows its icon and name in black.
 - **Icons:** solid ones (`src/solid-icons.tsx`) for tabs, tiles and deck cards.
 - **Figures and privacy:** tabular numbers (`HeroFigure` renders integers in `ink`, decimals/units in `subtle`, and masks as `••••` when hidden).
@@ -32,9 +36,12 @@ We copy no brand: no names, logos, colours or artwork from any other app.
   `SettingRow` and `ToggleSwitch`. `customer-home/view.tsx` exports compact 2-up `Figures` cards (label top-left, tinted round icon top-right,
   22 px bold tabular figure bottom-left, optional caption). `customer-home/home/chart.tsx` exports `SoftBarChart`, `TrendAreaChart` and
   `DonutRing` (plus `SpendChart`/`VisitsChart`), and `shared.tsx` exports `groupByDay` using the business clock.
-- **Colour:** neutrals carry the chrome. Colour comes from the deck cards, the status pills and the graphs (`graph` per
-  business). Text on a coloured fill is always `#1b1b1b`. Green (`c.success`) only confirms something succeeded;
-  red (`c.danger`) only marks a problem (cancelled, overdue, absent).
+- **Colour:** white and pale surfaces carry the chrome, Blade blue (`#1d4ed8`) is the one primary action colour in light mode,
+  and colour beyond that comes from the deck cards, the status pills and the graphs (`graph` per business) — where it encodes
+  meaning. No purple gradients, no cream backgrounds, no new dark sections. Text on a coloured fill is always `#1b1b1b`.
+  Green (`c.success`) only confirms something succeeded; red (`c.danger`) only marks a problem (cancelled, overdue, absent).
+  The deck focal card carries the one signature move: a diagonal Blade cut on its top-right corner (`deck.tsx`); everything
+  else stays flat and quiet.
 
 ## Patterns
 - **One Home for every business:** the same order top to bottom. Shortcut tiles (`RequestActions`: the business's

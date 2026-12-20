@@ -134,5 +134,5 @@ export const parcelStyles = StyleSheet.create({
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tileSlot: { flexGrow: 1, flexBasis: '45%', minWidth: 0 },
   tile: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 12, gap: 10,
-    minHeight: 72, borderRadius: 22, borderCurve: 'continuous' },
+    minHeight: 72, borderRadius: 14, borderCurve: 'continuous' },
 });

@@ -3,34 +3,38 @@ import { Animated, StyleSheet, Text as NativeText, TextInput as NativeInput, typ
 import {
   PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold,
 } from '@expo-google-fonts/plus-jakarta-sans';
-import { Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold } from '@expo-google-fonts/poppins';
-import { SpaceGrotesk_600SemiBold } from '@expo-google-fonts/space-grotesk';
-import { Inter_400Regular, Inter_600SemiBold } from '@expo-google-fonts/inter';
-import { BusinessStyle } from './theme';
+import { SpaceGrotesk_500Medium, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 
-export const fonts = { Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold, SpaceGrotesk_600SemiBold, Inter_400Regular, Inter_600SemiBold };
-/** Get started, sign in and code: their own lettering. Titles pass it as fontFamily; other text gets Inter inside `IntroType`. */
-export const introFont = { title: 'SpaceGrotesk_600SemiBold', body: 'Inter_400Regular', strong: 'Inter_600SemiBold' };
-export const IntroType = createContext(false);
-const poppins: Record<string, string> = {
-  '400': 'Poppins_400Regular', normal: 'Poppins_400Regular', '500': 'Poppins_500Medium',
-  '600': 'Poppins_600SemiBold', '700': 'Poppins_700Bold', bold: 'Poppins_700Bold', '800': 'Poppins_700Bold', '900': 'Poppins_700Bold',
+export const fonts = {
+  PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold,
+  SpaceGrotesk_500Medium, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold,
 };
+/** One pairing everywhere (DESIGN.md): Space Grotesk for display, Plus Jakarta Sans for body and UI text. */
+export const introFont = { title: 'SpaceGrotesk_600SemiBold', body: 'PlusJakartaSans_400Regular', strong: 'PlusJakartaSans_700Bold' };
+/** Marks the get-started / sign-in / code screens; their body text is Jakarta like everywhere else. */
+export const IntroType = createContext(false);
 const jakarta: Record<string, string> = {
   '400': 'PlusJakartaSans_400Regular', normal: 'PlusJakartaSans_400Regular', '500': 'PlusJakartaSans_500Medium',
   '600': 'PlusJakartaSans_600SemiBold', '700': 'PlusJakartaSans_700Bold', bold: 'PlusJakartaSans_700Bold', '800': 'PlusJakartaSans_800ExtraBold', '900': 'PlusJakartaSans_800ExtraBold',
 };
+const grotesk: Record<string, string> = {
+  '400': 'SpaceGrotesk_500Medium', normal: 'SpaceGrotesk_500Medium', '500': 'SpaceGrotesk_500Medium',
+  '600': 'SpaceGrotesk_600SemiBold', '700': 'SpaceGrotesk_700Bold', bold: 'SpaceGrotesk_700Bold', '800': 'SpaceGrotesk_700Bold', '900': 'SpaceGrotesk_700Bold',
+};
 
 // Fonts loaded at runtime (Expo Go) are one family per weight, so fontWeight must become fontFamily.
-// Poppins inside a business, Inter on the first screens, Plus Jakarta Sans on the profile picker.
+// Display text — titles, headings and figures, i.e. anything set at 17px or larger — is Space Grotesk;
+// body and UI text below that is Plus Jakarta Sans. An explicit fontFamily (intro titles) passes through.
 function useFont<P extends { style?: unknown }>(props: P): P {
-  const business = useContext(BusinessStyle);
   const intro = useContext(IntroType);
-  const flat = StyleSheet.flatten(props.style as never) as { fontWeight?: string | number; fontFamily?: string } | undefined;
+  const flat = StyleSheet.flatten(props.style as never) as { fontWeight?: string | number; fontFamily?: string; fontSize?: number } | undefined;
   if (flat?.fontFamily) return props;
-  if (intro) return { ...props, style: [props.style, { fontFamily: Number(flat?.fontWeight ?? 400) >= 500 ? introFont.strong : introFont.body, fontWeight: 'normal' }] };
-  const byWeight = business ? poppins : jakarta;
-  return { ...props, style: [props.style, { fontFamily: byWeight[String(flat?.fontWeight ?? '400')] ?? byWeight['400'], fontWeight: 'normal' }] };
+  const weight = String(flat?.fontWeight ?? '400');
+  if (intro && (flat?.fontSize ?? 0) < 17) {
+    return { ...props, style: [props.style, { fontFamily: Number(flat?.fontWeight ?? 400) >= 600 ? introFont.strong : jakarta[weight] ?? jakarta['400'], fontWeight: 'normal' }] };
+  }
+  const byWeight = (flat?.fontSize ?? 0) >= 17 ? grotesk : jakarta;
+  return { ...props, style: [props.style, { fontFamily: byWeight[weight] ?? byWeight['400'], fontWeight: 'normal' }] };
 }
 
 export function Text(props: TextProps) { return <NativeText {...useFont(props)} />; }

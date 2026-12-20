@@ -106,6 +106,9 @@ export function Deck({ cards, layout, noun }: { cards: DeckCard[]; layout: Layou
   const label = [card.label ?? card.title, card.status, ...card.stops.flatMap(stop => [stop.caption, stop.place])].filter(Boolean).join(', ');
   const surface = [styles.card, { backgroundColor: tones[index % tones.length] }];
   const content = <>
+    {/* The Blade cut: one diagonal corner on the focal card, everything else quiet. Page-coloured, so it reads as a cut in both modes. */}
+    <View pointerEvents="none" accessible={false} style={{ position: 'absolute', top: -21, right: -21, width: 42, height: 42,
+      backgroundColor: c.page, transform: [{ rotate: '45deg' }] }} />
     <View style={parcelStyles.row}>
       <View style={[parcelStyles.row, { flex: 1, minWidth: 0 }]}>
         <View style={[parcelStyles.disc, { backgroundColor: white }]}><card.icon size={22} color={ink} /></View>
@@ -161,8 +164,8 @@ function DeckGesture({ enabled, onSwipe, children }: { enabled: boolean; onSwipe
 }
 
 const styles = StyleSheet.create({
-  edge: { position: 'absolute', height: 80, borderRadius: 30, borderCurve: 'continuous' },
-  card: { borderRadius: 30, borderCurve: 'continuous', padding: 16, minHeight: 200, gap: 12, overflow: 'hidden' },
+  edge: { position: 'absolute', height: 80, borderRadius: 18, borderCurve: 'continuous' },
+  card: { borderRadius: 18, borderCurve: 'continuous', padding: 16, minHeight: 200, gap: 12, overflow: 'hidden' },
   status: { flexShrink: 1, maxWidth: '58%' },
   dot: { width: 13, height: 13, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
   indicator: { marginTop: -20, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },

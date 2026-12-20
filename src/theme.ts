@@ -59,13 +59,13 @@ export function setThemeMode(next: ThemeMode) {
   void write.catch(() => undefined);
 }
 
-// White page with 1px line-bordered rounded cards and neutral tiles; dark mode uses neutral charcoal with 1px hairlines.
-const light = { dark: false, page: '#ffffff', paper: '#ffffff', tile: '#ffffff', ink: '#16181d', muted: '#6b7280', subtle: '#9ca3af', line: '#eceef2', focus: '#111214', cta: '#16181d', ctaInk: '#ffffff', success: '#1a7f45', danger: '#d6336c' };
-const dark = { dark: true, page: '#161616', paper: '#1c1c1c', tile: '#272727', ink: '#ededed', muted: '#a6a6a6', subtle: '#8c8c8c', line: '#303030', focus: '#ffffff', cta: '#ededed', ctaInk: '#161616', success: '#4cc27f', danger: '#ff6b9a' };
-const hairline: ViewStyle = { borderWidth: 1, borderColor: '#e1e4ea' };
+// White page, navy ink, Blade blue primary actions, 1px line-bordered cards; dark mode is neutral charcoal with hairlines.
+const light = { dark: false, page: '#ffffff', paper: '#ffffff', tile: '#ffffff', ink: '#0b1e4b', muted: '#46597e', subtle: '#5b6e94', line: '#d9e2f0', focus: '#1d4ed8', cta: '#1d4ed8', ctaInk: '#ffffff', success: '#146c3a', danger: '#c2255c' };
+const dark = { dark: true, page: '#161616', paper: '#1c1c1c', tile: '#272727', ink: '#ededed', muted: '#b8b8b8', subtle: '#a3a3a3', line: '#303030', focus: '#ffffff', cta: '#ededed', ctaInk: '#161616', success: '#4cc27f', danger: '#ff6b9a' };
+const hairline: ViewStyle = { borderWidth: 1, borderColor: '#d9e2f0' };
 const noEdge: ViewStyle = {};
 export const white = light.paper;
-export const labelledTabColors = { fill: white, ink: '#111214', inactive: white };
+export const labelledTabColors = { fill: white, ink: '#0b1e4b', inactive: white };
 export const BusinessStyle = createContext<VerticalConfig | null>(null);
 /** True inside a business's dark focal band: text and lines switch to the band's ink. */
 export const OnBand = createContext(false);
@@ -83,12 +83,12 @@ export function useTheme() {
     page: design ? base.dark ? design.darkPage : design.page : base.page,
     paper: design ? base.dark ? design.darkSurface : design.surface : base.paper,
     cardRadius: design?.radius ?? radius,
-    buttonRadius: design?.buttonRadius ?? 999,
+    buttonRadius: design?.buttonRadius ?? 12,
     display: design?.display,
     heading: { ...type.heading, ...design?.heading } as TextStyle,
     bodySize: design?.bodySize ?? 16,
     // On dark pages a black primary would vanish, so it becomes the page ink.
-    primary: design && !(base.dark && isDark(design.primary)) ? design.primary : base.dark ? base.ink : '#0b0b0c',
+    primary: design && !(base.dark && isDark(design.primary)) ? design.primary : base.dark ? base.ink : '#1d4ed8',
     onBand,
     /** Light cards and discs are white on a white page, so a hairline shows where they end. */
     edge: base.dark ? noEdge : hairline,
@@ -124,7 +124,7 @@ export function isDark(hex: string) {
 }
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, section: 48 };
 export const size = { control: 48, mark: 36, form: 440, page: 680 };
-export const radius = 22;
+export const radius = 14;
 // No shadows anywhere: surfaces are separated by a 1px line only.
 export const shadow = {} as const;
 export const type = {
