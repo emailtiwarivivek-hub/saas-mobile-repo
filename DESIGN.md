@@ -12,11 +12,19 @@ We copy no brand: no names, logos, colours or artwork from any other app.
   and Plus Jakarta Sans for body and UI text, mostly 400 and 500, with 600 only for the key thing on a card. No third or
   fourth typeface. Import `Text`, `TextInput` and `AnimatedText` from `src/text.tsx`, never from react-native: it turns
   `fontWeight` (and size, for display) into the matching font file. Never set `fontFamily` elsewhere.
-- **Get started:** three swipeable pages on black (`welcome/view.tsx`): a small phone stays on a dashed orbit while its screen fades and each page's
-  pastel circles (`welcome/art.tsx`), each holding one of the 3D objects, slide past and float a few points; dots, title, one sentence and the button sit on a white sheet. Skip
-  goes straight to sign in. Promise only what the app does. Everything stands still with reduced motion.
-- **Sign in, code:** the same drawing above the sheet, standing still with no pages; it hides when the keyboard leaves too little room.
-  Centred title and sentence, then the fields and a 56 px button (`Action large`).
+- **Get started:** three swipeable pages on the pale blue backdrop (`#e9f0fd` light, page colour dark; `welcome/view.tsx`).
+  One counter ticket (`welcome/art.tsx`) carries the page: white/paper card, 1 px edge, 14 px radius, the diagonal Blade cut on its
+  top-right corner and a perforated dashed divider. Its face cross-fades with the swipe — the seven 3D objects plainly labelled
+  (café to courier), then live ledger rows (order ready, class booked, parcel out), then the pass barcode with wallet and fees rows.
+  No orbit, no pastel circles, nothing floats. Below, on a white/paper sheet: three progress segments (current fills Blade blue),
+  left-aligned Space Grotesk title, one operational sentence, and a 56 px Blade blue button (12 px radius; white in dark mode).
+  Skip is a quiet text button and goes straight to sign in. Promise only what the app does. Everything stands still with reduced motion.
+- **Sign in, code:** the same ticket above the sheet, standing still on its first face; it hides when the keyboard leaves too little room.
+  Left-aligned title and sentence, label close above the field, 12 px-radius input with a Blade blue focus border, errors in
+  `c.danger` with words (never colour alone), then a 56 px button (`Action large`). Code boxes are 60 px, 12 px radius, tabular
+  Space Grotesk digits; the active box takes the blue focus border, an error turns every border danger. These screens follow the
+  appearance setting like the rest of the app — pale backdrop and white sheet in light mode, charcoal page and paper in dark mode,
+  status bar matched to the backdrop.
 - **Top bar:** only the page name (28 px, 500, white) and two outlined 56 px round buttons: pass and notifications. It is
   navy (`#0b1e4b`, `topBar` in `src/verticals.ts`) in light mode and the page colour in dark mode.
 - **Page and cards:** `look` in `src/verticals.ts`. Dark: page `#1b1b1b`, cards `#282828`, discs `#3f3f3f`. Light: page white,
