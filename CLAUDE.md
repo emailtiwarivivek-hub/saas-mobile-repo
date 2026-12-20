@@ -39,15 +39,17 @@ Platform"): friendly playful flat design, white space, soft geometry, organic bl
   import `Text`/`TextInput` from react-native; use `src/text.tsx`.
 - **Tokens, not hard-coded values:** colours, radii and type come from `src/theme.ts` and `src/verticals.ts`.
 - **Colour:** mint (`#55c48d`, dark teal text) primary, deep teal (`#056354`) hero/header, coral (`#ff6b3d`,
-  near-black text) selection/active, flat coral/periwinkle/amber/mint cards, pale mint tints, warm-grey
-  inactive cards, near-black ink. Dark mode is deep teal-charcoal with mint/coral accents. No gradients.
+  near-black text) selection/active, flat coral/periwinkle/amber/mint cards, pale per-business tint
+  cards (peach/periwinkle/amber/mint — never grey; grey is muted text only), stronger pale-mint
+  tiles/chips, near-black ink. Dark mode is deep teal with deep tinted cards and mint/coral accents.
+  No gradients.
 - **Radius:** sheets 28, cards 17, buttons 14, chips 12, icon buttons 14; pills only for status badges/nav dot.
 - **Flat:** no hard borders or shadows; separation by colour/spacing; organic blob corners on colour cards.
 - **Contrast:** muted/subtle pass AA; dark text on mint/coral/amber fills, white only on deep teal/navy.
 - **Home:** teal illustrated header (greeting, 3D object, blobs) with white sheet overlapping; mint live-status
   card; bold section headings with grey subtitles; per-industry signature layouts (see DESIGN.md).
 - **Schedule screens:** big date numeral, week strip with coral selected day, time column + card rows,
-  active filled mint, upcoming warm grey. Bottom nav: active coral + dot, small labels kept.
+  active filled mint, upcoming pale tint. Bottom nav: active coral + dot, small labels kept.
 - **Check light and dark** for every change. Every submit gets a loading state and a success moment.
   Use `Pressable` from `src/ui.tsx`, `VerticalMark` in customer headers, `EmptyState` with the vertical
   illustration. Touch targets at least 44 px. Respect reduced motion. `Pressable` forwards slot-layout

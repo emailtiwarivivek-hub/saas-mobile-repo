@@ -43,7 +43,7 @@ function SpotsText({ spots, onMint = false }: { spots: NonNullable<ReturnType<ty
 function BookedPill() {
   const c = useTheme();
   // Only ever shown on the mint booked row: a paper pill with ink text reads in both modes
-  // (warm grey/dark text in light, dark teal/light text in dark), unlike a translucent mint tint.
+  // (pale amber/dark text in light, deep amber/light text in dark), unlike a translucent mint tint.
   return <View style={[styles.pill, { backgroundColor: c.paper }]}>
     <Text style={[type.label, { color: c.ink, fontWeight: '600' }]}>✓ Booked</Text>
   </View>;
@@ -52,7 +52,7 @@ function BookedPill() {
 /** One class as a ledger row: tabular time column, name and trainer, spots or booked status.
  *  A booked class is the active row, so it takes the strong mint fill (`c.cta`, #55c48d in both
  *  modes) with dark teal text (`c.ctaInk`) throughout — the old pale `#e7f7ee` tint washed out in
- *  light mode and left near-white dark-mode text unreadable. Upcoming rows stay warm-grey/paper.
+ *  light mode and left near-white dark-mode text unreadable. Upcoming rows stay pale-tint/paper.
  *  Footer actions keep their paper fill (see Action), so they read on the mint in both modes. */
 function ClassLedgerRow({ item, booked, started, dateLabel, footer }: {
   item: GymClass; booked: boolean; started?: boolean; dateLabel?: string; footer?: ReactNode;

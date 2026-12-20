@@ -91,7 +91,7 @@ export function Brand({ onPaper = false }: { onPaper?: boolean }) {
     <Text style={[type.brand, { color: onPaper ? c.ink : '#fff' }]}>Blade</Text></View>;
 }
 
-/** A flat content card: warm-grey fill, generous radius, no border/shadow. `band` fills it mint. */
+/** A flat content card: pale per-business tint fill (never grey), generous radius, no border/shadow. `band` fills it mint. */
 export function Card({ children, style, band = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; band?: boolean }) {
   const c = useTheme();
   const config = useContext(BusinessStyle);
@@ -155,7 +155,7 @@ export function Action({ label, accessibilityLabel, onPress, disabled = false, p
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled, busy: loading }} disabled={disabled || loading} onPress={onPress}
     style={({ pressed }) => ({ ...center, minHeight: large ? 56 : compact ? 44 : Math.max(48, size.control), paddingHorizontal: compact ? space.md : space.lg,
       borderRadius: c.buttonRadius, borderCurve: 'continuous',
-      backgroundColor: fill ?? c.paper, borderWidth: 0, opacity: disabled && !loading ? 0.5 : pressed ? 0.85 : 1 })}>
+      backgroundColor: fill ?? c.tile, borderWidth: 0, opacity: disabled && !loading ? 0.5 : pressed ? 0.85 : 1 })}>
     <View style={row}>{loading ? <ActivityIndicator size="small" color={ink} /> : null}
       <Text style={[type.label, { fontSize: compact ? 13 : 15, lineHeight: compact ? 18 : 20, fontWeight: '700', color: ink }]}>{label}</Text></View>
   </Pressable>;
@@ -268,7 +268,7 @@ export function AddStepper({ qty, add, remove, label, accent, disabled = false, 
   return <Animated.View style={{ height: wide ? 44 : small ? 34 : 36, width: wide ? 132 : small ? 64 : 88, borderRadius: 10, transform: [{ scale }], opacity: disabled && !qty ? 0.45 : 1 }}>
     <Animated.View pointerEvents={qty > 0 ? 'none' : 'auto'} style={[small ? { position: 'absolute', top: 0, right: 0, bottom: 0, width: 56 } : StyleSheetFill, { opacity: Animated.subtract(1, shown) }]}>
       <NativePressable {...handlers} hitSlop={hit} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Add ' + label} accessibilityState={{ disabled }} onPress={add}
-        style={[center, { flex: 1, borderRadius: 10, borderWidth: 0, backgroundColor: c.paper, borderColor: c.dark ? c.ink : accent }]}>
+        style={[center, { flex: 1, borderRadius: 10, borderWidth: 0, backgroundColor: c.page, borderColor: c.dark ? c.ink : accent }]}>
         <Text style={{ color: c.dark ? c.ink : accent, fontSize: 13, fontWeight: '600', letterSpacing: 0.3 }}>ADD</Text>
       </NativePressable>
     </Animated.View>
@@ -337,7 +337,7 @@ export function SearchField({ value, change, label }: { value: string; change: (
 }
 
 const tabIcons = { Home: SolidHome, Order: SolidFood, Orders: SolidReceipt, Classes: SolidCalendar, Timetable: SolidCalendar, Fees: SolidWallet, Parcels: SolidBox, Profile: SolidUser };
-/** Reference bottom nav: white/paper bar, thin icons, active coral with a dot beneath;
+/** Reference bottom nav: white bar (deep teal in dark mode), thin icons, active coral with a dot beneath;
  *  small labels kept for usability/accessibility. */
 export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab; select: (tab: Tab) => void }) {
   const c = useTheme();
@@ -375,7 +375,7 @@ export function ListPage({children,refresh,refreshing=false}:{children:ReactNode
 export function Skeleton() {
   const c=useTheme();
   const opacity = useShimmer();
-  const bar = c.dark ? c.tile : c.line; // a very light neutral so the shimmer reads on white
+  const bar = c.chip; // stronger pale mint (deep teal in dark) so the shimmer reads on a tinted card
   return <Animated.View accessible accessibilityLabel="Loading" style={{ gap: 12, opacity }}>
     {[96, 56, 56].map((height, i) => <Card key={i} style={{ minHeight: height, justifyContent: 'center' }}>
       <View style={{ height: 12, width: i ? '56%' : '36%', borderRadius: 8, backgroundColor: bar }} />
@@ -757,7 +757,7 @@ export function FilterChip({ label, outlined = false, detail, selected = false, 
         minHeight ? { minHeight } : undefined,
         selected
           ? { backgroundColor: '#ff6b3d' }
-          : { backgroundColor: c.paper, borderWidth: c.flat && c.dark && !outlined ? 0 : 1, borderColor: c.line },
+          : { backgroundColor: outlined ? c.page : c.paper, borderWidth: c.flat && c.dark && !outlined ? 0 : 1, borderColor: c.line },
         { opacity: pressed ? 0.85 : 1 },
       ]}
     >
@@ -958,7 +958,7 @@ function ToggleTrack({ value, accent, disabled }: { value: boolean; accent?: str
   const progress = useTransition(value ? 1 : 0, true);
   const trackOn = accent ?? (config ? (c.dark && config.accent === '#ff6b3d' ? c.primary : config.accent) : c.primary);
   const thumbColor = value && c.dark && !isDark(trackOn) ? c.ctaInk : '#ffffff';
-  const trackOff = c.onBand ? c.line : c.subtle + '59';
+  const trackOff = c.line; // mint track, never grey
   return (
     <View style={[uiStyles.switchTrack, { backgroundColor: trackOff, opacity: disabled ? 0.5 : 1 }]}>
       <Animated.View pointerEvents="none" style={[StyleSheetFill, { backgroundColor: trackOn, opacity: progress }]} />

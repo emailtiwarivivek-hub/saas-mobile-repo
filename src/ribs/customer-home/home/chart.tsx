@@ -243,7 +243,7 @@ export function SoftBarChart({
           <View pointerEvents="none" aria-hidden style={StyleSheet.absoluteFill}>
             {[0.25, 0.5, 0.75, 1].map(fraction => <View key={fraction}
               style={{ position: 'absolute', left: 0, right: 0, bottom: 20 + 92 * fraction, height: 1, backgroundColor: c.line }} />)}
-            <View style={{ position: 'absolute', left: 0, right: 0, bottom: 20, height: 2, borderRadius: 1, backgroundColor: c.dark ? '#2c574c' : '#d8e6dc' }} />
+            <View style={{ position: 'absolute', left: 0, right: 0, bottom: 20, height: 2, borderRadius: 1, backgroundColor: c.dark ? '#2a5f50' : '#bfe3cf' }} />
           </View>
           {bars.map((b, i) => {
             const isSelected = i === activeIndex;
@@ -280,7 +280,7 @@ export function SoftBarChart({
                       ]}
                     />
                   ) : (
-                    <View style={[chartStyles.zeroTick, { backgroundColor: isSelected ? barColor(true) : c.dark ? '#2c574c' : '#cfded2' }]} />
+                    <View style={[chartStyles.zeroTick, { backgroundColor: isSelected ? barColor(true) : c.dark ? '#2a5f50' : '#a9dcc0' }]} />
                   )}
                   {b.threshold !== undefined ? (
                     <View pointerEvents="none" aria-hidden style={[chartStyles.barFill, { position: 'absolute', bottom: Math.max(0, height(b.threshold) - 0.5) }]}>
@@ -442,7 +442,7 @@ export function TrendAreaChart({
                 y1={baselineY - plotHeight * fraction} y2={baselineY - plotHeight * fraction}
                 stroke={c.line} strokeWidth={1} />)}
               <Line x1={0} x2={width} y1={baselineY} y2={baselineY}
-                stroke={c.dark ? '#2c574c' : '#d8e6dc'} strokeWidth={2} strokeLinecap="round" />
+                stroke={c.dark ? '#2a5f50' : '#bfe3cf'} strokeWidth={2} strokeLinecap="round" />
               {points.length > 1 ? <Path d={area} fill={`url(#${gradId})`} /> : null}
               {activeCoord ? <Line x1={activeCoord.x} x2={activeCoord.x} y1={padTop} y2={baselineY}
                 stroke={color} strokeWidth={1} strokeDasharray="3 4" opacity={0.45} /> : null}
