@@ -91,13 +91,14 @@ export function Brand({ onPaper = false }: { onPaper?: boolean }) {
     <Text style={[type.brand, { color: onPaper ? c.ink : '#fff' }]}>Blade</Text></View>;
 }
 
-/** A flat content card: pale per-business tint fill (never grey), generous radius, no border/shadow. `band` fills it mint. */
+/** A white content card on the white page: pale-mint hairline edge, generous radius, no shadow. `band` fills it mint. */
 export function Card({ children, style, band = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; band?: boolean }) {
   const c = useTheme();
   const config = useContext(BusinessStyle);
   const focal = band && config;
   const card = <View style={[{
     backgroundColor: focal ? config.band : c.paper, borderRadius: c.cardRadius, borderCurve: 'continuous',
+    ...(focal ? null : c.edge),
     overflow: focal ? 'hidden' : 'visible', padding: 18, gap: space.sm }, style]}>
     {children}</View>;
   return band ? <OnBand.Provider value>{card}</OnBand.Provider> : card;
@@ -175,7 +176,7 @@ export function Dot({ color }: { color: string }) {
 export function IconButton({ label, children, onPress, dark, disabled }:  { label: string; children: ReactNode; onPress: () => void; dark?: boolean; disabled?: boolean }) {
   const c = useTheme();
   return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} accessibilityState={{ disabled }} onPress={onPress}
-    style={[circle, { borderRadius: 14, backgroundColor: dark ? 'rgba(255,255,255,0.16)' : c.paper }]}>
+    style={[circle, { borderRadius: 14, backgroundColor: dark ? 'rgba(255,255,255,0.16)' : c.paper, ...(dark ? null : c.edge) }]}>
     {children}</Pressable>;
 }
 
@@ -191,7 +192,7 @@ export function HeaderPill({ label, icon, onPress, accessibilityLabel }: {
   const accent = config ? (c.dark ? config.tint : config.accent) : c.primary;
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} hitSlop={4} onPress={onPress}
     style={[row, { justifyContent: 'center', height: 40, minWidth: 40, paddingHorizontal: space.md, gap: 6, borderRadius: 12,
-      backgroundColor: c.paper }]}>
+      backgroundColor: c.paper, ...c.edge }]}>
     {icon ? (isLucideIcon(icon) ? createElement(icon, { size: 15, color: accent, strokeWidth: 2 }) : icon) : null}
     <Text numberOfLines={1} style={[type.label, type.mono, { fontWeight: '600', color: c.ink }]}>{label}</Text>
   </Pressable>;
@@ -208,7 +209,7 @@ export function BadgeIconButton({ icon: Icon, badge = false, onPress, accessibil
       ? { width: 48, height: 48, borderRadius: 14, borderCurve: 'continuous', backgroundColor: dark ? '#0a7a67' : c.paper }
       : dark
       ? { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)' }
-      : { width: 44, height: 44, borderRadius: 14, backgroundColor: c.paper }]}>
+      : { width: 44, height: 44, borderRadius: 14, backgroundColor: c.paper, ...c.edge }]}>
     <Icon size={outlined ? 22 : dark ? 19 : 18} color={dark ? '#ffffff' : c.ink} strokeWidth={2} />
     {badge ? <View pointerEvents="none" accessible={false}
       style={{ position: 'absolute', top: outlined ? 6 : 7, right: outlined ? 6 : dark ? 7 : 5, width: 8, height: 8, borderRadius: 4,
@@ -219,7 +220,7 @@ export function BadgeIconButton({ icon: Icon, badge = false, onPress, accessibil
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress?: () => void }) {
   const c = useTheme();
   return <Pressable accessibilityRole={onPress ? 'button' : 'text'} aria-selected={selected} accessibilityState={{ selected }} onPress={onPress}
-    style={[center, { minHeight: 44, paddingHorizontal: 16, borderRadius: 12, borderCurve: 'continuous', backgroundColor: selected ? '#ff6b3d' : c.paper }]}>
+    style={[center, { minHeight: 44, paddingHorizontal: 16, borderRadius: 12, borderCurve: 'continuous', backgroundColor: selected ? '#ff6b3d' : c.paper, ...(selected ? null : c.edge) }]}>
     <Text style={[type.label, { fontWeight: '600', color: selected ? '#111111' : c.ink }]}>{label}</Text></Pressable>;
 }
 
@@ -327,7 +328,7 @@ export function Signature({ text }: { text: string }) {
 
 export function SearchField({ value, change, label }: { value: string; change: (text: string) => void; label: string }) {
   const c = useTheme();
-  return <View style={[row, { minHeight: 52, borderRadius: 14, paddingHorizontal: space.lg, backgroundColor: c.paper }]}>
+  return <View style={[row, { minHeight: 52, borderRadius: 14, paddingHorizontal: space.lg, backgroundColor: c.paper, ...c.edge }]}>
     <Search color={c.muted} size={20} />
     <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={c.muted} value={value} onChangeText={change}
       autoCapitalize="none" autoCorrect={false} returnKeyType="search" style={[type.text, { flex: 1, minHeight: 48, color: c.ink }]} />
@@ -343,7 +344,7 @@ export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab;
   const c = useTheme();
   const insets = useSafeAreaInsets();
   return <View accessibilityRole="tablist" style={[uiStyles.tabBar,
-    { backgroundColor: c.page, borderTopColor: c.line, paddingBottom: Math.max(insets.bottom, space.xs) }]}>
+    { backgroundColor: c.paper, borderTopColor: c.line, paddingBottom: Math.max(insets.bottom, space.xs) }]}>
     {tabs.map(tab => {
       const Icon = tabIcons[tab];
       const selected = tab === active;
@@ -375,7 +376,7 @@ export function ListPage({children,refresh,refreshing=false}:{children:ReactNode
 export function Skeleton() {
   const c=useTheme();
   const opacity = useShimmer();
-  const bar = c.chip; // stronger pale mint (deep teal in dark) so the shimmer reads on a tinted card
+  const bar = c.chip; // stronger pale mint (deep teal in dark) so the shimmer reads on a white card
   return <Animated.View accessible accessibilityLabel="Loading" style={{ gap: 12, opacity }}>
     {[96, 56, 56].map((height, i) => <Card key={i} style={{ minHeight: height, justifyContent: 'center' }}>
       <View style={{ height: 12, width: i ? '56%' : '36%', borderRadius: 8, backgroundColor: bar }} />

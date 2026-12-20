@@ -40,8 +40,7 @@ function LessonRow({ lesson, highlight }: { lesson: Lesson; highlight: boolean }
         lesson.starts_at.slice(0, 5) + ' to ' + lesson.ends_at.slice(0, 5), meta || undefined].filter(Boolean).join(', ')}
       style={[styles.lesson, {
         backgroundColor: highlight ? '#55c48d' : c.paper,
-        borderColor: 'transparent', borderLeftColor: 'transparent',
-        borderLeftWidth: 0, borderRadius: c.cardRadius,
+        ...(highlight ? null : c.edge), borderRadius: c.cardRadius,
       }]}
     >
       <View style={styles.lessonTime}>
@@ -104,7 +103,7 @@ export function TimetableRouter({ rib, home, day = null }: { rib: Portal; home: 
                   accessibilityLabel={`${d.name}${isToday ? ', today' : ''}, ${d.lessons.length} ${d.lessons.length === 1 ? 'lesson' : 'lessons'}`}
                   onPress={() => setPicked(d.weekday)}
                   style={[styles.dayCell, {
-                    backgroundColor: isSelected ? '#ff6b3d' : d.lessons.length ? c.chip : c.paper,
+                    backgroundColor: isSelected ? '#ff6b3d' : d.lessons.length ? c.chip : c.paper, borderWidth: isSelected || d.lessons.length ? 0 : 1,
                     borderColor: isSelected || isToday ? c.primary : c.line,
                   }]}
                 >
@@ -492,7 +491,7 @@ export function SchoolHome({ rib, home, timetable, fees, openPass }: {
                 const isToday = i + 1 === today;
                 return (
                   <View key={name} accessible={false} style={[styles.weekCell, {
-                    backgroundColor: isToday ? '#ff6b3d' : count ? c.chip : c.paper,
+                    backgroundColor: isToday ? '#ff6b3d' : count ? c.chip : c.paper, borderWidth: isToday || count ? 0 : 1,
                     borderColor: isToday ? c.primary : count ? c.chipInk : c.line,
                   }]}>
                     <Text style={[type.caption, { color: isToday ? '#111111' : c.muted, fontWeight: '600' }]}>{name.slice(0, 3)}</Text>

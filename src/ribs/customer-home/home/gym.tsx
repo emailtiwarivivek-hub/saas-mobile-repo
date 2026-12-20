@@ -135,7 +135,7 @@ function WeekStrip({ rib, weeks, days, today, checkInCount, hasCheckIns }: {
           return (
             <View key={cell.day} accessible accessibilityLabel={label}
               style={[styles.cell, {
-                backgroundColor: cell.isToday ? '#ff6b3d' : visited ? c.chip : c.paper,
+                backgroundColor: cell.isToday ? '#ff6b3d' : visited ? c.chip : c.paper, borderWidth: cell.isToday || visited ? 0 : 1,
                 borderColor: cell.isToday ? c.primary : visited ? c.chipInk : c.line,
               }]}>
               <Text style={[type.caption, { color: cell.isToday ? fg : c.muted, fontWeight: '600' }]}>{cell.label}</Text>

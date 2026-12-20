@@ -200,9 +200,9 @@ export function TableBookings({ rib, home }: { rib: Portal; home: Home }) {
 const styles = StyleSheet.create({
   field: { gap: space.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
-  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md, paddingVertical: space.sm, borderWidth: 0 },
-  note: { minHeight: 80, padding: space.md, borderWidth: 0, borderCurve: 'continuous', textAlignVertical: 'top' },
-  stepper: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.md, minHeight: 56, paddingHorizontal: space.sm, borderWidth: 0, borderRadius: 12, borderCurve: 'continuous' },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md, paddingVertical: space.sm, borderWidth: 1 },
+  note: { minHeight: 80, padding: space.md, borderWidth: 1, borderCurve: 'continuous', textAlignVertical: 'top' },
+  stepper: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.md, minHeight: 56, paddingHorizontal: space.sm, borderWidth: 1, borderRadius: 12, borderCurve: 'continuous' },
   guests: { minWidth: 32, textAlign: 'center', fontSize: 18, lineHeight: 24, fontWeight: '600' },
   bookingRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   bookingBody: { flex: 1, gap: 2 },

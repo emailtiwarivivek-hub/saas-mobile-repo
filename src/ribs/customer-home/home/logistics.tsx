@@ -410,7 +410,7 @@ export function ShipmentDetail({ shipment, rib, close, deliveryChange }: {
 
 const styles = StyleSheet.create({
   stack: { gap: 8 },
-  search: { minHeight: 58, borderRadius: 12, borderWidth: 0, borderCurve: 'continuous', paddingLeft: 16, paddingRight: 7 },
+  search: { minHeight: 58, borderRadius: 12, borderWidth: 1, borderCurve: 'continuous', paddingLeft: 16, paddingRight: 7 },
   back: { width: 52, height: 52, borderRadius: 12, borderCurve: 'continuous', borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
   searchButton: { width: 44, height: 44, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   wrap: { flexWrap: 'wrap' },

@@ -52,7 +52,7 @@ function BookedPill() {
 /** One class as a ledger row: tabular time column, name and trainer, spots or booked status.
  *  A booked class is the active row, so it takes the strong mint fill (`c.cta`, #55c48d in both
  *  modes) with dark teal text (`c.ctaInk`) throughout — the old pale `#e7f7ee` tint washed out in
- *  light mode and left near-white dark-mode text unreadable. Upcoming rows stay pale-tint/paper.
+ *  light mode and left near-white dark-mode text unreadable. Upcoming rows stay white paper with a mint hairline.
  *  Footer actions keep their paper fill (see Action), so they read on the mint in both modes. */
 function ClassLedgerRow({ item, booked, started, dateLabel, footer }: {
   item: GymClass; booked: boolean; started?: boolean; dateLabel?: string; footer?: ReactNode;
@@ -63,7 +63,7 @@ function ClassLedgerRow({ item, booked, started, dateLabel, footer }: {
   const ink = booked ? c.ctaInk : c.ink;
   const muted = booked ? c.ctaInk : c.muted;
   return (
-    <View style={[styles.ledger, { backgroundColor: booked ? c.cta : c.paper, borderRadius: c.cardRadius }]}>
+    <View style={[styles.ledger, { backgroundColor: booked ? c.cta : c.paper, borderRadius: c.cardRadius, ...(booked ? null : c.edge) }]}>
       <View style={styles.ledgerMain}>
         <View style={styles.timeCol}>
           <Text style={[type.mono, styles.time, { color: started && !booked ? c.muted : started ? c.ctaInk + 'e6' : ink }]}>{item.starts_at.slice(0, 5)}</Text>
@@ -252,7 +252,7 @@ export function CustomerClassesRouter({
                   accessibilityLabel={weekday + ', ' + rib.date(day) + (isToday ? ', today' : '') + (hasBooking ? ', booked' : '')}
                   onPress={() => setPicked(day)}
                   style={[styles.dayCell, {
-                    backgroundColor: selected ? '#ff6b3d' : hasBooking ? c.chip : c.paper,
+                    backgroundColor: selected ? '#ff6b3d' : hasBooking ? c.chip : c.paper, borderWidth: selected || hasBooking ? 0 : 1,
                     borderColor: selected || isToday ? c.primary : c.line,
                   }]}
                 >
