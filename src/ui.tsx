@@ -163,7 +163,7 @@ export function BadgeIconButton({ icon: Icon, badge = false, onPress, accessibil
   const accent = config ? (c.dark || dark ? config.tint : config.accent) : (dark ? '#ffffff' : c.primary);
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} hitSlop={4} onPress={onPress}
     style={[center, outlined
-      ? { width: 48, height: 48, borderRadius: 14, borderCurve: 'continuous', backgroundColor: dark ? 'rgba(255,255,255,0.16)' : c.paper }
+      ? { width: 48, height: 48, borderRadius: 14, borderCurve: 'continuous', backgroundColor: dark ? '#0a7a67' : c.paper }
       : dark
       ? { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)' }
       : { width: 44, height: 44, borderRadius: 14, backgroundColor: c.paper }]}>
@@ -301,18 +301,21 @@ export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab;
   const c = useTheme();
   const insets = useSafeAreaInsets();
   return <View accessibilityRole="tablist" style={[uiStyles.tabBar,
-    { backgroundColor: c.paper, borderTopColor: 'transparent', paddingBottom: Math.max(insets.bottom, space.sm) }]}>
+    { backgroundColor: c.page, borderTopColor: c.line, paddingBottom: Math.max(insets.bottom, space.xs) }]}>
     {tabs.map(tab => {
       const Icon = tabIcons[tab];
       const selected = tab === active;
       const label = tabLabel(tab);
       const color = selected ? '#ff6b3d' : c.subtle;
+      // flex must go on containerStyle: Pressable's style lands on the inner native
+      // pressable, so flex there never reaches the row and tabs shrink-wrap to the left.
       return <Pressable key={tab} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }}
         aria-selected={selected} onPress={() => select(tab)}
-        style={[center, { flex: 1, minHeight: 52, gap: 2, paddingTop: space.sm }]}>
+        containerStyle={{ flex: 1 }}
+        style={[center, { flex: 1, alignSelf: 'stretch', minHeight: 50, gap: 1, paddingTop: 6, paddingBottom: 2 }]}>
         <Icon size={23} color={color} />
-        <Text numberOfLines={1} style={{ fontSize: 11, lineHeight: 14, fontWeight: selected ? '700' : '500', color }}>{label}</Text>
-        <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: selected ? '#ff6b3d' : 'transparent' }} />
+        <Text numberOfLines={1} style={{ fontSize: 11, lineHeight: 14, textAlign: 'center', fontWeight: selected ? '700' : '500', color }}>{label}</Text>
+        <View style={{ width: 5, height: 5, borderRadius: 3, marginTop: 1, backgroundColor: selected ? '#ff6b3d' : 'transparent' }} />
       </Pressable>;
     })}
   </View>;
@@ -652,9 +655,9 @@ export type PeriodPillProps = {
 /** Current period with a chevron for controls that cycle through periods. */
 export function PeriodPill({ label, onPress, accessibilityLabel, disabled = false, selected = true }: PeriodPillProps) {
   const c = useTheme();
-  const config = useContext(BusinessStyle);
-  const fill = selected ? (config ? (c.dark && config.accent === '#ff6b3d' ? c.cta : config.accent) : c.cta) : c.paper;
-  const ink = selected ? inkOn(fill) : c.ink;
+  // Reference "Today" pill: pale mint fill, deep teal text — quiet next to the figure.
+  const fill = selected ? c.tile : c.paper;
+  const ink = selected ? c.chipInk : c.ink;
   return (
     <Pressable
       accessibilityRole="button"

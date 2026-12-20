@@ -21,7 +21,7 @@ import { CounterPass } from './barcode';
 import { Deck, DeckPill, type DeckCard } from './deck';
 import { StatusPill, type ParcelIcon } from './parcels';
 import { dayDiff, bounded, groupByDay } from './shared';
-import { TrendAreaChart } from './chart';
+import { SoftBarChart } from './chart';
 import { ordersThisMonth, popularDishes, spending, SpendingInsightsSheet, type SpendPeriod } from './insights';
 import { WalletActivitySheet, type ActivityTab } from './wallet';
 
@@ -320,8 +320,9 @@ function HomeSpending({ rib, home, orders, outlet, reorder, folio }: {
           </Card>
         </Entrance>
       ) : (
-        <TrendAreaChart key={period} title={title} points={bars} period={label} onPeriod={folio ? undefined : togglePeriod}
-          followSelection lowerIsBetter formatValue={rib.money} />
+        // Daily/monthly spend reads as bars: a line turns sparse days into cliff spikes.
+        <SoftBarChart key={period} title={title} bars={bars} period={label} onPeriod={folio ? undefined : togglePeriod}
+          lowerIsBetter formatChange={rib.money} />
       )}
       <Entrance><Action label="Insights ›" onPress={() => setInsights(true)} compact /></Entrance>
       {insights ? <SpendingInsightsSheet rib={rib} home={home} orders={orders} outlet={outlet} folio={folio}

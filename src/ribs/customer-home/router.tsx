@@ -366,8 +366,9 @@ export function CustomerHomeRouter({
               <Circle cx={205} cy={130} r={42} fill="#55c48d" opacity={0.55} />
               <Ellipse cx={40} cy={165} rx={70} ry={34} fill="#0a7a67" opacity={0.7} />
             </Svg>
-            <View pointerEvents="none" accessible={false} style={{ position: 'absolute', right: 18, bottom: 34 }}>
-              <BusinessArt layout={config.layout} width={104} />
+            {/* Low and small enough to clear the pass/bell buttons above it; its base tucks behind the sheet. */}
+            <View pointerEvents="none" accessible={false} style={{ position: 'absolute', right: 10, bottom: 2 }}>
+              <BusinessArt layout={config.layout} width={84} />
             </View>
           </> : null}
           <Pressable accessibilityRole="button" accessibilityLabel="Profile" onPress={() => select('Profile')}
@@ -379,7 +380,7 @@ export function CustomerHomeRouter({
               style={{ fontSize: tab === 'Home' ? 24 : 22, lineHeight: 30, fontWeight: '700', letterSpacing: -0.3, color: tab === 'Home' ? '#ffffff' : c.ink }}>{tab === 'Home' ? greeting : tabLabel(tab)}</Text>
             {profile.business ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: tab === 'Home' ? '#c9ead9' : c.muted }}>{profile.business}</Text> : null}
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, zIndex: 2 }}>
             {config.layout !== 'empty' ? <BadgeIconButton outlined dark={tab === 'Home'} icon={QrCode} accessibilityLabel="My pass"
               onPress={() => setPassOpen(true)} /> : null}
             <BadgeIconButton
