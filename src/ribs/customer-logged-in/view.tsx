@@ -19,14 +19,14 @@ export function CustomerLoggedInView({ children, busy, error, back, logout, retr
     const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
     return () => sub.remove();
   }, [busy, logout]);
-  // Profile picking sits on the same deep teal illustrated header as Home (DESIGN.md),
+  // Profile picking sits on the same illustrated header as Home (deep teal; black in dark mode),
   // with the white sheet overlapping it below; Brand and the icon buttons read white on it.
-  return <View style={{ width: '100%', maxWidth: size.page, alignSelf: 'center', flex: 1, backgroundColor: logout ? '#056354' : c.page }}>
+  return <View style={{ width: '100%', maxWidth: size.page, alignSelf: 'center', flex: 1, backgroundColor: logout ? (c.dark ? '#121212' : '#056354') : c.page }}>
     {logout && <StatusBar style="light" />}
     {logout && <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: insets.top + space.lg, paddingHorizontal: space.lg, paddingBottom: space.lg, gap: space.md, overflow: 'hidden' }}>
       <Svg pointerEvents="none" accessible={false} style={{ position: 'absolute', right: -30, top: -24 }} width={190} height={130} viewBox="0 0 190 130">
-        <Ellipse cx={140} cy={30} rx={85} ry={60} fill="#0a7a67" />
-        <Circle cx={168} cy={92} r={30} fill="#55c48d" opacity={0.35} />
+        <Ellipse cx={140} cy={30} rx={85} ry={60} fill={c.dark ? '#1f1f1f' : '#0a7a67'} />
+        <Circle cx={168} cy={92} r={30} fill="#55c48d" opacity={c.dark ? 0.18 : 0.35} />
       </Svg>
       {back && <IconButton dark disabled={busy} label={backLabel} onPress={close}><ArrowLeft color="#fff" /></IconButton>}<Brand />
       <View style={{ flex: 1 }} /><IconButton dark disabled={busy} label="Sign out" onPress={logout}><LogOut color="#fff" /></IconButton>

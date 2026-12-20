@@ -15,6 +15,10 @@ const dayMonth = (d: string) => Number(d.slice(8, 10)) + ' ' + MONTHS[Number(d.s
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
+/** Deep graph colours (teal/navy) vanish on black dark cards; lift them to mint/periwinkle there. */
+const graphColor = (color: string, dark: boolean) =>
+  dark && color === '#056354' ? '#55c48d' : dark && color === '#252b7a' ? '#858df5' : color;
+
 const chartStyles = StyleSheet.create({
   header: {
     flexDirection: 'row',
@@ -213,7 +217,7 @@ export function SoftBarChart({
   // Headroom above the tallest bar so one big day never fills the card edge to edge.
   const max = scaleMax ?? Math.max(1, ...bars.map((b) => Math.max(0, b.value))) * 1.18;
   const height = (value: number) => Math.max(0, Math.min(92, (value / max) * 92));
-  const color = accent ?? config?.graph ?? c.primary;
+  const color = graphColor(accent ?? config?.graph ?? c.primary, c.dark);
   // Reference fills: mint bars, the selected/today bar coral. Where the business
   // graph colour is not coral it carries the bars and selection is full strength.
   const coralGraph = color === '#ff6b3d';
@@ -243,7 +247,7 @@ export function SoftBarChart({
           <View pointerEvents="none" aria-hidden style={StyleSheet.absoluteFill}>
             {[0.25, 0.5, 0.75, 1].map(fraction => <View key={fraction}
               style={{ position: 'absolute', left: 0, right: 0, bottom: 20 + 92 * fraction, height: 1, backgroundColor: c.line }} />)}
-            <View style={{ position: 'absolute', left: 0, right: 0, bottom: 20, height: 2, borderRadius: 1, backgroundColor: c.dark ? '#2a5f50' : '#bfe3cf' }} />
+            <View style={{ position: 'absolute', left: 0, right: 0, bottom: 20, height: 2, borderRadius: 1, backgroundColor: c.dark ? '#2e2e2e' : '#bfe3cf' }} />
           </View>
           {bars.map((b, i) => {
             const isSelected = i === activeIndex;
@@ -280,7 +284,7 @@ export function SoftBarChart({
                       ]}
                     />
                   ) : (
-                    <View style={[chartStyles.zeroTick, { backgroundColor: isSelected ? barColor(true) : c.dark ? '#2a5f50' : '#a9dcc0' }]} />
+                    <View style={[chartStyles.zeroTick, { backgroundColor: isSelected ? barColor(true) : c.dark ? '#2e2e2e' : '#a9dcc0' }]} />
                   )}
                   {b.threshold !== undefined ? (
                     <View pointerEvents="none" aria-hidden style={[chartStyles.barFill, { position: 'absolute', bottom: Math.max(0, height(b.threshold) - 0.5) }]}>
@@ -379,7 +383,7 @@ export function TrendAreaChart({
 
   if (!points.length) return null;
 
-  const color = accent ?? config?.graph ?? c.primary;
+  const color = graphColor(accent ?? config?.graph ?? c.primary, c.dark);
   const padTop = 14;
   const padBottom = 10;
   const plotHeight = Math.max(48, height - padTop - padBottom);
@@ -442,7 +446,7 @@ export function TrendAreaChart({
                 y1={baselineY - plotHeight * fraction} y2={baselineY - plotHeight * fraction}
                 stroke={c.line} strokeWidth={1} />)}
               <Line x1={0} x2={width} y1={baselineY} y2={baselineY}
-                stroke={c.dark ? '#2a5f50' : '#bfe3cf'} strokeWidth={2} strokeLinecap="round" />
+                stroke={c.dark ? '#2e2e2e' : '#bfe3cf'} strokeWidth={2} strokeLinecap="round" />
               {points.length > 1 ? <Path d={area} fill={`url(#${gradId})`} /> : null}
               {activeCoord ? <Line x1={activeCoord.x} x2={activeCoord.x} y1={padTop} y2={baselineY}
                 stroke={color} strokeWidth={1} strokeDasharray="3 4" opacity={0.45} /> : null}
@@ -536,7 +540,7 @@ export function DonutRing({
   const config = useContext(BusinessStyle);
   const clamped = Math.min(1, Math.max(0, Number.isFinite(progress) ? progress : 0));
   const animated = useTransition(clamped, false, 0);
-  const color = accent ?? config?.graph ?? c.primary;
+  const color = graphColor(accent ?? config?.graph ?? c.primary, c.dark);
   const r = (diameter - strokeWidth) / 2;
   const center = diameter / 2;
   const circumference = 2 * Math.PI * r;

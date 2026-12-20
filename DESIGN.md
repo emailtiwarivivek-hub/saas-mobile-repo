@@ -14,7 +14,7 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
   bold card titles, small grey metadata; tabular numerals for times, prices and IDs. Import `Text`, `TextInput`
   and `AnimatedText` from `src/text.tsx`, never from react-native: it turns `fontWeight` into the matching font
   file (headings at 17 px+ render at least bold). Never set `fontFamily` elsewhere.
-- **Get started:** three swipeable pages on the deep teal backdrop (`#056354`; `welcome/view.tsx`). One white
+- **Get started:** three swipeable pages on the deep teal backdrop (`#056354`, black `#121212` in dark mode; `welcome/view.tsx`). One white
   rounded card (24 px radius) carries the page — the seven 3D objects plainly labelled (café to courier), then
   live rows (order ready, class booked, parcel out), then the pass barcode with wallet and fees rows. Below, a
   white sheet with large rounded top corners (28 px): progress segments (current fills coral), bold title, one
@@ -25,8 +25,9 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
   a coral focus border, errors in `c.danger` with words (never colour alone), then a 56 px mint button
   (`Action large`, dark teal text). Code boxes are 60 px, tabular Poppins digits; the active box takes the coral
   focus border, an error turns every border danger. Status bar is light on the teal backdrop in both modes.
-- **Header (every tab):** deep teal (`#056354`) illustrated panel with organic blob shapes, and the white
-  content sheet overlapping it with 28 px rounded top corners; status bar light in both modes. Home: utility
+- **Header (every tab):** deep teal (`#056354`) illustrated panel with organic blob shapes (black
+  `#121212` with toned-down charcoal/mint blobs in dark mode, Spotify-like), and the content
+  sheet overlapping it with 28 px rounded top corners; status bar light in both modes. Home: utility
   row (avatar initials in a coral rounded square, taps to Profile; pass/notifications as solid teal
   rounded-square buttons) above a full-width greeting — "Good evening," then the first name on its own line
   (wraps, never ellipsizes) — with the business name in pale mint beneath and the business's 3D object small
@@ -42,13 +43,14 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
   by tint step. Inputs, search fields, code boxes, unselected chips/day cells and upcoming/inactive
   rows are white with the same mint hairline; secondary buttons take the stronger mint tile so they
   read on page, card and mint row alike. Tracks, gridlines and skeleton bars are mint, never grey.
-  Dark: deep teal page (`#0a2e28`), deep tinted cards (deep peach `#3a2118`, deep periwinkle
-  `#23264d`, deep amber `#382a16`, deep teal `#123f35`), stronger teal tiles (`#1d5244`) —
+  Dark (Spotify-like black): near-black page (`#121212`), black/charcoal cards (`#1f1f1f`)
+  separated by tone step and a dark hairline (`#333333`), charcoal tiles/chips/inputs (`#2a2a2a`),
+  white ink, muted grey secondary (`#b3b3b3`/`#a7a7a7`, AA on card and page), mint/coral accents —
   white-on-white is the light-mode spec. No shadows in either mode. Generous radius: sheets 28 px, cards 17 px, buttons 14 px,
   chips 12 px, icon buttons 14 px; pills only for status badges and the nav dot. Primary buttons are mint
   (`#55c48d`) with dark teal text (`#063d33`, AA); selection/active is coral (`#ff6b3d`, near-black text).
   Near-black ink (`#111111`); muted `#52605a` / subtle `#5c6862` pass AA on white and the mint tile — do not lighten them.
-- **Tab bar:** reference bottom navigation — white bar (page colour in dark mode) with a hairline top edge,
+- **Tab bar:** reference bottom navigation — white bar (black `#000000` in dark mode) with a hairline top edge,
   tabs evenly spread across the full width (`flex: 1` each), icon centred over its small label, the open tab
   coral with a tiny dot directly beneath the label, the rest light grey. Height is the tab content plus the
   bottom safe-area inset, nothing more.
@@ -93,8 +95,10 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
 - **Figure tiles:** figure big and tabular, label small and muted, icon in a pale-mint square; tapping opens
   detail. Shortcut/category tiles are flat colour cards (coral/periwinkle/amber/mint rotation), compact
   (~88 px): 28 px icon top-left, bold label bottom-left with an optional real-data detail line under it
-  (outlet open/closed, wallet balance — masked when balances are hidden), blob corner. A lone tile keeps
-  its half of the 2-up grid instead of stretching full width.
+  (outlet open/closed, wallet balance — masked when balances are hidden), blob corner. A lone tile
+  (or the odd last tile of the 2-up grid) spans the full width as a wide horizontal tile — icon
+  left, label/detail beside it — never leaving an empty half. Tiles carry a real-data detail line
+  where Home already has one (next class/lesson, fees due, outlet, wallet); no fake data.
 - **Graphs** (`home/chart.tsx`): sparse daily/monthly amounts (spending, visits, deliveries) are rounded
   bars, never a line — a line turns zero days into cliff spikes. Mint bars with the selected/today bar coral
   (other graph colours carry the bars, selection full strength), zero days as a tick on a visible baseline,
@@ -131,7 +135,7 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
   filled coral, visited days pale mint with tabular counts; no invented streak). Classes are flat ledger
   rows: tabular time, duration, trainer/site, spots left, Book/Cancel/Full preserved. A booked class row is
   filled strong mint (`#55c48d`) with dark teal text throughout, like the reference's active lesson;
-  upcoming rows stay white with a mint hairline. Day pickers are rounded day cells, selected coral, today ringed.
+  upcoming rows stay white with a mint hairline (charcoal in dark). Day pickers are rounded day cells, selected coral, today ringed.
 - **School Home, Timetable, Fees:** next lessons deck, week-at-a-glance strip, timetable as a full-width time
   ledger (tabular time column, subject, teacher/room, next lesson filled mint with "Next" pill). Fees are
   a ticket card: big tabular total, perforated dashed divider, due ledger rows with pay/share, overdue pill.

@@ -368,14 +368,15 @@ export function CustomerHomeRouter({
     </View>
   );
   const business = profile.business ? (
-    <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: '#c9ead9' }}>{profile.business}</Text>
+    <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: c.dark ? '#b3b3b3' : '#c9ead9' }}>{profile.business}</Text>
   ) : null;
   return (
     <BusinessStyle.Provider value={config}>
       <ReminderSync rib={rib} home={data} />
       <View style={{ flex: 1, backgroundColor: c.dark ? config.darkPage : config.page }}>
         <StatusBar style="light" />
-        {/* Every tab: deep teal illustrated header, page-colour sheet overlapping
+        {/* Every tab: deep teal illustrated header (black in dark mode, Spotify-like),
+            page-colour sheet overlapping
             it by 28. Home is taller (utility row, then full-width greeting and
             the business object); other tabs are one compact row, blobs only.
             paddingBottom always exceeds the 28 overlap, so the sheet covers
@@ -386,14 +387,14 @@ export function CustomerHomeRouter({
             paddingTop: insets.top + space.md,
             paddingBottom: isHome ? 44 : 40,
             paddingHorizontal: 20,
-            backgroundColor: '#056354',
+            backgroundColor: c.dark ? '#121212' : '#056354',
             overflow: 'hidden',
           }}
         >
           <Svg pointerEvents="none" accessible={false} style={{ position: 'absolute', right: -30, top: -20 }} width={230} height={isHome ? 190 : 130} viewBox={isHome ? '0 0 230 190' : '0 0 230 130'}>
-            <Ellipse cx={165} cy={isHome ? 55 : 35} rx={95} ry={70} fill="#0a7a67" />
-            <Circle cx={205} cy={isHome ? 130 : 95} r={42} fill="#55c48d" opacity={0.55} />
-            {isHome ? <Ellipse cx={40} cy={165} rx={70} ry={34} fill="#0a7a67" opacity={0.7} /> : null}
+            <Ellipse cx={165} cy={isHome ? 55 : 35} rx={95} ry={70} fill={c.dark ? '#1f1f1f' : '#0a7a67'} />
+            <Circle cx={205} cy={isHome ? 130 : 95} r={42} fill="#55c48d" opacity={c.dark ? 0.18 : 0.55} />
+            {isHome ? <Ellipse cx={40} cy={165} rx={70} ry={34} fill={c.dark ? '#1f1f1f' : '#0a7a67'} opacity={0.7} /> : null}
           </Svg>
           {isHome ? <>
             {/* Object sits wholly in the teal, above the sheet edge (sheet top
