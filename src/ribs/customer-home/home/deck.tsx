@@ -1,16 +1,15 @@
-/** The coloured cards Home leads with: one thing per card, swiped or tapped through, with the business's object running off the corner. */
+/** The live-status cards Home leads with: white/paper, 1px border, navy ink, the diagonal Blade cut,
+ *  one thing per card, swiped or tapped through, with the business's object plainly in the corner. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, PanResponder, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 import { animate, RefreshRow, useReducedMotion } from '../../../motion';
 import { Text } from '../../../text';
-import { useTheme, white } from '../../../theme';
+import { useTheme } from '../../../theme';
 import { Pressable } from '../../../ui';
-import { deckTones, parcelTones, type Layout } from '../../../verticals';
+import { deckTones, type Layout } from '../../../verticals';
 import { BusinessArt } from './art';
 import { parcelStyles, type ParcelIcon } from './parcels';
-
-const ink = parcelTones.ink;
 
 export type DeckStop = { place?: string; caption?: string };
 export type DeckCard = {
@@ -19,7 +18,7 @@ export type DeckCard = {
   icon: ParcelIcon;
   /** Read out instead of the title. */
   label?: string;
-  /** Outlined pill at the top right (DeckPill); `status` is its text for screen readers. */
+  /** Status pill at the top right (DeckPill / StatusPill); `status` is its text for screen readers. */
   pill?: ReactNode;
   status?: string;
   /** Two facts, a small caption over a value. A dotted line joins them, for things that run from one to the next, unless `plain`. */
@@ -37,27 +36,31 @@ export function DashedLine({ color }: { color: string }) {
 }
 
 function DeckStops({ stops, plain }: { stops: DeckStop[]; plain?: boolean }) {
+  const c = useTheme();
   return <View>
     {stops.map(({ place, caption }, index) => <View key={index} style={{ flexDirection: 'row', gap: 12 }}>
       {plain ? null : <View style={{ alignItems: 'center', width: 14, paddingTop: 4 }}>
-        <View style={[styles.dot, { backgroundColor: index ? white : ink }]}>
-          {index ? <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: ink }} /> : null}
-        </View>
-        {index < stops.length - 1 ? <DashedLine color={ink} /> : null}
+        {index === 0
+          ? <View style={[styles.dot, { backgroundColor: c.chipInk }]} />
+          : <View style={[styles.dot, { backgroundColor: c.paper, borderWidth: 2, borderColor: c.chipInk }]}>
+              <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: c.chipInk }} />
+            </View>}
+        {index < stops.length - 1 ? <DashedLine color={c.subtle} /> : null}
       </View>}
       <View style={{ flex: 1, paddingBottom: index < stops.length - 1 ? plain ? 8 : 16 : 0 }}>
-        {caption ? <Text style={{ color: ink, fontSize: 13, lineHeight: 18 }}>{caption}</Text> : null}
-        {place ? <Text numberOfLines={plain ? 2 : 1} style={{ color: ink, fontSize: 15, lineHeight: 20, fontWeight: '500' }}>{place}</Text> : null}
+        {caption ? <Text style={{ color: c.muted, fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] }}>{caption}</Text> : null}
+        {place ? <Text numberOfLines={plain ? 2 : 1} style={{ color: c.ink, fontSize: 15, lineHeight: 20, fontWeight: '500', fontVariant: ['tabular-nums'] }}>{place}</Text> : null}
       </View>
     </View>)}
   </View>;
 }
 
-/** An outlined pill for a deck card. */
+/** A quiet pill for a deck card: pale-blue fill, hairline border, navy ink (deep tint in dark mode). */
 export function DeckPill({ label, icon: Icon }: { label: string; icon?: ParcelIcon }) {
-  return <View style={[parcelStyles.pill, { borderWidth: 1, borderColor: ink }]}>
-    {Icon ? <Icon size={16} color={ink} /> : null}
-    <Text style={{ flexShrink: 1, color: ink, fontSize: 13, lineHeight: 18, fontWeight: '500' }}>{label}</Text>
+  const c = useTheme();
+  return <View style={[parcelStyles.pill, { backgroundColor: c.chip, borderWidth: 1, borderColor: c.line }]}>
+    {Icon ? <Icon size={16} color={c.chipInk} /> : null}
+    <Text style={{ flexShrink: 1, color: c.ink, fontSize: 13, lineHeight: 18, fontWeight: '500', fontVariant: ['tabular-nums'] }}>{label}</Text>
   </View>;
 }
 
@@ -71,8 +74,8 @@ export function Deck({ cards, layout, noun }: { cards: DeckCard[]; layout: Layou
   const card = cards[index];
   if (found < 0) choose(card.id);
   const tones = deckTones[layout];
-  // Large text needs the room more than the object does.
-  const size = Math.max(96, (width < 380 ? 132 : 176) / Math.max(1, fontScale));
+  // The object sits plainly in the corner, smaller than the words; large text needs the room more.
+  const size = Math.max(72, (width < 380 ? 96 : 120) / Math.max(1, fontScale));
   const edges = Math.min(cards.length - 1, 2);
   const [offset] = useState(() => new Animated.Value(0));
   const [opacity] = useState(() => new Animated.Value(1));
@@ -104,28 +107,28 @@ export function Deck({ cards, layout, noun }: { cards: DeckCard[]; layout: Layou
     });
   };
   const label = [card.label ?? card.title, card.status, ...card.stops.flatMap(stop => [stop.caption, stop.place])].filter(Boolean).join(', ');
-  const surface = [styles.card, { backgroundColor: tones[index % tones.length] }];
+  const surface = [styles.card, { backgroundColor: c.dark ? c.paper : tones[index % tones.length], borderColor: c.line }];
   const content = <>
     {/* The Blade cut: one diagonal corner on the focal card, everything else quiet. Page-coloured, so it reads as a cut in both modes. */}
-    <View pointerEvents="none" accessible={false} style={{ position: 'absolute', top: -21, right: -21, width: 42, height: 42,
+    <View pointerEvents="none" accessible={false} style={{ position: 'absolute', top: -18, right: -18, width: 36, height: 36,
       backgroundColor: c.page, transform: [{ rotate: '45deg' }] }} />
     <View style={parcelStyles.row}>
       <View style={[parcelStyles.row, { flex: 1, minWidth: 0 }]}>
-        <View style={[parcelStyles.disc, { backgroundColor: white }]}><card.icon size={22} color={ink} /></View>
-        <Text numberOfLines={2} style={{ flexShrink: 1, minWidth: 0, color: ink, fontSize: width < 350 ? 15 : 17, lineHeight: 22, fontWeight: '600' }}>{card.title}</Text>
+        <View style={[parcelStyles.disc, { backgroundColor: c.chip }]}><card.icon size={22} color={c.chipInk} /></View>
+        <Text numberOfLines={2} style={{ flexShrink: 1, minWidth: 0, color: c.ink, fontSize: width < 350 ? 15 : 17, lineHeight: 22, fontWeight: '600' }}>{card.title}</Text>
       </View>
       {card.pill ? <View style={styles.status}>{card.pill}</View> : null}
     </View>
-    <View style={{ position: 'absolute', right: -22, bottom: -36 }} pointerEvents="none"><BusinessArt layout={layout} width={size} /></View>
-    <View style={{ flexGrow: 1, justifyContent: 'flex-end', marginRight: size - 28 }}>
+    <View style={{ position: 'absolute', right: 8, bottom: 8 }} pointerEvents="none"><BusinessArt layout={layout} width={size} /></View>
+    <View style={{ flexGrow: 1, justifyContent: 'flex-end', marginRight: size - 16 }}>
       <DeckStops stops={card.stops} plain={card.plain} />
     </View>
   </>;
   return <View style={{ gap: 12 }}>
     <View style={{ paddingBottom: edges ? edges * 16 + 20 : 0 }}>
       {Array.from({ length: edges }, (_, n) => edges - n).map(edge => (
-        <View key={edge} pointerEvents="none" style={[styles.edge, { left: 14 * edge, right: 14 * edge,
-          bottom: (edges - edge) * 16 + 20, backgroundColor: tones[((index + edge) % cards.length) % tones.length] }]} />
+        <View key={edge} pointerEvents="none" style={[styles.edge, { left: 14 * edge, right: 14 * edge, borderColor: c.line,
+          bottom: (edges - edge) * 16 + 20, backgroundColor: c.dark ? c.tile : tones[((index + edge) % cards.length) % tones.length] }]} />
       ))}
       <DeckGesture enabled={edges > 0} onSwipe={next}>
         <Animated.View style={{ opacity, transform: [{ translateX: offset }, { translateY: rise }] }}>
@@ -144,8 +147,8 @@ export function Deck({ cards, layout, noun }: { cards: DeckCard[]; layout: Layou
     </View>
     {edges > 0 ? <View accessible pointerEvents="none" accessibilityLabel={`${index + 1} of ${cards.length}`} style={styles.indicator}>
       {cards.length > 6 ? <Text style={{ color: c.muted, fontSize: 12 }}>{index + 1} of {cards.length}</Text>
-        : cards.map((item, n) => <View key={item.id} style={{ height: 8, width: 8, borderRadius: 4,
-          backgroundColor: index === n ? c.ink : c.subtle }} />)}
+        : cards.map((item, n) => <View key={item.id} style={{ height: 4, width: index === n ? 24 : 12, borderRadius: 2,
+          backgroundColor: index === n ? c.chipInk : c.subtle + '59' }} />)}
     </View> : null}
   </View>;
 }
@@ -164,8 +167,8 @@ function DeckGesture({ enabled, onSwipe, children }: { enabled: boolean; onSwipe
 }
 
 const styles = StyleSheet.create({
-  edge: { position: 'absolute', height: 80, borderRadius: 18, borderCurve: 'continuous' },
-  card: { borderRadius: 18, borderCurve: 'continuous', padding: 16, minHeight: 200, gap: 12, overflow: 'hidden' },
+  edge: { position: 'absolute', height: 80, borderRadius: 14, borderCurve: 'continuous', borderWidth: 1 },
+  card: { borderRadius: 14, borderCurve: 'continuous', borderWidth: 1, padding: 16, minHeight: 188, gap: 12, overflow: 'hidden' },
   status: { flexShrink: 1, maxWidth: '58%' },
   dot: { width: 13, height: 13, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
   indicator: { marginTop: -20, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },

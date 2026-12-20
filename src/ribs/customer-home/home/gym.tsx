@@ -13,7 +13,6 @@ import { RequestActions } from '../../customer-notifications/router';
 import { Figures, Section } from '../view';
 import { byClassTime, CustomerClassesRouter, hasStarted } from '../../customer-classes/router';
 import { MyWorkouts } from '../../customer-fitness/router';
-import { statusFill } from '../../../verticals';
 import type { Portal } from '../interactor';
 import { dayDiff, bounded, groupByDay, shortDay, total } from './shared';
 import { SoftBarChart } from './chart';
@@ -71,16 +70,85 @@ function GymDueRow({ rib, due, today, online }: { rib: Portal; due: Due; today: 
         title={due.title}
         meta={`#${due.number} · Due ${rib.date(due.due_on)}`}
         amount={hidden ? hiddenFigure : rib.money(due.amount)}
-        chip={overdue ? 'Overdue' : undefined}
-        chipTone={statusFill('overdue')}
+        chip={overdue ? (
+          <View style={[styles.pill, { backgroundColor: c.danger + '1a', borderColor: c.danger + '40' }]}>
+            <Text style={[type.label, { color: c.danger, fontWeight: '600' }]}>Overdue</Text>
+          </View>
+        ) : undefined}
+        footer={<>
+          {online && payable(due) ? <PayDue rib={rib} due={due} /> : null}
+          <Action compact label="Share PDF" loading={busy} onPress={() => void onShare()} />
+          {shared ? <Text accessibilityLiveRegion="polite" style={[type.label, { color: c.success }]}>✓ PDF ready</Text> : null}
+        </>}
       />
-      <View style={[styles.row, { flexWrap: 'wrap' }]}>
-        {online && payable(due) ? <PayDue rib={rib} due={due} /> : null}
-        <Action compact label="Share PDF" loading={busy} onPress={() => void onShare()} />
-        {shared ? <Text accessibilityLiveRegion="polite" style={[type.label, { color: c.success }]}>✓ PDF ready</Text> : null}
-      </View>
       <Notice text={error} />
     </View>
+  );
+}
+
+/** Monday-first cells for the current week, from real check-in counts only. */
+function thisWeek(rib: Portal, today: string, days: ReadonlyMap<string, number>) {
+  const monday = Date.parse(today) - ((new Date(today).getUTCDay() + 6) % 7) * dayMs;
+  const cells = Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(monday + i * dayMs).toISOString().slice(0, 10);
+    return {
+      day, label: weekLabels[i], dateNum: Number(day.slice(8)), date: rib.date(day),
+      count: day > today ? 0 : days.get(day) ?? 0, future: day > today, isToday: day === today,
+    };
+  });
+  return { monday, weekStart: new Date(monday).toISOString().slice(0, 10), cells };
+}
+
+/** The gym signature: this week's visits as a Mon–Sun strip. Today is Blade blue; visited days are marked. */
+function WeekStrip({ rib, weeks, days, today, checkInCount, hasCheckIns }: {
+  rib: Portal;
+  weeks: Home['visits_by_week'];
+  days: ReadonlyMap<string, number>;
+  today: string;
+  checkInCount: number;
+  hasCheckIns: boolean;
+}) {
+  const c = useTheme();
+  const { weekStart, cells } = thisWeek(rib, today, days);
+  const weekTotal = weeks?.find((week) => week.week === weekStart)?.visits;
+  const shown = cells.reduce((sum, cell) => sum + cell.count, 0);
+  // The check-in list stops at the latest 20, so the week's total comes from the weekly figures when they exist.
+  const limited = weekTotal === undefined ? checkInCount >= checkInLimit : weekTotal > shown;
+  const totalLabel = weekTotal !== undefined ? String(weekTotal) : bounded(shown, checkInLimit);
+  const caption = !hasCheckIns
+    ? 'Visit days are not available; the total is from your weekly visits.'
+    : limited ? 'Visit days from your recent check-ins.' : 'Days you checked in this week.';
+  return (
+    <Entrance><Card>
+      <View style={styles.stripHead}>
+        <Copy heading>This week</Copy>
+        <Text accessibilityLabel={totalLabel + ' visits this week'} style={[type.label, type.mono, { color: c.ink, fontWeight: '600' }]}>
+          {totalLabel} {weekTotal === 1 || (weekTotal === undefined && shown === 1) ? 'visit' : 'visits'}
+        </Text>
+      </View>
+      <View style={styles.strip}>
+        {cells.map((cell) => {
+          const visited = cell.count > 0;
+          const fg = cell.isToday ? c.ctaInk : cell.future ? c.subtle : c.ink;
+          const label = [cell.date, cell.isToday ? 'today' : cell.future ? 'upcoming' : undefined,
+            visited ? visitLabel(cell.count) : cell.future ? undefined : 'no visit'].filter(Boolean).join(', ');
+          return (
+            <View key={cell.day} accessible accessibilityLabel={label}
+              style={[styles.cell, {
+                backgroundColor: cell.isToday ? c.primary : visited ? c.chip : c.paper,
+                borderColor: cell.isToday ? c.primary : visited ? c.chipInk : c.line,
+              }]}>
+              <Text style={[type.caption, { color: cell.isToday ? fg : c.muted, fontWeight: '600' }]}>{cell.label}</Text>
+              <Text style={[type.text, type.mono, { color: fg, fontWeight: '600' }]}>{cell.dateNum}</Text>
+              <Text style={[type.caption, type.mono, { color: cell.isToday ? fg : c.chipInk, fontWeight: '600', minHeight: 16 }]}>
+                {visited ? cell.count : ''}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+      <Copy muted>{caption}</Copy>
+    </Card></Entrance>
   );
 }
 
@@ -92,15 +160,12 @@ function GymActivity({ rib, weeks, days, today, checkInCount }: {
   checkInCount: number;
 }) {
   const [period, setPeriod] = useState<string>(activityPeriods[0]);
-  const monday = Date.parse(today) - ((new Date(today).getUTCDay() + 6) % 7) * dayMs;
-  const weekStart = new Date(monday).toISOString().slice(0, 10);
+  const { monday, weekStart, cells } = thisWeek(rib, today, days);
   const weekTotal = weeks?.find((week) => week.week === weekStart)?.visits;
-  const daily = Array.from({ length: 7 }, (_, i) => {
-    const day = new Date(monday + i * dayMs).toISOString().slice(0, 10);
-    const value = day > today ? 0 : days.get(day) ?? 0;
-    const date = rib.date(day);
-    return { key: day, label: weekLabels[i], tagLabel: date, value, figure: day > today ? 'Upcoming' : visitLabel(value), caption: date };
-  });
+  const daily = cells.map((cell) => ({
+    key: cell.day, label: cell.label, tagLabel: cell.date, value: cell.count,
+    figure: cell.future ? 'Upcoming' : visitLabel(cell.count), caption: cell.date,
+  }));
   const limited = weekTotal === undefined ? checkInCount >= checkInLimit : weekTotal > daily.reduce((sum, bar) => sum + bar.value, 0);
   const dailyBars = limited ? daily.map((bar) => ({ ...bar, caption: bar.caption + ' · Recent check-ins only' })) : daily;
   const weekly = weeks?.slice(-8).map(({ week, visits }) => ({
@@ -189,6 +254,10 @@ export function GymHome({ rib, home, classes, refresh, openPass }: {
             </View>
           </Card>}
       </Entrance>
+      {hasActivity ? (
+        <WeekStrip rib={rib} weeks={home.visits_by_week} days={visitCounts} today={today}
+          checkInCount={home.checkins?.length ?? 0} hasCheckIns={home.checkins !== undefined} />
+      ) : null}
       <CounterPass code={home.personal_info?.code} open={openPass} />
       <Figures items={[
         { label: 'Visits', caption: fourWeeks?.length ? 'Last 4 weeks' : 'Latest check-ins', icon: SolidDumbbell,
@@ -220,7 +289,7 @@ export function GymHome({ rib, home, classes, refresh, openPass }: {
                   {items.map((visit) => (
                     <Entrance key={visit.id}>
                       <RefreshRow revision={visit}>
-                        <LedgerRow icon={Activity} title={visit.site || 'Gym check-in'} meta={rib.clock(Date.parse(visit.at)).time} />
+                        <LedgerRow icon={Activity} iconBg={c.chip} iconColor={c.chipInk} title={visit.site || 'Gym check-in'} meta={rib.clock(Date.parse(visit.at)).time} />
                       </RefreshRow>
                     </Entrance>
                   ))}
@@ -241,4 +310,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   body: { flex: 1 },
   stack: { gap: space.md },
+  pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: space.sm, paddingVertical: 2 },
+  stripHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
+  strip: { flexDirection: 'row', gap: space.xs },
+  cell: { flex: 1, minHeight: 64, borderWidth: 1, borderRadius: 8, borderCurve: 'continuous',
+    alignItems: 'center', justifyContent: 'center', paddingVertical: space.xs, gap: 2 },
 });

@@ -5,17 +5,17 @@ import { ChevronDown, ChevronRight } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Entrance, CountUp, RefreshRow } from '../../../motion';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import Svg, { Line } from 'react-native-svg';
 import { Text } from '../../../text';
 import { SolidBook, SolidCalendar, SolidWallet } from '../../../solid-icons';
 import { message } from '../../../lib/api';
 import type { Due, Home, Homework, Lesson } from '../../../lib/portal';
 import { buildReceiptHtml, shareReceipt } from '../../../lib/receipt';
 import { Action, EmptyState, Pressable, Card, Checkbox, Copy, DetailSheet, HeroFigure, LedgerRow, ListPage, Notice, PeriodPill, SectionLink } from '../../../ui';
-import { hiddenFigure, inkOn, space, type, useBalanceHidden, useTheme } from '../../../theme';
+import { hiddenFigure, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import { showToast } from '../../../toast';
 import { RequestActions } from '../../customer-notifications/router';
 import { Figures, Section } from '../view';
-import { parcelTones, statusFill, verticalConfig } from '../../../verticals';
 import { type Portal } from '../interactor';
 import { lessonsOn, shortDay, total } from './shared';
 import { SoftBarChart, TrendAreaChart } from './chart';
@@ -25,7 +25,6 @@ import { PayDue, payable } from './pay';
 import { Deck, DeckPill, type DeckCard } from './deck';
 
 const percent = (value: number) => Number(value.toFixed(1)) + '%';
-const school = verticalConfig('school');
 const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const byTime = (a: Lesson, b: Lesson) => a.starts_at.localeCompare(b.starts_at);
 const lessonKey = (lesson: Lesson) => JSON.stringify([
@@ -33,16 +32,34 @@ const lessonKey = (lesson: Lesson) => JSON.stringify([
 ]);
 function LessonRow({ lesson, highlight }: { lesson: Lesson; highlight: boolean }) {
   const c = useTheme();
+  const meta = [lesson.teacher, lesson.room].filter(Boolean).join(' · ');
   return (
-    <View style={[styles.lesson, { backgroundColor: c.paper, ...c.edge }]}>
-      <Text style={[type.label, { color: highlight ? (c.dark ? school.tint : school.accent) : c.muted }]}>
-        {highlight ? 'Next lesson · ' : ''}
-        {lesson.starts_at.slice(0, 5)}–{lesson.ends_at.slice(0, 5)}
-      </Text>
-      <Copy heading={highlight}>{lesson.subject}</Copy>
-      {(lesson.teacher || lesson.room) && (
-        <Copy muted>{[lesson.teacher, lesson.room].filter(Boolean).join(' · ')}</Copy>
-      )}
+    <View
+      accessible
+      accessibilityLabel={[highlight ? 'Next lesson' : undefined, lesson.subject,
+        lesson.starts_at.slice(0, 5) + ' to ' + lesson.ends_at.slice(0, 5), meta || undefined].filter(Boolean).join(', ')}
+      style={[styles.lesson, {
+        backgroundColor: highlight ? c.chip : c.paper,
+        borderColor: c.line, borderLeftColor: highlight ? c.chipInk : c.line,
+        borderLeftWidth: highlight ? 3 : 1, borderRadius: c.cardRadius,
+      }]}
+    >
+      <View style={styles.lessonTime}>
+        <Text style={[type.mono, styles.lessonStart, { color: highlight ? c.chipInk : c.ink }]}>
+          {lesson.starts_at.slice(0, 5)}
+        </Text>
+        <Text style={[type.caption, type.mono, { color: c.muted }]}>{lesson.ends_at.slice(0, 5)}</Text>
+      </View>
+      <View style={[styles.lessonRule, { backgroundColor: c.line }]} />
+      <View style={styles.body}>
+        <Copy heading>{lesson.subject}</Copy>
+        {meta ? <Copy muted>{meta}</Copy> : null}
+      </View>
+      {highlight ? (
+        <View style={[styles.pill, { backgroundColor: c.chip, borderColor: c.chipInk + '40' }]}>
+          <Text style={[type.label, { color: c.chipInk, fontWeight: '600' }]}>Next</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -76,19 +93,19 @@ export function TimetableRouter({ rib, home, day = null }: { rib: Portal; home: 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayStrip}>
           {days.map((d) => {
             const isSelected = d.weekday === active.weekday;
-            const fg = isSelected ? inkOn(c.primary) : c.ink;
+            const fg = isSelected ? c.ctaInk : c.ink;
+            const isToday = d.weekday === today;
             return (
               <View key={d.weekday} style={styles.daySlot}>
                 <Pressable
                   accessibilityRole="tab"
                   aria-selected={isSelected}
                   accessibilityState={{ selected: isSelected }}
-                  accessibilityLabel={`${d.name}, ${d.lessons.length} ${d.lessons.length === 1 ? 'lesson' : 'lessons'}`}
+                  accessibilityLabel={`${d.name}${isToday ? ', today' : ''}, ${d.lessons.length} ${d.lessons.length === 1 ? 'lesson' : 'lessons'}`}
                   onPress={() => setPicked(d.weekday)}
-                  style={[styles.dayPill, {
-                    borderRadius: c.buttonRadius,
-                    backgroundColor: isSelected ? c.primary : c.paper,
-                    borderColor: isSelected ? c.primary : c.line,
+                  style={[styles.dayCell, {
+                    backgroundColor: isSelected ? c.primary : d.lessons.length ? c.chip : c.paper,
+                    borderColor: isSelected || isToday ? c.primary : c.line,
                   }]}
                 >
                   <Text numberOfLines={1} style={[type.label, { color: fg, fontWeight: isSelected ? '600' : '500' }]}>
@@ -103,12 +120,14 @@ export function TimetableRouter({ rib, home, day = null }: { rib: Portal; home: 
           })}
         </ScrollView>
       </Entrance>
-      <Section
-        title={`${active.name} · ${countLabel}`}
-        key={active.weekday}
-        revisions={active.lessons}
-        rows={active.lessons.length ? lessonRows(active.lessons, next) : [<Copy key="empty" muted>No lessons scheduled.</Copy>]}
-      />
+      <Entrance key={active.weekday}>
+        <Copy heading>{active.name} · {countLabel}</Copy>
+        <View style={styles.stack}>
+          {active.lessons.length ? lessonRows(active.lessons, next) : (
+            <Card><Copy muted>No lessons scheduled.</Copy></Card>
+          )}
+        </View>
+      </Entrance>
     </>
   );
 }
@@ -158,23 +177,27 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
             <Copy heading>Fees due</Copy>
             <HeroFigure hidden={hidden} value={<CountUp amount={amount} format={rib.money} />} accessibilityLabel={hidden ? 'Balance hidden' : rib.money(amount) + ' due'} />
             <Copy muted>{home.online_payment_available ? 'Pay online or at the school office' : 'Pay at school office'}</Copy>
+            <View aria-hidden style={styles.perforation}>
+              <Svg width="100%" height={2}><Line x1={0} y1={1} x2="100%" y2={1} stroke={c.line} strokeWidth={1.5} strokeDasharray="5 5" /></Svg>
+            </View>
             {dues.map((d) => (
               <Entrance key={d.number}>
                 <RefreshRow revision={d}>
-                  <View style={[styles.feeRow, { borderTopColor: c.line }]}>
-                    <LedgerRow
-                      title={d.title}
-                      meta={'#' + d.number + ' · Due ' + rib.date(d.due_on)}
-                      amount={hidden ? hiddenFigure : rib.money(d.amount)}
-                      chip={d.amount > 0 && d.due_on < today ? 'Overdue' : undefined}
-                      chipTone={statusFill('overdue')}
-                    />
-                    <View style={styles.inline}>
+                  <LedgerRow
+                    title={d.title}
+                    meta={'#' + d.number + ' · Due ' + rib.date(d.due_on)}
+                    amount={hidden ? hiddenFigure : rib.money(d.amount)}
+                    chip={d.amount > 0 && d.due_on < today ? (
+                      <View style={[styles.pill, { backgroundColor: c.danger + '1a', borderColor: c.danger + '40' }]}>
+                        <Text style={[type.label, { color: c.danger, fontWeight: '600' }]}>Overdue</Text>
+                      </View>
+                    ) : undefined}
+                    footer={<>
                       {home.online_payment_available && payable(d) ? <PayDue rib={rib} due={d} /> : null}
                       <Action compact label="Share PDF" loading={busyNumber === d.number} disabled={busyNumber !== null} onPress={() => void shareFee(d)} />
                       {readyNumber === d.number ? <Text accessibilityLiveRegion="polite" style={[type.label, { color: c.success }]}>✓ PDF ready</Text> : null}
-                    </View>
-                  </View>
+                    </>}
+                  />
                 </RefreshRow>
               </Entrance>
             ))}
@@ -186,10 +209,11 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
         title="Fee schedules"
         revisions={home.fee_schedules}
         rows={home.fee_schedules?.map((f) => (
-          <View key={f.title + '/' + f.next_due_on}>
-            <Copy>{f.title} · {hidden ? hiddenFigure : rib.money(f.amount)}</Copy>
-            <Copy muted>Next due {rib.date(f.next_due_on)} · Every {f.every_months === 1 ? 'month' : f.every_months + ' months'}</Copy>
-          </View>
+          <LedgerRow key={f.title + '/' + f.next_due_on}
+            icon={<SolidWallet size={18} color={c.chipInk} />} iconBg={c.chip}
+            title={f.title}
+            meta={'Next due ' + rib.date(f.next_due_on) + ' · Every ' + (f.every_months === 1 ? 'month' : f.every_months + ' months')}
+            amount={hidden ? hiddenFigure : rib.money(f.amount)} />
         ))}
       />
     </>
@@ -208,10 +232,10 @@ function AttendanceCard({ rib, attendance, today }: { rib: Portal; attendance: A
   const records = new Map(attendance.days.filter((d) => d.on_date <= today).map((d) => [d.on_date, d.status]));
   const recentDays = [...records.keys()].filter(day => day >= start).length;
   const colors = {
-    present: parcelTones.green,
-    late: parcelTones.yellow,
-    absent: parcelTones.coral,
-    leave: parcelTones.violet,
+    present: c.success,
+    late: c.primary,
+    absent: c.danger,
+    leave: c.subtle,
   };
   const weeks = new Map<string, { attended: number; recorded: number }>();
   for (const [day, status] of records) {
@@ -244,7 +268,7 @@ function AttendanceCard({ rib, attendance, today }: { rib: Portal; attendance: A
                 <View key={day} style={styles.dayDot} accessible accessibilityLabel={rib.date(day) + ', ' + (status ? attendanceLabels[status] : 'Not recorded')}>
                   <View style={[styles.dot, {
                     backgroundColor: status ? colors[status] : c.tile,
-                    borderColor: day === today ? c.ink : c.line,
+                    borderColor: day === today ? c.primary : c.line,
                     borderWidth: day === today ? 2 : 1,
                   }]} />
                 </View>
@@ -297,10 +321,10 @@ function ExamMarks({ marks }: { marks: ExamMark[] }) {
     <>
       <SoftBarChart title={'Latest exam · ' + exam} bars={bars} scaleMax={1} />
       <Section title="Earlier marks" rows={marks.filter((mark) => mark.exam !== exam).map((mark, i) => (
-        <View key={mark.exam + '/' + mark.subject + '/' + i}>
-          <Copy heading>{mark.subject}</Copy>
-        <Copy muted>{[mark.exam, markDetails(mark), markResult(mark)].filter(Boolean).join(' · ')}</Copy>
-        </View>
+        <LedgerRow key={mark.exam + '/' + mark.subject + '/' + i}
+          title={mark.subject}
+          meta={[mark.exam, markResult(mark)].filter(Boolean).join(' · ')}
+          amount={markDetails(mark)} />
       ))} />
     </>
   );
@@ -344,7 +368,8 @@ function HomeworkCard({ rib, homework, today }: { rib: Portal; homework: Homewor
   const active = homework.find(item => item.id === selected);
   const error = change.error ? message(change.error) : '';
   const renderRow = (item: Homework, done: boolean) => <Entrance key={item.id}>
-    <View style={[styles.homeworkRow, { borderColor: c.line }]}>
+    <View style={[styles.homeworkRow, { borderColor: c.line },
+      !done && item.due_on < today && { borderLeftWidth: 3, borderLeftColor: c.danger, paddingLeft: space.sm }]}>
       <Pressable accessibilityRole="button" style={styles.homeworkTitle} onPress={() => setSelected(item.id)}>
         <View style={styles.body}>
           <Copy>{item.title}</Copy>
@@ -456,20 +481,29 @@ export function SchoolHome({ rib, home, timetable, fees, openPass }: {
       {home.homework ? <HomeworkCard rib={rib} homework={home.homework} today={clock.day} /> : null}
       {home.fees_due?.length || home.fee_schedules?.length ? <FeesRouter rib={rib} home={home} /> : null}
       {week.length > 0 && (
-        <Entrance><Pressable onPress={() => timetable()} accessibilityRole="button"><Card>
-          <Copy heading>Week at a glance</Copy>
-          <View style={styles.inline}>
-            {weekdays.map((name, i) => {
-              const count = week.filter((lesson) => lesson.weekday === i + 1).length;
-              return i >= 5 && count === 0 ? null : (
-                <View key={name} style={styles.daySummary}>
-                  <Copy muted>{name.slice(0, 3)}</Copy><Copy heading>{count}</Copy>
-                </View>
-              );
-            })}
-          </View>
-          <Copy muted>Lessons per day</Copy>
-        </Card></Pressable></Entrance>
+        <Entrance><Pressable onPress={() => timetable()} accessibilityRole="button"
+          accessibilityLabel={'Week at a glance, lessons per day, ' + weekdays.map((name, i) =>
+            name + ' ' + week.filter((lesson) => lesson.weekday === i + 1).length).join(', ')}>
+          <Card>
+            <Copy heading>Week at a glance</Copy>
+            <View style={styles.strip}>
+              {weekdays.map((name, i) => {
+                const count = week.filter((lesson) => lesson.weekday === i + 1).length;
+                const isToday = i + 1 === today;
+                return (
+                  <View key={name} accessible={false} style={[styles.weekCell, {
+                    backgroundColor: isToday ? c.primary : count ? c.chip : c.paper,
+                    borderColor: isToday ? c.primary : count ? c.chipInk : c.line,
+                  }]}>
+                    <Text style={[type.caption, { color: isToday ? c.ctaInk : c.muted, fontWeight: '600' }]}>{name.slice(0, 3)}</Text>
+                    <Text style={[type.text, type.mono, { color: isToday ? c.ctaInk : count ? c.ink : c.subtle, fontWeight: '600' }]}>{count}</Text>
+                  </View>
+                );
+              })}
+            </View>
+            <Copy muted>Lessons per day</Copy>
+          </Card>
+        </Pressable></Entrance>
       )}
       {!upcoming.length && !lessons.length && !home.fee_schedules?.length && !attendance && !home.fees_due?.length && !home.exam_marks?.length && !home.homework && (
         <EmptyState text="No school updates today." action={<Action compact label="View timetable" onPress={() => timetable()} />} />
@@ -479,18 +513,25 @@ export function SchoolHome({ rib, home, timetable, fees, openPass }: {
 }
 
 const styles = StyleSheet.create({
-  body: { flex: 1 },
+  body: { flex: 1, gap: 2 },
+  stack: { gap: space.sm, marginTop: space.sm },
   homeworkRow: { borderTopWidth: 1 },
   homeworkTitle: { flexDirection: 'row', gap: space.sm, alignItems: 'center', minHeight: 44, paddingVertical: space.xs },
   inline: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
-  lesson: { borderRadius: space.sm, borderCurve: 'continuous',
-    paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.xs },
-  feeRow: { borderTopWidth: StyleSheet.hairlineWidth, paddingBottom: space.sm },
+  pill: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 999, paddingHorizontal: space.sm, paddingVertical: 2 },
+  lesson: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderWidth: 1, borderCurve: 'continuous',
+    paddingHorizontal: space.md, paddingVertical: space.sm, minHeight: 60 },
+  lessonTime: { width: 52, gap: 2 },
+  lessonStart: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
+  lessonRule: { width: 1, alignSelf: 'stretch' },
+  perforation: { height: 2, marginVertical: space.xs },
   dayStrip: { flexGrow: 1, gap: space.xs },
   daySlot: { flex: 1, minWidth: 44 },
-  dayPill: { minHeight: 48, paddingVertical: space.sm, paddingHorizontal: space.xs, alignItems: 'center',
-    justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderCurve: 'continuous' },
-  daySummary: { flex: 1, alignItems: 'center', gap: space.xs },
+  dayCell: { minHeight: 56, paddingVertical: space.sm, paddingHorizontal: space.xs, alignItems: 'center',
+    justifyContent: 'center', borderWidth: 1, borderRadius: 8, borderCurve: 'continuous', gap: 2 },
+  strip: { flexDirection: 'row', gap: space.xs },
+  weekCell: { flex: 1, minHeight: 56, borderWidth: 1, borderRadius: 8, borderCurve: 'continuous',
+    alignItems: 'center', justifyContent: 'center', paddingVertical: space.xs, gap: 2 },
   calendar: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.sm },
   dayDot: { width: '10%', alignItems: 'center' },
   dot: { width: 16, height: 16, borderRadius: 8 },

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../text';
 import { useQuery } from '@tanstack/react-query';
 import { QrCode } from 'lucide-react-native';
-import { Action, BadgeIconButton, EmptyState, SuccessMoment, Card, Copy, ListPage, Notice, PillTabBar, Skeleton } from '../../ui';
+import { Action, BadgeIconButton, EmptyState, Pressable, SuccessMoment, Card, Copy, ListPage, Notice, PillTabBar, Skeleton } from '../../ui';
 import { SolidBell } from '../../solid-icons';
 import { BusinessStyle, hiddenFigure, space, useBalanceHidden, useTheme } from '../../theme';
 import { EntranceGroup, Entrance, TabContent } from '../../motion';
@@ -330,6 +330,10 @@ export function CustomerHomeRouter({
   const error =
     (tab !== 'Order' && tab !== 'Profile' && home.error) ||
     ((tab === 'Order' || tab === 'Home') && menu.error);
+  const firstName = profile.name.trim().split(/\s+/).filter(Boolean)[0] ?? '';
+  const hour = Number(rib.clock().time.slice(0, 2));
+  const greeting = (hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening') + (firstName ? ', ' + firstName : '');
+  const initials = profile.name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]!.toUpperCase()).join('') || '·';
   const errors = error && (
     <View style={{ paddingHorizontal: 16 }}>
       <Notice text={message(error)} />
@@ -339,25 +343,31 @@ export function CustomerHomeRouter({
   return (
     <BusinessStyle.Provider value={config}>
       <ReminderSync rib={rib} home={data} />
-      <View style={{ flex: 1, backgroundColor: c.dark ? config.darkPage : config.topBar }}>
-        <StatusBar style="light" />
+      <View style={{ flex: 1, backgroundColor: c.dark ? config.darkPage : config.page }}>
+        <StatusBar style={c.dark ? 'light' : 'dark'} />
         <View
           style={{
             paddingTop: insets.top + space.md,
-            paddingBottom: space.lg,
+            paddingBottom: space.sm,
             paddingHorizontal: space.lg,
             flexDirection: 'row',
             alignItems: 'center',
             gap: space.md,
           }}
         >
-          <Text accessibilityRole="header" numberOfLines={1}
-            style={{ flex: 1, fontSize: 28, lineHeight: 36, fontWeight: '500', color: '#ffffff' }}>{tabLabel(tab)}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-            {config.layout !== 'empty' ? <BadgeIconButton dark outlined icon={QrCode} accessibilityLabel="My pass"
+          <Pressable accessibilityRole="button" accessibilityLabel="Profile" onPress={() => select('Profile')}
+            style={{ width: 48, height: 48, borderRadius: 12, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: '#1d4ed8' }}>
+            <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: '600', color: '#ffffff' }}>{initials}</Text>
+          </Pressable>
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <Text accessibilityRole="header" numberOfLines={1}
+              style={{ fontSize: 20, lineHeight: 26, fontWeight: '600', letterSpacing: -0.3, color: c.ink }}>{tab === 'Home' ? greeting : tabLabel(tab)}</Text>
+            {profile.business ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: c.muted }}>{profile.business}</Text> : null}
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            {config.layout !== 'empty' ? <BadgeIconButton outlined icon={QrCode} accessibilityLabel="My pass"
               onPress={() => setPassOpen(true)} /> : null}
             <BadgeIconButton
-              dark
               outlined
               icon={SolidBell}
               badge={notifications.unread}
@@ -366,16 +376,7 @@ export function CustomerHomeRouter({
             />
           </View>
         </View>
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: c.dark ? config.darkPage : config.page,
-            borderTopLeftRadius: c.dark ? 0 : 24,
-            borderTopRightRadius: c.dark ? 0 : 24,
-            borderCurve: 'continuous',
-            overflow: 'hidden',
-          }}
-        >
+        <View style={{ flex: 1, backgroundColor: c.dark ? config.darkPage : config.page }}>
           <TabContent active={tab}>
             {tab === 'Order' && menu.data ? (
               <View style={{ flex: 1, paddingTop: space.md }}>

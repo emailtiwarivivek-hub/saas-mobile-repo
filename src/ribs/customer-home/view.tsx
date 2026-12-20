@@ -4,21 +4,25 @@ import { Activity, Star } from 'lucide-react-native';
 import { SolidBed, SolidCalendar, SolidFood, SolidPill, SolidReceipt, SolidWallet } from '../../solid-icons';
 import { Card, Copy, DetailSheet, ListPage, StatCard, type Trend } from '../../ui';
 import { space, useTheme } from '../../theme';
-import { pastels } from '../../verticals';
 import { Entrance, RefreshRow } from '../../motion';
 import type { ParcelIcon } from './home/parcels';
 
 export function Section({ title, rows, revisions }: { title: ReactNode; revisions?: readonly unknown[]; rows: ReactNode[] | undefined }) {
+  const c = useTheme();
   if (!rows?.length) return null;
   return (
-    <Entrance><Card>
-      <Copy heading>{title}</Copy>
-      {rows.map((child, i) => (
-        <Entrance key={isValidElement(child) ? child.key ?? i : i}><RefreshRow revision={revisions?.[i]}><View style={{ paddingTop: 8, gap: 4 }}>
-          {child}
-        </View></RefreshRow></Entrance>
-      ))}
-    </Card></Entrance>
+    <Entrance><View style={{ gap: space.sm }}>
+      <View style={{ paddingHorizontal: 2 }}><Copy heading>{title}</Copy></View>
+      <Card style={{ gap: 0, paddingVertical: space.xs }}>
+        {rows.map((child, i) => (
+          <Entrance key={isValidElement(child) ? child.key ?? i : i}><RefreshRow revision={revisions?.[i]}>
+            <View style={{ paddingVertical: 10, gap: 4, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+              {child}
+            </View>
+          </RefreshRow></Entrance>
+        ))}
+      </Card>
+    </View></Entrance>
   );
 }
 
@@ -48,14 +52,11 @@ export function Figures({ items }: { items: (Figure | false | undefined | null)[
   const figures = items.filter((item): item is Figure => !!item);
   const current = figures.find(item => item.label === selected);
   if (!figures.length) return null;
-  const tone = pastels[c.dark ? 'dark' : 'light'];
   return <Entrance><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-    {figures.map((item, i) => {
+    {figures.map(item => {
       const resolvedIcon = item.icon ?? icons[item.label] ?? SolidReceipt;
-      const iconBg = tone.fill[i % 6];
-      const iconFg = tone.ink[i % 6];
-      const chip = <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: iconBg }}>
-        {isFigureIcon(resolvedIcon) ? createElement(resolvedIcon, { size: 15, color: iconFg }) : resolvedIcon}
+      const chip = <View style={{ width: 28, height: 28, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.chip }}>
+        {isFigureIcon(resolvedIcon) ? createElement(resolvedIcon, { size: 15, color: c.chipInk }) : resolvedIcon}
       </View>;
       const onPress = item.open ?? (item.detail ? () => select(item.label) : undefined);
       const a11y = [item.label, item.a11yValue ?? (typeof item.value === 'string' || typeof item.value === 'number' ? item.value : ''),

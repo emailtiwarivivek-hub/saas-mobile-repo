@@ -12,12 +12,16 @@ import type { Portal } from '../customer-home/interactor';
 function NoticeTitle({ notice, rib }: { notice: Notice; rib: Portal }) {
   const c = useTheme();
   return <View style={styles.title}>
-    {notice.kind === 'urgent' ? <View style={styles.row}>
-      <TriangleAlert size={16} color={c.danger} />
-      <Copy>Urgent</Copy>
-    </View> : null}
-    <Copy>{notice.title}</Copy>
-    {notice.event_on ? <Copy muted>{rib.date(notice.event_on)}</Copy> : null}
+    <View style={styles.titleRow}>
+      <View style={styles.fill}><Copy heading>{notice.title}</Copy></View>
+      {notice.kind === 'urgent' ? (
+        <View style={[styles.pill, { backgroundColor: c.danger + '1a', borderColor: c.danger + '40' }]}>
+          <TriangleAlert size={13} color={c.danger} />
+          <Text style={[type.label, { color: c.danger, fontWeight: '600' }]}>Urgent</Text>
+        </View>
+      ) : null}
+    </View>
+    {notice.event_on ? <Text style={[type.label, type.mono, { color: c.muted }]}>{rib.date(notice.event_on)}</Text> : null}
   </View>;
 }
 
@@ -37,6 +41,7 @@ function NoticeRow({ notice, rib, onPress, expanded, preview }: {
 
 /** Latest notices from the business, on Home. */
 export function NoticesCard({ rib, notices }: { rib: Portal; notices?: Notice[] }) {
+  const c = useTheme();
   const [sheet, setSheet] = useState<'all' | 'single' | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
@@ -48,7 +53,7 @@ export function NoticesCard({ rib, notices }: { rib: Portal; notices?: Notice[] 
   const close = () => { setSheet(null); setSelected(null); };
 
   return <>
-    <Entrance><RefreshRow revision={first}><Card>
+    <Entrance><RefreshRow revision={first}><Card style={first.kind === 'urgent' ? [styles.urgentCard, { borderLeftColor: c.danger }] : undefined}>
       <View style={styles.header}>
         <Copy heading>Notices</Copy>
         {notices.length > 1 ? <SectionLink label={`See all (${notices.length})`} onPress={() => setSheet('all')} /> : null}
@@ -59,15 +64,19 @@ export function NoticesCard({ rib, notices }: { rib: Portal; notices?: Notice[] 
       <View style={{ flex: 1, paddingBottom: insets.bottom }}>
         <ListPage><EntranceGroup>
           <Copy heading>Notices</Copy>
-          {sheet === 'single' && active ? <Entrance><Card>
+          {sheet === 'single' && active ? <Entrance><Card style={active.kind === 'urgent' ? [styles.urgentCard, { borderLeftColor: c.danger }] : undefined}>
             <NoticeTitle notice={active} rib={rib} />
             <Copy>{active.body}</Copy>
             {notices.length > 1 ? <Action compact label={`See all (${notices.length})`} onPress={() => setSheet('all')} /> : null}
-          </Card></Entrance> : ordered.map(notice => <Entrance key={notice.id}><Card>
-            <NoticeRow notice={notice} rib={rib} expanded={selected === notice.id}
-              onPress={() => setSelected(selected === notice.id ? null : notice.id)} />
-            {selected === notice.id ? <Copy>{notice.body}</Copy> : null}
-          </Card></Entrance>)}
+          </Card></Entrance> : ordered.map(notice => <Entrance key={notice.id}>
+            <Card style={notice.kind === 'urgent' ? [styles.urgentCard, { borderLeftColor: c.danger }] : undefined}>
+              <NoticeRow notice={notice} rib={rib} expanded={selected === notice.id}
+                onPress={() => setSelected(selected === notice.id ? null : notice.id)} />
+              {selected === notice.id ? (
+                <View style={[styles.body, { borderTopColor: c.line }]}><Copy>{notice.body}</Copy></View>
+              ) : null}
+            </Card>
+          </Entrance>)}
         </EntranceGroup></ListPage>
       </View>
     </DetailSheet> : null}
@@ -75,10 +84,14 @@ export function NoticesCard({ rib, notices }: { rib: Portal; notices?: Notice[] 
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' },
   title: { gap: space.xs },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   fill: { flex: 1 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: space.xs, borderWidth: 1, borderRadius: 999,
+    paddingHorizontal: space.sm, paddingVertical: 2 },
+  urgentCard: { borderLeftWidth: 3 },
+  body: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.sm },
   control: { flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: space.sm, paddingVertical: space.xs },
   expanded: { transform: [{ rotate: '90deg' }] },
 });

@@ -100,11 +100,12 @@ export function StatusPill({ status, variant }: { status: string; variant?: 'out
   const c = useTheme();
   const { icon: Icon, label } = statusInfo({ status });
   const fill = statusFill(statusOf({ status }));
-  const outline = variant === 'outline';
-  const ink = outline || fill ? parcelTones.ink : c.ink;
+  // On a white deck card an outline vanished, so the outline variant is the filled status
+  // colour too (dark ink on it reads in both modes); unknown statuses get the pale chip.
+  const ink = fill ? parcelTones.ink : c.ink;
   return <View style={[parcelStyles.pill, {
-    backgroundColor: outline ? undefined : fill ?? c.tile,
-    borderWidth: outline ? 1 : 0, borderColor: ink,
+    backgroundColor: fill ?? c.chip,
+    borderWidth: fill ? 0 : 1, borderColor: c.line,
   }]}>
     <Icon size={17} color={ink} />
     <Text style={{ flexShrink: 1, color: ink, fontSize: 13, lineHeight: 18, fontWeight: '500' }}>{label}</Text>
@@ -118,8 +119,8 @@ export function ParcelTiles({ items }: { items: ParcelTile[] }) {
     {items.map(({ label, icon: Icon, onPress, loading }) =>
       <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy: loading, disabled: loading }}
         disabled={loading} onPress={onPress} containerStyle={parcelStyles.tileSlot} style={[parcelStyles.tile, { backgroundColor: c.paper, ...c.edge }]}>
-        <View style={[parcelStyles.disc, { backgroundColor: c.tile, ...c.edge }]}>
-          {loading ? <ActivityIndicator color={c.ink} /> : <Icon size={20} color={c.ink} />}
+        <View style={[parcelStyles.disc, { backgroundColor: c.chip }]}>
+          {loading ? <ActivityIndicator color={c.chipInk} /> : <Icon size={20} color={c.chipInk} />}
         </View>
         <Text style={{ flex: 1, fontSize: 14, lineHeight: 18, fontWeight: '500', color: c.ink }}>{label}</Text>
       </Pressable>)}
@@ -128,7 +129,8 @@ export function ParcelTiles({ items }: { items: ParcelTile[] }) {
 
 export const parcelStyles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  disc: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  // The icon square: pale-blue fill (set by callers from c.chip) with a 10px corner, never a disc.
+  disc: { width: 44, height: 44, borderRadius: 10, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   pill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', minHeight: 32,
     paddingHorizontal: 12, paddingVertical: 4, gap: 6, borderRadius: 999, maxWidth: '100%' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

@@ -65,15 +65,21 @@ const HospitalBillRow = memo(function HospitalBillRow({ rib, number, title, amou
 
   return (
     <View style={styles.billRow}>
-      <LedgerRow icon={<SolidReceipt size={18} color={c.ink} />} title={`#${number} · ${title}`} amount={hidden ? hiddenFigure : rib.money(amount)}
-        meta={`Due ${hidden ? hiddenFigure : rib.money(due)} · ${dueOn}`} />
-      <View style={styles.row}>
-        <Action label={`PDF #${number}`} compact loading={busy} onPress={onShare} />
-        {shared ? <View accessibilityLiveRegion="polite" style={styles.row}>
-          <Check size={16} color={c.success} />
-          <Copy muted>Statement opened</Copy>
-        </View> : null}
-      </View>
+      <LedgerRow icon={<SolidReceipt size={18} color={c.chipInk} />} iconBg={c.chip}
+        title={`#${number} · ${title}`} amount={hidden ? hiddenFigure : rib.money(amount)}
+        meta={`Due ${hidden ? hiddenFigure : rib.money(due)} · ${dueOn}`}
+        chip={overdue ? (
+          <View style={[styles.pill, { backgroundColor: c.danger + '1a', borderColor: c.danger + '40' }]}>
+            <Text style={[type.label, { color: c.danger, fontWeight: '600' }]}>Overdue</Text>
+          </View>
+        ) : undefined}
+        footer={<>
+          <Action label={`PDF #${number}`} compact loading={busy} onPress={onShare} />
+          {shared ? <View accessibilityLiveRegion="polite" style={styles.row}>
+            <Check size={16} color={c.success} />
+            <Copy muted>Statement opened</Copy>
+          </View> : null}
+        </>} />
       <Notice text={error} />
     </View>
   );
@@ -82,7 +88,10 @@ const HospitalBillRow = memo(function HospitalBillRow({ rib, number, title, amou
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
   billRow: { paddingBottom: space.sm },
-  target: { flexGrow: 1 },
+  target: { flexGrow: 1, flexBasis: '28%', borderWidth: 1, borderCurve: 'continuous', padding: space.md, gap: space.xs },
+  allergy: { borderLeftWidth: 3, paddingLeft: space.sm },
+  pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: space.sm, paddingVertical: 2 },
+  stack: { gap: space.sm },
   body: { flex: 1 },
 });
 
@@ -117,6 +126,7 @@ function billRow(rib: Portal, bill: HospitalBill, today: string) {
 }
 
 function NutritionTargets({ diet }: { diet: NonNullable<Home['diet_plan']> }) {
+  const c = useTheme();
   const targets = [
     { label: 'Energy', value: diet.calories, unit: 'kcal' },
     { label: 'Protein', value: diet.protein_g, unit: 'g' },
@@ -128,12 +138,18 @@ function NutritionTargets({ diet }: { diet: NonNullable<Home['diet_plan']> }) {
     <Copy heading>Nutrition targets</Copy>
     {dietDetail ? <Copy muted>{dietDetail}</Copy> : null}
     <View style={styles.row}>
-      {targets.map(({ label, value, unit }) => value != null ? <View key={label} style={styles.target}>
-        <Copy muted>{label}</Copy>
-        <HeroFigure value={value} unit={unit} size={type.heading.fontSize} />
-      </View> : null)}
+      {targets.map(({ label, value, unit }) => value != null ? (
+        <View key={label} style={[styles.target, { backgroundColor: c.tile, borderColor: c.line, borderRadius: c.cardRadius }]}>
+          <Copy muted>{label}</Copy>
+          <HeroFigure value={value} unit={unit} size={type.heading.fontSize} />
+        </View>
+      ) : null)}
     </View>
-    {diet.allergies ? <Copy>Allergies · {diet.allergies}</Copy> : null}
+    {diet.allergies ? (
+      <View style={[styles.allergy, { borderLeftColor: c.danger }]}>
+        <Copy>Allergies · {diet.allergies}</Copy>
+      </View>
+    ) : null}
     {diet.notes ? <Copy muted>{diet.notes}</Copy> : null}
   </Card></Entrance>;
 }
@@ -143,7 +159,6 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
   const hidden = useBalanceHidden();
   const reminders = useRemindersEnabled(rib);
   const money = (amount: number) => hidden ? hiddenFigure : rib.money(amount);
-  const accent = c.dark ? rib.config.tint : rib.config.accent;
   const clock = rib.clock();
   const activeOn = (day: string) => (home.prescriptions ?? []).filter(
     (p) => p.starts_on <= day && (p.ends_on === null || p.ends_on >= day),
@@ -211,6 +226,9 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
     ],
     revision: a,
   });
+  const refills = [...active].sort((x, y) =>
+    (x.ends_on ?? '9999-12-31').localeCompare(y.ends_on ?? '9999-12-31') || x.medicine.localeCompare(y.medicine));
+  const refillsSoon = refills.some((p) => p.ends_on !== null && dayDiff(p.ends_on, clock.day) <= 7);
   const hasCare = Boolean(cards.length || active.length || home.diet_plan || bills.length || charges.length);
   const noDoses = !upcoming.length;
   const showReminderHint = !noDoses && reminderKind(rib) && reminders === false;
@@ -272,7 +290,7 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
                           paddingHorizontal: 8,
                           borderRadius: 12,
                           borderCurve: 'continuous',
-                          backgroundColor: isNext ? c.dark ? accent + '14' : rib.config.tint + '40' : 'transparent',
+                          backgroundColor: isNext ? c.chip : 'transparent',
                         }}
                       >
                         <Text
@@ -284,7 +302,7 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
                               fontSize: 13,
                               lineHeight: 20,
                               fontWeight: isNext ? '600' : '500',
-                              color: past ? c.muted : isNext ? accent : c.ink,
+                              color: past ? c.muted : isNext ? c.chipInk : c.ink,
                             },
                           ]}
                         >
@@ -298,7 +316,7 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
                                 top: 0,
                                 height: 20,
                                 width: 2,
-                                backgroundColor: c.line,
+                                backgroundColor: past || isNext ? c.success : c.line,
                               }}
                             />
                           )}
@@ -321,12 +339,12 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
                                   height: 22,
                                   borderRadius: 11,
                                   borderCurve: 'continuous',
-                                  backgroundColor: accent + '2e',
+                                  backgroundColor: c.chip,
                                   alignItems: 'center',
                                   justifyContent: 'center',
                                 }}
                               >
-                                <View style={{ width: 10, height: 10, borderRadius: 5, borderCurve: 'continuous', backgroundColor: accent }} />
+                                <View style={{ width: 10, height: 10, borderRadius: 5, borderCurve: 'continuous', backgroundColor: c.primary }} />
                               </View>
                             ) : past ? (
                               <View
@@ -335,12 +353,12 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
                                   height: 16,
                                   borderRadius: 8,
                                   borderCurve: 'continuous',
-                                  backgroundColor: c.muted,
+                                  backgroundColor: c.success,
                                   alignItems: 'center',
                                   justifyContent: 'center',
                                 }}
                               >
-                                <Check size={10} color={inkOn(c.muted)} strokeWidth={3} />
+                                <Check size={10} color={inkOn(c.success)} strokeWidth={3} />
                               </View>
                             ) : (
                               <View
@@ -381,7 +399,7 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
                                   fontSize: 12,
                                   lineHeight: 16,
                                   fontWeight: isNext ? '600' : '500',
-                                  color: isNext ? accent : c.muted,
+                                  color: isNext ? c.chipInk : c.muted,
                                 },
                               ]}
                             >
@@ -402,26 +420,47 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
         title="Tomorrow’s dose schedule"
         revisions={tomorrowDoses.map(({ p, time }) => JSON.stringify([time, p]))}
         rows={tomorrowDoses.map(({ p, time }, index) => (
-          <View key={time + '/' + index} style={{ gap: 2 }}>
-            <Copy heading>{time} · {p.medicine}</Copy>
-            <Copy muted>{doseMeta(p)}</Copy>
-          </View>
+          <LedgerRow key={time + '/' + index}
+            icon={<SolidPill size={18} color={c.chipInk} />} iconBg={c.chip}
+            title={p.medicine} meta={doseMeta(p) || undefined} amount={time} />
         ))}
       />
       <Section
         title="As needed"
         revisions={asNeeded}
-        rows={asNeeded.map((p) => {
-          const detail = doseMeta(p);
-          return (
-            <View key={p.medicine + '/' + p.starts_on} style={{ gap: 2 }}>
-              <Copy heading>{p.medicine}</Copy>
-              {!!detail && <Copy muted>{detail}</Copy>}
-              <Copy>{rib.date(p.starts_on) + (p.ends_on ? ' – ' + rib.date(p.ends_on) : ' onward')}</Copy>
-            </View>
-          );
-        })}
+        rows={asNeeded.map((p) => (
+          <LedgerRow key={p.medicine + '/' + p.starts_on}
+            icon={<SolidPill size={18} color={c.chipInk} />} iconBg={c.chip}
+            title={p.medicine} meta={doseMeta(p) || undefined}
+            amount={rib.date(p.starts_on) + (p.ends_on ? ' – ' + rib.date(p.ends_on) : ' onward')} />
+        ))}
       />
+      {active.length ? (
+        <Entrance><Card>
+          <Copy heading>Prescriptions &amp; refills</Copy>
+          {refillsSoon ? <Copy muted>Ending soon? Ask the pharmacy about a refill before the last dose.</Copy> : null}
+          <View style={styles.stack}>
+            {refills.map((p) => {
+              const days = p.ends_on ? dayDiff(p.ends_on, clock.day) : null;
+              const endingSoon = days !== null && days <= 7;
+              const meta = [doseMeta(p), p.ends_on ? 'Prescription ends ' + rib.date(p.ends_on) : 'Ongoing prescription']
+                .filter(Boolean).join(' · ');
+              return (
+                <LedgerRow key={p.medicine + '/' + p.starts_on + '/' + (p.ends_on ?? '')}
+                  icon={<SolidPill size={18} color={c.chipInk} />} iconBg={c.chip}
+                  title={p.medicine} meta={meta}
+                  chip={endingSoon ? (
+                    <View style={[styles.pill, { backgroundColor: c.chip, borderColor: c.chipInk + '40' }]}>
+                      <Text style={[type.label, type.mono, { color: c.chipInk, fontWeight: '600' }]}>
+                        {days === 0 ? 'Ends today' : 'Ends in ' + days + (days === 1 ? ' day' : ' days')}
+                      </Text>
+                    </View>
+                  ) : undefined} />
+              );
+            })}
+          </View>
+        </Card></Entrance>
+      ) : null}
       {bills.length ? <Entrance><Copy heading>Bills</Copy></Entrance> : null}
       {bills.map(({ day, items }) => <Entrance key={'bills/' + day}>
         <DateGroupCard date={rib.date(day)} dateLabel="Due date"
@@ -437,7 +476,7 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
           total={money(items.reduce((sum, charge) => sum + charge.amount, 0))}>
           {items.map(charge => <Entrance key={charge.number}>
             <RefreshRow revision={charge}>
-              <LedgerRow icon={<SolidReceipt size={18} color={c.ink} />} title={`Stay charge #${charge.number}`}
+              <LedgerRow icon={<SolidReceipt size={18} color={c.chipInk} />} iconBg={c.chip} title={`Stay charge #${charge.number}`}
                 meta={rib.timestamp(charge.created_at)} amount={money(charge.amount)} />
             </RefreshRow>
           </Entrance>)}
