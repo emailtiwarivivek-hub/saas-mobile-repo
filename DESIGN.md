@@ -25,13 +25,16 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
   a coral focus border, errors in `c.danger` with words (never colour alone), then a 56 px mint button
   (`Action large`, dark teal text). Code boxes are 60 px, tabular Poppins digits; the active box takes the coral
   focus border, an error turns every border danger. Status bar is light on the teal backdrop in both modes.
-- **Header (Home):** deep teal (`#056354`) illustrated panel — greeting by first name and business name in
-  white, the business's 3D object plainly at the lower right (small, base tucked behind the sheet, always
-  clear of the header buttons), organic blob shapes behind it, avatar initials in a
-  coral rounded square (taps to Profile), pass/notifications as solid teal rounded-square buttons above the
-  artwork. The white
-  content sheet overlaps the header with 28 px rounded top corners. Other tabs: white page, bold tab name,
-  business muted beneath. Status bar light on Home, matched to mode elsewhere.
+- **Header (every tab):** deep teal (`#056354`) illustrated panel with organic blob shapes, and the white
+  content sheet overlapping it with 28 px rounded top corners; status bar light in both modes. Home: utility
+  row (avatar initials in a coral rounded square, taps to Profile; pass/notifications as solid teal
+  rounded-square buttons) above a full-width greeting — "Good evening," then the first name on its own line
+  (wraps, never ellipsizes) — with the business name in pale mint beneath and the business's 3D object small
+  at the lower right, wholly inside the teal, clear of the buttons and the sheet edge. Other tabs: compact
+  single row (avatar, bold white tab name, pale-mint business beneath, buttons), blobs only, same sheet
+  overlap — the sheet covers only empty teal, never the title or first content. The profile picker uses the
+  same teal header with the white sheet below it; vertical marks stroke their icon in a contrasting ink on
+  the tint fill, never tint-on-tint.
 - **Page and cards:** `look` in `src/verticals.ts`. Light: white page, warm-grey (`#f7f7f5`) flat cards, pale
   mint (`#e7f7ee`) tiles. Dark: deep teal-charcoal page (`#0d2420`), teal-grey cards (`#17332d`). No borders,
   no shadows — separation by flat colour and spacing. Generous radius: sheets 28 px, cards 17 px, buttons 14 px,
@@ -80,7 +83,10 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
 - **Barcode:** Code 39, always dark bars on white, because scanners can't read it inverted. Staff scan it into the web app's
   search; "Check pass" takes only the QR pass.
 - **Figure tiles:** figure big and tabular, label small and muted, icon in a pale-mint square; tapping opens
-  detail. Shortcut/category tiles are flat colour cards (coral/periwinkle/amber/mint rotation): icon top-left, bold label bottom-left, blob corner.
+  detail. Shortcut/category tiles are flat colour cards (coral/periwinkle/amber/mint rotation), compact
+  (~88 px): 28 px icon top-left, bold label bottom-left with an optional real-data detail line under it
+  (outlet open/closed, wallet balance — masked when balances are hidden), blob corner. A lone tile keeps
+  its half of the 2-up grid instead of stretching full width.
 - **Graphs** (`home/chart.tsx`): sparse daily/monthly amounts (spending, visits, deliveries) are rounded
   bars, never a line — a line turns zero days into cliff spikes. Mint bars with the selected/today bar coral
   (other graph colours carry the bars, selection full strength), zero days as a tick on a visible baseline,
@@ -88,7 +94,9 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
   are only for continuous series (weight, attendance %): zero-anchored, dotted points, dashed guide on the
   selected point, all labels shown. Header is composed, not floating: title + pale-mint period pill on one
   row, big tabular figure + delta left, selected readout chip right.
-- **Café / restaurant Home:** live orders lead (live-status deck above the shortcut tiles when orders are open);
+- **Café / restaurant Home:** live orders lead (live-status deck above the shortcut tiles when orders are open).
+  They differ honestly: a café leads order-ahead ("Order food", Order again and Shop by category early), a
+  restaurant leads with table booking ("Order from menu", Table bookings right after live orders/shortcuts).
   "Order again" is ledger rows in one bordered card — name, dotted price leader, tabular price, blue ADD/Choose;
   "Shop by category" tiles with pale-blue square icons and item counts. Table booking uses 8 px time chips,
   selected coral.
@@ -113,8 +121,9 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
   Rate order opens a sheet: five large stars, an optional note and "Send rating", confirmed inline.
 - **Gym Home and Classes:** membership/next-class deck, then a Mon–Sun week strip from real check-ins (today
   filled coral, visited days pale mint with tabular counts; no invented streak). Classes are flat ledger
-  rows: tabular time, duration, trainer/site, spots left (blue at 3 or fewer), Book/Cancel/Full preserved.
-  Day pickers are rounded day cells, selected coral, today ringed.
+  rows: tabular time, duration, trainer/site, spots left, Book/Cancel/Full preserved. A booked class row is
+  filled strong mint (`#55c48d`) with dark teal text throughout, like the reference's active lesson;
+  upcoming rows stay warm grey. Day pickers are rounded day cells, selected coral, today ringed.
 - **School Home, Timetable, Fees:** next lessons deck, week-at-a-glance strip, timetable as a full-width time
   ledger (tabular time column, subject, teacher/room, next lesson filled mint with "Next" pill). Fees are
   a ticket card: big tabular total, perforated dashed divider, due ledger rows with pay/share, overdue pill.

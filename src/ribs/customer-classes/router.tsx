@@ -32,42 +32,54 @@ function spotsOf(item: GymClass, bookedByMe: boolean) {
   };
 }
 
-function SpotsText({ spots }: { spots: NonNullable<ReturnType<typeof spotsOf>> }) {
+function SpotsText({ spots, onMint = false }: { spots: NonNullable<ReturnType<typeof spotsOf>>; onMint?: boolean }) {
   const c = useTheme();
-  return <Text style={[type.label, type.mono, { color: spots.low ? '#e4572e' : c.muted, fontWeight: spots.low ? '600' : '500' }]}>{spots.text}</Text>;
+  // On the booked row's mint fill the orange/muted tones wash out, so spots take the dark teal
+  // ink used for all text on mint; low spots still stand out by weight.
+  const color = onMint ? c.ctaInk : spots.low ? '#e4572e' : c.muted;
+  return <Text style={[type.label, type.mono, { color, fontWeight: spots.low ? (onMint ? '700' : '600') : '500' }]}>{spots.text}</Text>;
 }
 
 function BookedPill() {
   const c = useTheme();
-  return <View style={[styles.pill, { backgroundColor: c.success + '1a', borderColor: c.success + '40' }]}>
-    <Text style={[type.label, { color: c.success, fontWeight: '600' }]}>✓ Booked</Text>
+  // Only ever shown on the mint booked row: a paper pill with ink text reads in both modes
+  // (warm grey/dark text in light, dark teal/light text in dark), unlike a translucent mint tint.
+  return <View style={[styles.pill, { backgroundColor: c.paper }]}>
+    <Text style={[type.label, { color: c.ink, fontWeight: '600' }]}>✓ Booked</Text>
   </View>;
 }
 
-/** One class as a bordered ledger row: tabular time column, name and trainer, spots or booked status. */
+/** One class as a ledger row: tabular time column, name and trainer, spots or booked status.
+ *  A booked class is the active row, so it takes the strong mint fill (`c.cta`, #55c48d in both
+ *  modes) with dark teal text (`c.ctaInk`) throughout — the old pale `#e7f7ee` tint washed out in
+ *  light mode and left near-white dark-mode text unreadable. Upcoming rows stay warm-grey/paper.
+ *  Footer actions keep their paper fill (see Action), so they read on the mint in both modes. */
 function ClassLedgerRow({ item, booked, started, dateLabel, footer }: {
   item: GymClass; booked: boolean; started?: boolean; dateLabel?: string; footer?: ReactNode;
 }) {
   const c = useTheme();
   const spots = spotsOf(item, booked);
   const meta = [item.trainer, item.site].filter(Boolean).join(' · ');
+  const ink = booked ? c.ctaInk : c.ink;
+  const muted = booked ? c.ctaInk : c.muted;
   return (
-    <View style={[styles.ledger, { backgroundColor: booked ? '#e7f7ee' : c.paper, borderRadius: c.cardRadius }]}>
+    <View style={[styles.ledger, { backgroundColor: booked ? c.cta : c.paper, borderRadius: c.cardRadius }]}>
       <View style={styles.ledgerMain}>
         <View style={styles.timeCol}>
-          <Text style={[type.mono, styles.time, { color: started ? c.muted : c.ink }]}>{item.starts_at.slice(0, 5)}</Text>
-          <Text style={[type.caption, type.mono, { color: c.muted }]}>{item.minutes} min</Text>
+          <Text style={[type.mono, styles.time, { color: started && !booked ? c.muted : started ? c.ctaInk + 'e6' : ink }]}>{item.starts_at.slice(0, 5)}</Text>
+          <Text style={[type.caption, type.mono, { color: muted }]}>{item.minutes} min</Text>
         </View>
-        <View style={[styles.rule, { backgroundColor: booked ? c.success : c.line }]} />
+        <View style={[styles.rule, { backgroundColor: booked ? c.ctaInk + '80' : c.line }]} />
         <View style={styles.body}>
-          <Copy heading>{item.name}</Copy>
-          {dateLabel ? <Text style={[type.label, type.mono, { color: c.muted }]}>{dateLabel}</Text> : null}
-          {meta ? <Copy muted>{meta}</Copy> : null}
-          {spots && (started || !spots.full) ? <SpotsText spots={spots} /> : null}
+          {/* Copy has no colour override, so name/meta render as Text in Copy's own styles. */}
+          <Text accessibilityRole="header" style={[type.mono, c.heading, { color: ink }]}>{item.name}</Text>
+          {dateLabel ? <Text style={[type.label, type.mono, { color: muted }]}>{dateLabel}</Text> : null}
+          {meta ? <Text style={[type.mono, { ...type.text, fontSize: c.bodySize, lineHeight: Math.round(c.bodySize * 1.5) }, { color: muted }]}>{meta}</Text> : null}
+          {spots && (started || !spots.full) ? <SpotsText spots={spots} onMint={booked} /> : null}
         </View>
         {booked ? <BookedPill /> : null}
       </View>
-      {footer ? <View style={[styles.ledgerFooter, { borderTopColor: c.line }]}>{footer}</View> : null}
+      {footer ? <View style={[styles.ledgerFooter, { borderTopColor: booked ? c.ctaInk + '33' : c.line }]}>{footer}</View> : null}
     </View>
   );
 }
@@ -91,9 +103,16 @@ function CalendarAction({ rib, item, disabled }: { rib: Portal; item: GymClass; 
     ),
     onSuccess: () => showToast('Calendar file ready'),
   });
+  const c = useTheme();
+  // Only rendered for a booked class, i.e. on the mint row: Notice text takes the theme ink
+  // (near-white in dark mode), so an error sits on a paper chip to stay readable on mint.
   return <View style={styles.leading}>
     <Action compact label="Add to calendar" disabled={disabled} loading={share.isPending} onPress={() => share.mutate()} />
-    <Notice text={share.isError ? message(share.error) : ''} />
+    {share.isError ? (
+      <View style={[styles.footerNotice, { backgroundColor: c.paper }]}>
+        <Notice text={message(share.error)} />
+      </View>
+    ) : null}
   </View>;
 }
 
@@ -285,6 +304,7 @@ const styles = StyleSheet.create({
   stack: { gap: space.sm, marginTop: space.sm },
   leading: { alignSelf: 'flex-start' },
   pill: { alignSelf: 'flex-start', borderWidth: 0, borderRadius: 999, paddingHorizontal: space.sm, paddingVertical: 2 },
+  footerNotice: { marginTop: space.sm, borderRadius: 12, borderCurve: 'continuous', paddingHorizontal: space.md, paddingVertical: space.sm },
   ledger: { borderWidth: 0, borderCurve: 'continuous', overflow: 'hidden' },
   ledgerMain: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, minHeight: 64 },
   ledgerFooter: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm,

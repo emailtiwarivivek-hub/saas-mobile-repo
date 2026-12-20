@@ -334,7 +334,12 @@ export function CustomerHomeRouter({
     ((tab === 'Order' || tab === 'Home') && menu.error);
   const firstName = profile.name.trim().split(/\s+/).filter(Boolean)[0] ?? '';
   const hour = Number(rib.clock().time.slice(0, 2));
-  const greeting = (hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening') + (firstName ? ', ' + firstName : '');
+  const greetingWord = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  // Split greeting and name onto their own lines so the name gets the full
+  // title-column width instead of sharing a line (and truncating) after
+  // "Good evening,". A long name may wrap to one further line (3 total).
+  const greeting = firstName ? greetingWord + ',\n' + firstName : greetingWord;
+  const isHome = tab === 'Home';
   const initials = profile.name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]!.toUpperCase()).join('') || '·';
   const errors = error && (
     <View style={{ paddingHorizontal: 16 }}>
@@ -342,59 +347,85 @@ export function CustomerHomeRouter({
       <Action label="Retry" loading={refreshing} onPress={refresh} />
     </View>
   );
+  const avatar = (
+    <Pressable accessibilityRole="button" accessibilityLabel="Profile" onPress={() => select('Profile')}
+      style={{ width: 44, height: 44, borderRadius: 14, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ff6b3d' }}>
+      <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '700', color: '#111111' }}>{initials}</Text>
+    </Pressable>
+  );
+  const headerButtons = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, zIndex: 2 }}>
+      {config.layout !== 'empty' ? <BadgeIconButton outlined dark icon={QrCode} accessibilityLabel="My pass"
+        onPress={() => setPassOpen(true)} /> : null}
+      <BadgeIconButton
+        outlined
+        dark
+        icon={SolidBell}
+        badge={notifications.unread}
+        accessibilityLabel={notifications.unread ? 'Notifications, unread updates' : 'Notifications'}
+        onPress={() => selectNotifications('updates')}
+      />
+    </View>
+  );
+  const business = profile.business ? (
+    <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: '#c9ead9' }}>{profile.business}</Text>
+  ) : null;
   return (
     <BusinessStyle.Provider value={config}>
       <ReminderSync rib={rib} home={data} />
       <View style={{ flex: 1, backgroundColor: c.dark ? config.darkPage : config.page }}>
-        <StatusBar style={tab === 'Home' || c.dark ? 'light' : 'dark'} />
-        {/* Reference home: deep teal illustrated header, white sheet overlapping it. Other tabs stay white. */}
+        <StatusBar style="light" />
+        {/* Every tab: deep teal illustrated header, page-colour sheet overlapping
+            it by 28. Home is taller (utility row, then full-width greeting and
+            the business object); other tabs are one compact row, blobs only.
+            paddingBottom always exceeds the 28 overlap, so the sheet covers
+            only empty teal and never clips title, buttons or first content
+            (ListPage/Order/Parcels keep their own top padding inside it). */}
         <View
           style={{
             paddingTop: insets.top + space.md,
-            paddingBottom: tab === 'Home' ? 52 : space.sm,
+            paddingBottom: isHome ? 44 : 40,
             paddingHorizontal: 20,
-            flexDirection: 'row',
-            alignItems: 'flex-start',
-            gap: space.md,
-            backgroundColor: tab === 'Home' ? '#056354' : 'transparent',
+            backgroundColor: '#056354',
             overflow: 'hidden',
           }}
         >
-          {tab === 'Home' ? <>
-            <Svg pointerEvents="none" accessible={false} style={{ position: 'absolute', right: -30, top: -20 }} width={230} height={190} viewBox="0 0 230 190">
-              <Ellipse cx={165} cy={55} rx={95} ry={70} fill="#0a7a67" />
-              <Circle cx={205} cy={130} r={42} fill="#55c48d" opacity={0.55} />
-              <Ellipse cx={40} cy={165} rx={70} ry={34} fill="#0a7a67" opacity={0.7} />
-            </Svg>
-            {/* Low and small enough to clear the pass/bell buttons above it; its base tucks behind the sheet. */}
-            <View pointerEvents="none" accessible={false} style={{ position: 'absolute', right: 10, bottom: 2 }}>
-              <BusinessArt layout={config.layout} width={84} />
+          <Svg pointerEvents="none" accessible={false} style={{ position: 'absolute', right: -30, top: -20 }} width={230} height={isHome ? 190 : 130} viewBox={isHome ? '0 0 230 190' : '0 0 230 130'}>
+            <Ellipse cx={165} cy={isHome ? 55 : 35} rx={95} ry={70} fill="#0a7a67" />
+            <Circle cx={205} cy={isHome ? 130 : 95} r={42} fill="#55c48d" opacity={0.55} />
+            {isHome ? <Ellipse cx={40} cy={165} rx={70} ry={34} fill="#0a7a67" opacity={0.7} /> : null}
+          </Svg>
+          {isHome ? <>
+            {/* Object sits wholly in the teal, above the sheet edge (sheet top
+                is 28 above the header's bottom edge, object base 34 above it),
+                below the pass/bell row, beside the greeting. The greeting
+                column reserves its width via paddingRight. */}
+            <View pointerEvents="none" accessible={false} style={{ position: 'absolute', right: 14, bottom: 34 }}>
+              <BusinessArt layout={config.layout} width={72} />
             </View>
-          </> : null}
-          <Pressable accessibilityRole="button" accessibilityLabel="Profile" onPress={() => select('Profile')}
-            style={{ width: 48, height: 48, borderRadius: 14, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ff6b3d' }}>
-            <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: '700', color: '#111111' }}>{initials}</Text>
-          </Pressable>
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Text accessibilityRole="header" numberOfLines={2}
-              style={{ fontSize: tab === 'Home' ? 24 : 22, lineHeight: 30, fontWeight: '700', letterSpacing: -0.3, color: tab === 'Home' ? '#ffffff' : c.ink }}>{tab === 'Home' ? greeting : tabLabel(tab)}</Text>
-            {profile.business ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: tab === 'Home' ? '#c9ead9' : c.muted }}>{profile.business}</Text> : null}
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, zIndex: 2 }}>
-            {config.layout !== 'empty' ? <BadgeIconButton outlined dark={tab === 'Home'} icon={QrCode} accessibilityLabel="My pass"
-              onPress={() => setPassOpen(true)} /> : null}
-            <BadgeIconButton
-              outlined
-              dark={tab === 'Home'}
-              icon={SolidBell}
-              badge={notifications.unread}
-              accessibilityLabel={notifications.unread ? 'Notifications, unread updates' : 'Notifications'}
-              onPress={() => selectNotifications('updates')}
-            />
-          </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              {avatar}
+              {headerButtons}
+            </View>
+            <View style={{ marginTop: space.md, minHeight: 78, paddingRight: 78, gap: 2 }}>
+              <Text accessibilityRole="header" numberOfLines={3}
+                style={{ fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3, color: '#ffffff' }}>{greeting}</Text>
+              {business}
+            </View>
+          </> : (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+              {avatar}
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <Text accessibilityRole="header" numberOfLines={1}
+                  style={{ fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3, color: '#ffffff' }}>{tabLabel(tab)}</Text>
+                {business}
+              </View>
+              {headerButtons}
+            </View>
+          )}
         </View>
-        <View style={{ flex: 1, backgroundColor: c.dark ? config.darkPage : config.page,
-          ...(tab === 'Home' ? { marginTop: -28, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' as const } : null) }}>
+        <View style={{ flex: 1, marginTop: -28, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden',
+          backgroundColor: c.dark ? config.darkPage : config.page }}>
           <TabContent active={tab}>
             {tab === 'Order' && menu.data ? (
               <View style={{ flex: 1, paddingTop: space.md }}>

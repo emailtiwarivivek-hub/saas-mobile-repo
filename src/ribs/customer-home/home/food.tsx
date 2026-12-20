@@ -363,8 +363,9 @@ function OrderAgain({ rib, items, reorder }: { rib: Portal; items: Item[]; reord
   );
 }
 
-function RecentOrders({ rib, orders, orderHistory, orderFood, openDetail }: {
+function RecentOrders({ rib, orders, orderHistory, orderFood, openDetail, orderLabel = 'Order food' }: {
   rib: Portal; orders: OrderSummary[]; orderHistory: () => void; orderFood: () => void; openDetail: (number: number) => void;
+  orderLabel?: string;
 }) {
   const c = useTheme();
   const hidden = useBalanceHidden();
@@ -393,7 +394,7 @@ function RecentOrders({ rib, orders, orderHistory, orderFood, openDetail }: {
             ))}
           </DateGroupCard>
         </Entrance>
-      )) : <Entrance><EmptyState text="No orders yet." action={<Action label="Order food" onPress={orderFood} compact />} /></Entrance>}
+      )) : <Entrance><EmptyState text="No orders yet." action={<Action label={orderLabel} onPress={orderFood} compact />} /></Entrance>}
     </>
   );
 }
@@ -565,13 +566,44 @@ export function FoodHome({
   const shelves = outlets.length > 1
     ? outlets.map(o => ({ key: o.outlet_id, label: o.outlet, icon: o.outlet + ' ' + (o.items[0]?.category ?? ''), count: o.items.length, press: () => shopOutlet(o.outlet_id) }))
     : [...new Set(outlet?.items.map(i => i.category))].map(x => ({ key: x, label: x, icon: x, count: outlet?.items.filter(i => i.category === x).length ?? 0, press: () => shopCategory(x) }));
+  const restaurant = rib.profile.vertical === 'restaurant';
+  const cafeteria = rib.profile.vertical === 'cafeteria';
+  const orderLabel = hotel ? 'Room service' : restaurant ? 'Order from menu' : 'Order food';
+  // Real secondary data for the shortcut tiles: the selected outlet and whether it is
+  // open, and the wallet balance/points (masked whole when balances are hidden).
+  const orderDetail = outlet ? outlet.outlet + ' · ' + (outlet.open ? 'Open' : 'Closed') : undefined;
+  const walletDetail = hidden
+    ? balance != null || points != null ? hiddenFigure : undefined
+    : [balance != null ? rib.shortMoney(balance) : null, pointsLabel].filter(Boolean).join(' · ') || undefined;
   const requestActions = (
     <RequestActions rib={rib} first={[
-      { label: hotel ? 'Room service' : 'Order food', icon: SolidFood, onPress: orderFood },
+      { label: orderLabel, detail: orderDetail, icon: SolidFood, onPress: orderFood },
       ...(stay ? [{ label: 'Towels & cleaning', icon: SolidBed, onPress: () => setStaySheet('housekeeping') }] : []),
-      ...(hotel ? [] : [{ label: 'Wallet activity', icon: SolidWallet, onPress: walletActivity }]),
+      ...(hotel ? [] : [{ label: 'Wallet activity', detail: walletDetail, icon: SolidWallet, onPress: walletActivity }]),
     ]} />
   );
+  // A restaurant leads with its table booking, right after live orders/shortcuts and
+  // before the pass, figures and spending; a café keeps booking below the figures and
+  // instead leads with order-ahead (order again + categories) after the pass.
+  const tableBookings = !hotel && rib.profile.vertical !== 'hotel' ? <TableBookings rib={rib} home={home} /> : null;
+  const orderAgain = <OrderAgain rib={rib} items={favorites} reorder={reorder} />;
+  const shelvesSection = shelves.length ? <Entrance><View style={styles.section}><Copy heading>{hotel ? 'Room service categories' : 'Shop by category'}</Copy>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {shelves.map(shelf => (
+        <View key={shelf.key} style={styles.shelf}><Pressable accessibilityRole="button"
+          accessibilityLabel={'Shop ' + shelf.label + ', ' + shelf.count + (shelf.count === 1 ? ' item' : ' items')} onPress={shelf.press}
+          style={[styles.shelfCard, { borderRadius: c.cardRadius, backgroundColor: c.paper, ...c.edge }]}>
+          <View style={[styles.squareTile, { backgroundColor: c.tile, ...c.edge }]}>
+            {createElement(iconFor(shelf.icon), { size: 22, color: c.primary })}
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text numberOfLines={2} style={{ fontSize: 14, lineHeight: 18, fontWeight: '600', color: c.ink }}>{shelf.label}</Text>
+            <Text style={[type.mono, { fontSize: 12, lineHeight: 16, color: c.muted }]}>{shelf.count} {shelf.count === 1 ? 'item' : 'items'}</Text>
+          </View>
+        </Pressable></View>
+      ))}
+    </View>
+  </View></Entrance> : null;
   // The stay key card already leads for a current stay, so an empty deck adds nothing then.
   const deckSection = hotel && stay && !cards.length ? null : (
     <Entrance>
@@ -599,7 +631,9 @@ export function FoodHome({
     <>
       {stay ? <StayKeyCard rib={rib} stay={stay} hidden={hidden} open={viewCharges} /> : null}
       {leadsWithStatus ? <>{deckSection}{requestActions}</> : <>{requestActions}{deckSection}</>}
+      {restaurant ? tableBookings : null}
       <CounterPass code={home.personal_info?.code} open={openPass} />
+      {cafeteria ? <>{orderAgain}{shelvesSection}</> : null}
       {hotel ? stay && (
         <>
           <Figures items={[
@@ -625,32 +659,15 @@ export function FoodHome({
             { label: 'Loyalty points', value: points == null ? '—' : hidden ? hiddenFigure : points, icon: Star,
               open: () => setActivity('points') },
           ]} />
-          {rib.profile.vertical !== 'hotel' ? <TableBookings rib={rib} home={home} /> : null}
+          {restaurant ? null : tableBookings}
           <HomeSpending rib={rib} home={home} orders={orders} outlet={outlet} reorder={reorder} />
           {activity ? <WalletActivitySheet rib={rib} home={home} orders={orders} initialTab={activity} close={() => setActivity(null)} /> : null}
         </>
       )}
       {staySheet === 'housekeeping' ? <HousekeepingSheet rib={rib} close={() => setStaySheet(null)} /> : null}
-      <OrderAgain rib={rib} items={favorites} reorder={reorder} />
-      {shelves.length ? <Entrance><View style={styles.section}><Copy heading>{hotel ? 'Room service categories' : 'Shop by category'}</Copy>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {shelves.map(shelf => (
-            <View key={shelf.key} style={styles.shelf}><Pressable accessibilityRole="button"
-              accessibilityLabel={'Shop ' + shelf.label + ', ' + shelf.count + (shelf.count === 1 ? ' item' : ' items')} onPress={shelf.press}
-              style={[styles.shelfCard, { borderRadius: c.cardRadius, backgroundColor: c.paper, ...c.edge }]}>
-              <View style={[styles.squareTile, { backgroundColor: c.tile, ...c.edge }]}>
-                {createElement(iconFor(shelf.icon), { size: 22, color: c.primary })}
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text numberOfLines={2} style={{ fontSize: 14, lineHeight: 18, fontWeight: '600', color: c.ink }}>{shelf.label}</Text>
-                <Text style={[type.mono, { fontSize: 12, lineHeight: 16, color: c.muted }]}>{shelf.count} {shelf.count === 1 ? 'item' : 'items'}</Text>
-              </View>
-            </Pressable></View>
-          ))}
-        </View>
-      </View></Entrance> : null}
+      {cafeteria ? null : <>{orderAgain}{shelvesSection}</>}
       {hotel ? <VenueGuide outlet={outlet} /> : (
-        <RecentOrders rib={rib} orders={orders} orderHistory={orderHistory} orderFood={orderFood} openDetail={openDetail} />
+        <RecentOrders rib={rib} orders={orders} orderHistory={orderHistory} orderFood={orderFood} openDetail={openDetail} orderLabel={orderLabel} />
       )}
     </>
   );

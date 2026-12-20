@@ -31,10 +31,11 @@ const rowStyle = { flexDirection: 'row', alignItems: 'center', gap: 8 } as const
 const productKey = (item: Item) => item.id;
 const productGap = () => <View style={{ height: space.sm }} />;
 
-/** Gallery ledger leader: dotted rule running from a name to its price. */
+/** Gallery ledger leader: dotted rule running from a name to its price. It is always the part that
+ *  gives way when a row is tight — a price next to it never shrinks or ellipsizes. */
 function Leader() {
   const c = useTheme();
-  return <View accessible={false} style={{ flex: 1, minWidth: space.sm, borderBottomWidth: 1, borderStyle: 'dotted', borderColor: c.line, alignSelf: 'flex-end', marginBottom: 5 }} />;
+  return <View accessible={false} style={{ flex: 1, flexShrink: 1, minWidth: space.xs, borderBottomWidth: 1, borderStyle: 'dotted', borderColor: c.line, alignSelf: 'flex-end', marginBottom: 5 }} />;
 }
 
 const menuStyles = StyleSheet.create({
@@ -44,7 +45,13 @@ const menuStyles = StyleSheet.create({
   product: { padding: space.sm, gap: space.sm },
   productBody: { gap: space.xs },
   productArt: { borderRadius: 8, borderCurve: 'continuous', overflow: 'hidden' },
-  productFooter: { justifyContent: 'space-between', gap: space.xs },
+  // Stacked, not one row: in the two-column grid beside the sidebar a card is only ~135px wide
+  // (~119px inside its padding), and a full price plus the 64px stepper cannot share that row —
+  // the price used to ellipsize ("₹18…"). Price row first, ADD row under it, so the price is
+  // always shown in full at its tabular size.
+  productFooter: { gap: space.xs },
+  productPriceRow: { gap: space.xs },
+  productActionRow: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' },
   favouritePosition: { position: 'absolute', top: space.xs, right: space.xs },
   sheetContent: { gap: space.md },
   cartLines: { gap: 0 },
@@ -184,28 +191,30 @@ const ProductCard = memo(function ProductCard({
                 </Pressable>
               </View>
             </View>
-            <View style={[rowStyle, menuStyles.productFooter]}>
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.8}
-                style={[
-                  type.mono,
-                  { flexShrink: 1, fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink, opacity: inPeriod ? 1 : 0.55 },
-                ]}
-              >
-                {price}
-              </Text>
-              <Leader />
-              {inPeriod ? (
-                <AddStepper small qty={qty} label={i.name} accent={c.cta} disabled={!canAdd}
-                  add={() => add(i, usualIds, usual)}
-                  remove={() => remove(i.id)} />
-              ) : (
-                <Text numberOfLines={2} style={{ flex: 1, textAlign: 'right', fontSize: 11, lineHeight: 14, fontWeight: '600', color: c.muted }}>
-                  {periodName ? 'Available at ' + periodName : 'Not served now'}
+            <View style={menuStyles.productFooter}>
+              <View style={[rowStyle, menuStyles.productPriceRow]}>
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    type.mono,
+                    { flexShrink: 0, fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink, opacity: inPeriod ? 1 : 0.55 },
+                  ]}
+                >
+                  {price}
                 </Text>
-              )}
+                <Leader />
+              </View>
+              <View style={menuStyles.productActionRow}>
+                {inPeriod ? (
+                  <AddStepper small qty={qty} label={i.name} accent={c.cta} disabled={!canAdd}
+                    add={() => add(i, usualIds, usual)}
+                    remove={() => remove(i.id)} />
+                ) : (
+                  <Text numberOfLines={2} style={{ flex: 1, textAlign: 'right', fontSize: 11, lineHeight: 14, fontWeight: '600', color: c.muted }}>
+                    {periodName ? 'Available at ' + periodName : 'Not served now'}
+                  </Text>
+                )}
+              </View>
             </View>
           </Card>
         </View>
@@ -402,9 +411,10 @@ function BillRow({ label, value, strong, icon }: { label: string; value: string;
   return (
     <View style={[rowStyle, { minHeight: 28 }]}>
       {icon && createElement(icon, { size: 16, color: c.ink })}
+      {/* The label wraps and the leader collapses before the amount gives up any width. */}
       <Text style={[style, { flexShrink: 1, color: c.ink }]}>{label}</Text>
       <Leader />
-      <Text style={[style, type.mono, { color: c.ink }]}>{value}</Text>
+      <Text numberOfLines={1} style={[style, type.mono, { flexShrink: 0, color: c.ink }]}>{value}</Text>
     </View>
   );
 }
@@ -460,7 +470,9 @@ function CartSheet({
                         <View style={{ width: 64, padding: space.xs, borderRadius: 8, borderCurve: 'continuous', backgroundColor: c.tile, ...c.edge }}><ItemArt item={line.item} size={24} height={56} /></View>
                         <View style={{ flex: 1, gap: 2 }}>
                           <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink }}>{line.item.name}</Text>
-                          <Text numberOfLines={2} style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>{options || rib.money(unit(line)) + ' each'}</Text>
+                          {/* Option names may truncate; the unit price may not, so it wraps instead. */}
+                          <Text numberOfLines={options ? 2 : undefined} style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>{options || rib.money(unit(line)) + ' each'}</Text>
+                          {/* No line limit: the total wraps in its flex column rather than ellipsizing beside the stepper. */}
                           <Text style={[type.mono, { fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink }]}>{rib.money(lineTotal(line))}</Text>
                         </View>
                         <AddStepper qty={line.qty} label={line.item.name} accent={c.cta} disabled={busy || line.qty >= 100}
@@ -1017,10 +1029,11 @@ export function CustomerMenuRouter({
                     <SolidFood size={18} color={fg} />
                   </View>
                   <Animated.View style={{ flex: 1, gap: 1, transform: [{ scale: cartScale }] }}>
-                    <Text numberOfLines={1} style={[type.mono, { fontSize: 14, lineHeight: 18, fontWeight: '600', color: fg }]}>
+                    {/* No line limit: totals wrap beside "View cart" instead of ellipsizing. */}
+                    <Text style={[type.mono, { fontSize: 14, lineHeight: 18, fontWeight: '600', color: fg }]}>
                       {itemCount} {itemCount === 1 ? 'item' : 'items'} · {rib.money(total)}
                     </Text>
-                    <Text numberOfLines={1} style={[type.mono, { fontSize: 11, lineHeight: 14, fontWeight: '500', color: fg, opacity: 0.88 }]}>
+                    <Text style={[type.mono, { fontSize: 11, lineHeight: 14, fontWeight: '500', color: fg, opacity: 0.88 }]}>
                       {state.cart.coupon.trim() ? 'Before offer' : tax > 0 ? 'Incl. ' + rib.money(tax) + ' tax' : 'Tax ' + rib.money(0)}
                     </Text>
                   </Animated.View>

@@ -64,12 +64,15 @@ export function VerticalMark({ config, large = false, dark = false }: { config: 
   const c = useTheme();
   const diameter = large ? 64 : dark ? 40 : 44;
   const icon = large ? 44 : dark ? 26 : 32;
+  // Light mode fills the mark with the business tint, so the drawing takes the ink that
+  // contrasts with that fill (inkOn) — the coral accent vanished on food's coral tint and
+  // barely read on periwinkle/amber/mint. Dark mode keeps the tint drawing on the chip fill.
   return <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
     style={[center, { width: diameter, height: diameter, borderRadius: Math.round(diameter * 0.3), borderCurve: 'continuous',
     backgroundColor: dark ? 'rgba(255,255,255,0.14)' : c.dark ? c.chip : config.tint }]}>
     <Svg width={icon} height={icon} viewBox="0 0 44 42">
-      <Path d={config.art} fill="none" stroke={dark ? '#ffffff' : c.dark ? config.tint : config.accent}
-        strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={config.art} fill="none" stroke={dark ? '#ffffff' : c.dark ? config.tint : inkOn(config.tint)}
+        strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
     </Svg></View>;
 }
 
