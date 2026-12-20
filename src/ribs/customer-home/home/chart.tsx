@@ -99,16 +99,50 @@ const percentFormat = new Intl.NumberFormat(undefined, { style: 'percent', signD
 /** With a true minus sign, like the amounts next to it. */
 export const formatPercentChange = (fraction: number) => percentFormat.format(fraction).replace('-', '−');
 
-function ChartPeriod({ period, periods, onPeriod }: { period?: string; periods?: readonly string[]; onPeriod?: (period: string) => void }) {
+type PeriodProps = { period?: string; periods?: readonly string[]; onPeriod?: (period: string) => void };
+
+/** Multi-period switch: a full-width segmented control above the chart header. */
+function ChartPeriodSwitch({ period, periods, onPeriod }: PeriodProps) {
   const current = period ?? periods?.[0];
-  if (!current || !onPeriod) return null;
-  if (periods && periods.length > 1) {
-    return <View style={{ marginBottom: space.md }}>
-      <Segmented label="Period" options={periods.map(label => ({ label, value: label }))} value={current} change={onPeriod} />
-    </View>;
-  }
-  return <View style={{ alignSelf: 'flex-end', marginBottom: space.md }}>
-    <PeriodPill label={current} onPress={() => onPeriod(current)} accessibilityLabel={`Period: ${current}`} />
+  if (!current || !onPeriod || !periods || periods.length < 2) return null;
+  return <View style={{ marginBottom: space.md }}>
+    <Segmented label="Period" options={periods.map(label => ({ label, value: label }))} value={current} change={onPeriod} />
+  </View>;
+}
+
+/** Single cycling period: a quiet pill sitting in the header row, beside the title. */
+function ChartPeriodPill({ period, periods, onPeriod }: PeriodProps) {
+  const current = period ?? periods?.[0];
+  if (!current || !onPeriod || (periods && periods.length > 1)) return null;
+  return <PeriodPill label={current} onPress={() => onPeriod(current)} accessibilityLabel={`Period: ${current}`} />;
+}
+
+/**
+ * Composed chart header: title + period pill on one row, then figure/delta on the
+ * left with the selected point's readout aligned right — nothing floats.
+ */
+function ChartHeader({ title, figure, change, caption, tag, ...periodProps }: PeriodProps & {
+  title?: string;
+  figure?: ReactNode;
+  change?: ReactNode;
+  caption?: string;
+  tag: ReactNode;
+}) {
+  const c = useTheme();
+  return <View style={{ gap: space.xs }}>
+    <ChartPeriodSwitch {...periodProps} />
+    {title || periodProps.onPeriod ? <View style={chartStyles.header}>
+      {title ? <Text accessibilityRole="header" style={[c.heading, { flex: 1, fontSize: 18, color: c.ink }]}>{title}</Text> : <View style={{ flex: 1 }} />}
+      <ChartPeriodPill {...periodProps} />
+    </View> : null}
+    <View style={chartStyles.header}>
+      <View style={chartStyles.heading}>
+        {figure}
+        {change}
+        {caption ? <Text style={[type.caption, { color: c.muted }]}>{caption}</Text> : null}
+      </View>
+      {tag}
+    </View>
   </View>;
 }
 
@@ -176,10 +210,15 @@ export function SoftBarChart({
   const rawIndex = isControlled ? selectedIndex : picked;
   const activeIndex = Math.min(Math.max(0, rawIndex), bars.length - 1);
   const activeBar = bars[activeIndex];
-  const max = scaleMax ?? Math.max(1, ...bars.map((b) => Math.max(0, b.value)));
+  // Headroom above the tallest bar so one big day never fills the card edge to edge.
+  const max = scaleMax ?? Math.max(1, ...bars.map((b) => Math.max(0, b.value))) * 1.18;
   const height = (value: number) => Math.max(0, Math.min(92, (value / max) * 92));
   const color = accent ?? config?.graph ?? c.primary;
-  const inactiveOpacity = c.dark ? 0.24 : 0.18;
+  // Reference fills: mint bars, the selected/today bar coral. Where the business
+  // graph colour is not coral it carries the bars and selection is full strength.
+  const coralGraph = color === '#ff6b3d';
+  const barColor = (selected: boolean) => coralGraph ? (selected ? '#ff6b3d' : '#55c48d') : color;
+  const barOpacity = (selected: boolean) => coralGraph || selected ? 1 : c.dark ? 0.45 : 0.4;
 
   const shownFigure = activeBar.figure !== undefined ? activeBar.figure : figure;
   const shownCaption = activeBar.caption ?? activeBar.hint ?? caption;
@@ -190,22 +229,26 @@ export function SoftBarChart({
   return (
     <Entrance>
       <Card>
-        <ChartPeriod period={period} periods={periods} onPeriod={onPeriod} />
-        <View style={chartStyles.header}>
-          <View style={chartStyles.heading}>
-            <Text accessibilityRole="header" style={[c.heading, { fontSize: 18, color: c.ink }]}>{title}</Text>
-            {shownFigure !== undefined ? <HeroFigure value={shownFigure} unit={unit} hidden={hidden} size={30} /> : null}
-            {!hidden && lowerIsBetter !== undefined && activeIndex > 0 ? <ChartChange value={activeBar.value}
-              previous={bars[activeIndex - 1].value} lowerIsBetter={lowerIsBetter} format={formatChange} /> : null}
-            {shownCaption && shownCaption !== tagLabel ? <Text style={[type.caption, { color: c.muted }]}>{shownCaption}</Text> : null}
-          </View>
-          <ChartTag label={tagLabel} value={typeof tagValue === 'string' || typeof tagValue === 'number' ? tagValue : hidden ? hiddenFigure : activeBar.value} />
-        </View>
+        <ChartHeader
+          title={title}
+          period={period} periods={periods} onPeriod={onPeriod}
+          figure={shownFigure !== undefined ? <HeroFigure value={shownFigure} unit={unit} hidden={hidden} size={30} /> : undefined}
+          change={!hidden && lowerIsBetter !== undefined && activeIndex > 0 ? <ChartChange value={activeBar.value}
+            previous={bars[activeIndex - 1].value} lowerIsBetter={lowerIsBetter} format={formatChange} /> : undefined}
+          caption={shownCaption && shownCaption !== tagLabel ? shownCaption : undefined}
+          tag={<ChartTag label={tagLabel} value={typeof tagValue === 'string' || typeof tagValue === 'number' ? tagValue : hidden ? hiddenFigure : activeBar.value} />}
+        />
         <View style={chartStyles.barRow}>
+          {/* Gridlines + baseline behind the bars; labels sit 20px below the plot. */}
+          <View pointerEvents="none" aria-hidden style={StyleSheet.absoluteFill}>
+            {[0.25, 0.5, 0.75, 1].map(fraction => <View key={fraction}
+              style={{ position: 'absolute', left: 0, right: 0, bottom: 20 + 92 * fraction, height: 1, backgroundColor: c.line }} />)}
+            <View style={{ position: 'absolute', left: 0, right: 0, bottom: 20, height: 2, borderRadius: 1, backgroundColor: c.dark ? '#2c574c' : '#d8e6dc' }} />
+          </View>
           {bars.map((b, i) => {
             const isSelected = i === activeIndex;
             const positive = b.value > 0;
-            const targetHeight = scaleMax === undefined ? Math.max(12, Math.round(height(b.value))) : height(b.value);
+            const targetHeight = positive ? Math.max(6, Math.round(height(b.value))) : 0;
             const a11y = hidden ? `${b.label}, ${hiddenFigure}` : b.accessibilityLabel ?? [
               b.label,
               b.hint ?? (typeof b.figure === 'string' || typeof b.figure === 'number' ? String(b.figure) : String(b.value)),
@@ -231,14 +274,13 @@ export function SoftBarChart({
                         {
                           height: targetHeight,
                           transform: [{ scaleY: rise }],
-                          backgroundColor: color,
-                          opacity: isSelected ? 0.85 : inactiveOpacity,
+                          backgroundColor: barColor(isSelected),
+                          opacity: barOpacity(isSelected),
                         },
                       ]}
                     />
                   ) : (
-                    <View style={[chartStyles.zeroTick, { backgroundColor: isSelected ? color : c.line },
-                      scaleMax === undefined ? undefined : { height: StyleSheet.hairlineWidth }]} />
+                    <View style={[chartStyles.zeroTick, { backgroundColor: isSelected ? barColor(true) : c.dark ? '#2c574c' : '#cfded2' }]} />
                   )}
                   {b.threshold !== undefined ? (
                     <View pointerEvents="none" aria-hidden style={[chartStyles.barFill, { position: 'absolute', bottom: Math.max(0, height(b.threshold) - 0.5) }]}>
@@ -253,8 +295,9 @@ export function SoftBarChart({
                   style={{
                     fontSize: 11,
                     lineHeight: 14,
+                    textAlign: 'center',
                     color: isSelected ? c.ink : c.muted,
-                    fontWeight: isSelected ? '600' : '500',
+                    fontWeight: isSelected ? '700' : '500',
                   }}
                 >
                   {b.label}
@@ -337,23 +380,25 @@ export function TrendAreaChart({
   if (!points.length) return null;
 
   const color = accent ?? config?.graph ?? c.primary;
-  const padX = 12;
   const padTop = 14;
-  const padBottom = 14;
+  const padBottom = 10;
   const plotHeight = Math.max(48, height - padTop - padBottom);
   const baselineY = padTop + plotHeight;
 
   const values = points.map((p) => p.value);
-  const minVal = Math.min(...values);
-  const maxVal = Math.max(...values);
+  // Anchor at zero for non-negative series (spending, visits, %) so a lone spike
+  // reads honestly against the baseline; pad the top so peaks never touch the card.
+  const rawMin = Math.min(...values);
+  const rawMax = Math.max(...values);
+  const minVal = rawMin >= 0 ? 0 : rawMin - (rawMax - rawMin || 1) * 0.15;
+  const maxVal = rawMax + (rawMax - minVal || 1) * 0.18;
   const span = maxVal - minVal;
 
+  // Points sit at the centre of equal slots, exactly above their axis labels.
   const coords = width > 0
     ? points.map((p, i) => {
-        const x = points.length === 1
-          ? width / 2
-          : padX + (i / (points.length - 1)) * (width - padX * 2);
-        const ratio = span === 0 ? 0.5 : (p.value - minVal) / span;
+        const x = ((i + 0.5) / points.length) * width;
+        const ratio = span === 0 ? 0 : (p.value - minVal) / span;
         const y = padTop + (1 - ratio) * plotHeight;
         return { x, y };
       })
@@ -368,23 +413,18 @@ export function TrendAreaChart({
   const previous = points[headlineIndex - 1];
   const tag = points[activeIdx ?? points.length - 1];
 
-  const labelStep = points.length > 6 ? Math.ceil(points.length / 5) : 1;
-
   const chartBody = (
     <Animated.View style={{ opacity: fade }}>
-      <ChartPeriod period={period} periods={periods} onPeriod={onPeriod} />
-      <View style={[chartStyles.header, { marginVertical: space.xs }]}>
-        <View style={chartStyles.heading}>
-          {title ? <Text accessibilityRole="header" style={[c.heading, { fontSize: 18, color: c.ink }]}>{title}</Text> : null}
-          <HeroFigure value={formatPoint(headline)} size={30} />
-          {previous && lowerIsBetter !== undefined ? <ChartChange value={headline.value} previous={previous.value}
-            lowerIsBetter={lowerIsBetter} format={value => formatValue?.(value, headline) ?? String(value)} /> : null}
-          {followSelection && headline.caption && headline.caption !== (headline.tagLabel ?? headline.label) ? (
-            <Text style={[type.caption, { color: c.muted }]}>{headline.caption}</Text>
-          ) : null}
-        </View>
-        <ChartTag label={tag.tagLabel ?? tag.label} value={formatPoint(tag)} />
-      </View>
+      <ChartHeader
+        title={title}
+        period={period} periods={periods} onPeriod={onPeriod}
+        figure={<HeroFigure value={formatPoint(headline)} size={30} />}
+        change={previous && lowerIsBetter !== undefined ? <ChartChange value={headline.value} previous={previous.value}
+          lowerIsBetter={lowerIsBetter} format={value => formatValue?.(value, headline) ?? String(value)} /> : undefined}
+        caption={followSelection && headline.caption && headline.caption !== (headline.tagLabel ?? headline.label)
+          ? headline.caption : undefined}
+        tag={<ChartTag label={tag.tagLabel ?? tag.label} value={formatPoint(tag)} />}
+      />
       <View
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         style={{ height, width: '100%' }}
@@ -394,16 +434,26 @@ export function TrendAreaChart({
             <Svg width={width} height={height}>
               <Defs>
                 <LinearGradient id={gradId} x1="0" y1={padTop} x2="0" y2={baselineY} gradientUnits="userSpaceOnUse">
-                  <Stop offset="0" stopColor={color} stopOpacity={c.dark ? 0.34 : 0.24} />
+                  <Stop offset="0" stopColor={color} stopOpacity={c.dark ? 0.4 : 0.32} />
                   <Stop offset="1" stopColor={color} stopOpacity={0} />
                 </LinearGradient>
               </Defs>
+              {[0.25, 0.5, 0.75, 1].map(fraction => <Line key={fraction} x1={0} x2={width}
+                y1={baselineY - plotHeight * fraction} y2={baselineY - plotHeight * fraction}
+                stroke={c.line} strokeWidth={1} />)}
+              <Line x1={0} x2={width} y1={baselineY} y2={baselineY}
+                stroke={c.dark ? '#2c574c' : '#d8e6dc'} strokeWidth={2} strokeLinecap="round" />
               {points.length > 1 ? <Path d={area} fill={`url(#${gradId})`} /> : null}
+              {activeCoord ? <Line x1={activeCoord.x} x2={activeCoord.x} y1={padTop} y2={baselineY}
+                stroke={color} strokeWidth={1} strokeDasharray="3 4" opacity={0.45} /> : null}
               {points.length > 1 ? (
-                <Path d={line} fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+                <Path d={line} fill="none" stroke={color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
               ) : (
                 <Circle cx={coords[0].x} cy={coords[0].y} r={4} fill={color} />
               )}
+              {coords.map((coord, i) => i === activeIdx ? null : (
+                <Circle key={i} cx={coord.x} cy={coord.y} r={3} fill={c.paper} stroke={color} strokeWidth={2} />
+              ))}
               {activeCoord ? (
                 <>
                   <Circle cx={activeCoord.x} cy={activeCoord.y} r={12} fill={color} opacity={0.2} />
@@ -430,20 +480,20 @@ export function TrendAreaChart({
           </>
         ) : null}
       </View>
-      <View style={chartStyles.axisRow}>
+      <View style={[chartStyles.axisRow, { justifyContent: 'flex-start' }]}>
         {points.map((p, i) => {
-          const show = i === 0 || i === points.length - 1 || i % labelStep === 0;
           const isSelected = activeIdx === i;
           return (
             <Text
               key={`lbl-${p.label}-${i}`}
               numberOfLines={1}
               style={{
+                flex: 1,
+                textAlign: 'center',
                 fontSize: 11,
                 lineHeight: 14,
                 color: isSelected ? c.ink : c.muted,
-                fontWeight: isSelected ? '600' : '500',
-                opacity: show || isSelected ? 1 : 0,
+                fontWeight: isSelected ? '700' : '500',
               }}
             >
               {p.label}

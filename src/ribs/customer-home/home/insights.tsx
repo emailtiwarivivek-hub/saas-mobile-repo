@@ -115,7 +115,7 @@ export function SpendingInsightsSheet({ rib, home, orders, outlet, folio, initia
 }) {
   const hidden = useBalanceHidden();
   const [period, setPeriod] = useState<SpendPeriod>(initialPeriod);
-  const [chart, setChart] = useState<ChartType>('trend');
+  const [chart, setChart] = useState<ChartType>('bars');
   const { bars, recentOrders } = spending(rib, home, orders, period, folio);
   const monthly = period === 'monthly' ? bars : spending(rib, home, orders, 'monthly', folio).bars;
   const current = monthly.at(-1);

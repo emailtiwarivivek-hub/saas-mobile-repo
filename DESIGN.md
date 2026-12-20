@@ -26,8 +26,10 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
   (`Action large`, dark teal text). Code boxes are 60 px, tabular Poppins digits; the active box takes the coral
   focus border, an error turns every border danger. Status bar is light on the teal backdrop in both modes.
 - **Header (Home):** deep teal (`#056354`) illustrated panel — greeting by first name and business name in
-  white, the business's 3D object plainly at the right, organic blob shapes behind it, avatar initials in a
-  coral rounded square (taps to Profile), pass/notifications as translucent rounded-square buttons. The white
+  white, the business's 3D object plainly at the lower right (small, base tucked behind the sheet, always
+  clear of the header buttons), organic blob shapes behind it, avatar initials in a
+  coral rounded square (taps to Profile), pass/notifications as solid teal rounded-square buttons above the
+  artwork. The white
   content sheet overlaps the header with 28 px rounded top corners. Other tabs: white page, bold tab name,
   business muted beneath. Status bar light on Home, matched to mode elsewhere.
 - **Page and cards:** `look` in `src/verticals.ts`. Light: white page, warm-grey (`#f7f7f5`) flat cards, pale
@@ -36,8 +38,11 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
   chips 12 px, icon buttons 14 px; pills only for status badges and the nav dot. Primary buttons are mint
   (`#55c48d`) with dark teal text (`#063d33`, AA); selection/active is coral (`#ff6b3d`, near-black text).
   Near-black ink (`#111111`); muted `#5f6b66` / subtle `#6b7671` pass AA — do not lighten them.
-- **Tab bar:** reference bottom navigation — white/paper bar, thin icons, the open tab coral with a tiny dot
-  beneath, the rest light grey. Small labels are kept under icons for usability/accessibility.
+- **Tab bar:** reference bottom navigation — white bar (page colour in dark mode) with a hairline top edge,
+  tabs evenly spread across the full width (`flex: 1` each, on the pressable's `containerStyle` — the shared
+  `Pressable` puts `style` on the inner native pressable, so flex there shrink-wraps tabs to the left), icon
+  centred over its small label, the open tab coral with a tiny dot directly beneath the label, the rest light
+  grey. Height is the tab content plus the bottom safe-area inset, nothing more.
 - **Icons:** solid ones (`src/solid-icons.tsx`) for tabs, tiles and deck cards.
 - **Figures and privacy:** tabular numbers (`HeroFigure` renders integers in `ink`, decimals/units in `subtle`, and masks as `••••` when hidden).
   Money tiles use short money (₹15K) so a tile never wraps. A persisted hide-balances preference (`useBalanceHidden` / `setBalanceHidden` in
@@ -71,6 +76,13 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
   search; "Check pass" takes only the QR pass.
 - **Figure tiles:** figure big and tabular, label small and muted, icon in a pale-mint square; tapping opens
   detail. Shortcut/category tiles are flat colour cards (coral/periwinkle/amber/mint rotation): icon top-left, bold label bottom-left, blob corner.
+- **Graphs** (`home/chart.tsx`): sparse daily/monthly amounts (spending, visits, deliveries) are rounded
+  bars, never a line — a line turns zero days into cliff spikes. Mint bars with the selected/today bar coral
+  (other graph colours carry the bars, selection full strength), zero days as a tick on a visible baseline,
+  faint gridlines, headroom above the tallest bar, every day/month label centred under its bar. Trend lines
+  are only for continuous series (weight, attendance %): zero-anchored, dotted points, dashed guide on the
+  selected point, all labels shown. Header is composed, not floating: title + pale-mint period pill on one
+  row, big tabular figure + delta left, selected readout chip right.
 - **Café / restaurant Home:** live orders lead (live-status deck above the shortcut tiles when orders are open);
   "Order again" is ledger rows in one bordered card — name, dotted price leader, tabular price, blue ADD/Choose;
   "Shop by category" tiles with pale-blue square icons and item counts. Table booking uses 8 px time chips,
