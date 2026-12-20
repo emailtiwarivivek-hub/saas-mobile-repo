@@ -39,10 +39,15 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
   (`#55c48d`) with dark teal text (`#063d33`, AA); selection/active is coral (`#ff6b3d`, near-black text).
   Near-black ink (`#111111`); muted `#5f6b66` / subtle `#6b7671` pass AA — do not lighten them.
 - **Tab bar:** reference bottom navigation — white bar (page colour in dark mode) with a hairline top edge,
-  tabs evenly spread across the full width (`flex: 1` each, on the pressable's `containerStyle` — the shared
-  `Pressable` puts `style` on the inner native pressable, so flex there shrink-wraps tabs to the left), icon
-  centred over its small label, the open tab coral with a tiny dot directly beneath the label, the rest light
-  grey. Height is the tab content plus the bottom safe-area inset, nothing more.
+  tabs evenly spread across the full width (`flex: 1` each), icon centred over its small label, the open tab
+  coral with a tiny dot directly beneath the label, the rest light grey. Height is the tab content plus the
+  bottom safe-area inset, nothing more.
+- **Pressable slots:** the shared `Pressable` (`src/ui.tsx`) wraps the native pressable in an animated view
+  for the press scale. Slot-layout styles in `style` — `flex`/`flexGrow`/`flexShrink`/`flexBasis`, `alignSelf`,
+  width/height (including percentages), min/max size, margins, absolute positioning — are forwarded to that
+  wrapper automatically, so a pressable takes its slot in a row/column like a plain view. Use
+  `containerStyle` only to style the slot differently from the pressable surface (it wins over forwarded
+  styles); never wrap a `Pressable` in a sizing `View` just to give it a flex slot.
 - **Icons:** solid ones (`src/solid-icons.tsx`) for tabs, tiles and deck cards.
 - **Figures and privacy:** tabular numbers (`HeroFigure` renders integers in `ink`, decimals/units in `subtle`, and masks as `••••` when hidden).
   Money tiles use short money (₹15K) so a tile never wraps. A persisted hide-balances preference (`useBalanceHidden` / `setBalanceHidden` in

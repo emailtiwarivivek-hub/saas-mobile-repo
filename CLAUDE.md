@@ -50,7 +50,10 @@ Platform"): friendly playful flat design, white space, soft geometry, organic bl
   active filled mint, upcoming warm grey. Bottom nav: active coral + dot, small labels kept.
 - **Check light and dark** for every change. Every submit gets a loading state and a success moment.
   Use `Pressable` from `src/ui.tsx`, `VerticalMark` in customer headers, `EmptyState` with the vertical
-  illustration. Touch targets at least 44 px. Respect reduced motion.
+  illustration. Touch targets at least 44 px. Respect reduced motion. `Pressable` forwards slot-layout
+  styles (`flex`, `alignSelf`, percentage width/height, margins, absolute positioning) from `style` to its
+  animated wrapper, so it takes a flex slot like a plain view; `containerStyle` overrides the slot when it
+  must differ from the surface.
 
 ## Do not remove functionality
 
