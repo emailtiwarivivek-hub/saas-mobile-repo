@@ -131,7 +131,7 @@ export function RefreshRow({ revision, children }: { revision: unknown; children
   useLayoutEffect(() => { wasRefreshing.current = refreshing; }, [refreshing]);
   useEffect(() => () => opacity.stopAnimation(), [opacity]);
   return <View>{children}<Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, {
-    borderRadius: c.cardRadius, backgroundColor: c.dark ? '#fff' : '#303730', opacity,
+    borderRadius: c.cardRadius, backgroundColor: c.dark ? '#fff' : '#55c48d', opacity,
   }]} /></View>;
 }
 

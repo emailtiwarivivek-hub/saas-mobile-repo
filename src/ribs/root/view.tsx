@@ -10,7 +10,7 @@ const noEdges = [] as const;
 
 export function RootView({ children, darkPanel, darkTop = false }: { children: ReactNode; darkPanel: boolean; darkTop?: boolean }) {
   const c = useTheme();
-  return <SafeAreaView edges={darkPanel ? noEdges : darkTop ? bottomSideEdges : allEdges} style={{ flex: 1, backgroundColor: darkPanel ? '#0b0b0c' : c.page }}>
+  return <SafeAreaView edges={darkPanel ? noEdges : darkTop ? bottomSideEdges : allEdges} style={{ flex: 1, backgroundColor: darkPanel ? '#043f35' : c.page }}>
     {!darkPanel && !darkTop && <StatusBar style={c.dark ? 'light' : 'dark'} />}{children}<ToastHost />
   </SafeAreaView>;
 }

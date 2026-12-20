@@ -149,7 +149,7 @@ export function Deck({ cards, layout, noun }: { cards: DeckCard[]; layout: Layou
     {edges > 0 ? <View accessible pointerEvents="none" accessibilityLabel={`${index + 1} of ${cards.length}`} style={styles.indicator}>
       {cards.length > 6 ? <Text style={{ color: c.muted, fontSize: 12 }}>{index + 1} of {cards.length}</Text>
         : cards.map((item, n) => <View key={item.id} style={{ height: 4, width: index === n ? 24 : 12, borderRadius: 2,
-          backgroundColor: index === n ? '#ff6b3d' : c.subtle + '59' }} />)}
+          backgroundColor: index === n ? '#ff6b3d' : c.dark ? c.tile : '#a9dcc0' }} />)}
     </View> : null}
   </View>;
 }

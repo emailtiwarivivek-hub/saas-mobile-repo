@@ -59,12 +59,14 @@ export function setThemeMode(next: ThemeMode) {
   void write.catch(() => undefined);
 }
 
-// Reference system (Schedule Management Platform): white page, warm-grey flat cards, mint primary,
-// deep teal hero, coral selection accent, near-black ink. Separation by colour/spacing, not borders.
-// `chip`/`chipInk` is the pale-mint icon square (deep teal tint with mint ink in dark mode).
-const light = { dark: false, page: '#ffffff', paper: '#f7f7f5', tile: '#e7f7ee', chip: '#e7f7ee', chipInk: '#056354', ink: '#111111', muted: '#5f6b66', subtle: '#6b7671', line: '#eef0ec', focus: '#ff6b3d', cta: '#55c48d', ctaInk: '#063d33', success: '#178a5b', danger: '#c93a22' };
-const dark = { dark: true, page: '#0d2420', paper: '#17332d', tile: '#1d4038', chip: '#1d4038', chipInk: '#7fe0b2', ink: '#f4fbf7', muted: '#b9cdc4', subtle: '#a8bfb4', line: '#24463d', focus: '#ff8a5c', cta: '#55c48d', ctaInk: '#063d33', success: '#55c48d', danger: '#ff8a70' };
-export const white = light.paper;
+// Reference system (Schedule Management Platform): white page, pale-tint flat cards (never grey —
+// each business tints its cards from its own colour in verticals.ts; the shared fallback is pale
+// mint), mint primary, deep teal hero, coral selection accent, near-black ink. Separation by
+// colour/spacing, not borders. `tile`/`chip` is the stronger pale-mint icon square/pill that sits
+// on a tinted card (deep teal fill with mint ink in dark mode); `line` is a mint hairline/track.
+const light = { dark: false, page: '#ffffff', paper: '#eaf7f0', tile: '#d9f0e2', chip: '#d9f0e2', chipInk: '#056354', ink: '#111111', muted: '#52605a', subtle: '#5c6862', line: '#d8ecdf', focus: '#ff6b3d', cta: '#55c48d', ctaInk: '#063d33', success: '#178a5b', danger: '#c93a22' };
+const dark = { dark: true, page: '#0a2e28', paper: '#123f35', tile: '#1d5244', chip: '#1d5244', chipInk: '#7fe0b2', ink: '#f4fbf7', muted: '#b9cdc4', subtle: '#a8bfb4', line: '#2a5f50', focus: '#ff8a5c', cta: '#55c48d', ctaInk: '#063d33', success: '#55c48d', danger: '#ff8a70' };
+export const white = '#ffffff';
 /** White fill used for the selected segment/chip on dark business screens, with navy ink. */
 export const labelledTabColors = { fill: '#55c48d', ink: '#063d33', inactive: white };
 export const BusinessStyle = createContext<VerticalConfig | null>(null);
