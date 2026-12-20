@@ -118,7 +118,8 @@ const tileTones = ['#ff6b3d', '#858df5', '#ffb36b', '#55c48d'];
 const tileInks = ['#111111', '#ffffff', '#111111', '#063d33'];
 /** Shortcut tiles as flat colour cards (reference subject cards): icon top-left, bold label
  *  bottom-left with an optional real detail line under it, organic blob intruding from the
- *  top-right corner. A lone tile keeps its half of the 2-up grid instead of stretching wide. */
+ *  top-right corner. A lone tile (or the odd last tile of the 2-up grid) spans the full
+ *  width as a wide horizontal tile instead of leaving an empty half beside it. */
 export function ParcelTiles({ items }: { items: ParcelTile[] }) {
   const c = useTheme();
   const tones = c.dark ? pastels.dark.fill : tileTones;
@@ -130,19 +131,20 @@ export function ParcelTiles({ items }: { items: ParcelTile[] }) {
       // The detail is small text, so in light mode it takes the fill's contrasting ink
       // (white on periwinkle only reads at the label's bold size); dark inks already contrast.
       const detailInk = c.dark ? ink : inkOn(tone);
+      const wide = items.length % 2 === 1 && i === items.length - 1;
       return <Pressable key={label} accessibilityRole="button" accessibilityLabel={detail ? label + ', ' + detail : label}
         accessibilityState={{ busy: loading, disabled: loading }}
         disabled={loading} onPress={onPress}
-        containerStyle={[parcelStyles.tileSlot, items.length === 1 && parcelStyles.tileSlotSingle]}
-        style={[parcelStyles.tile, { backgroundColor: tone }]}>
+        containerStyle={[parcelStyles.tileSlot, wide && parcelStyles.tileSlotWide]}
+        style={[parcelStyles.tile, wide && parcelStyles.tileWide, { backgroundColor: tone }]}>
         <Svg pointerEvents="none" accessible={false} style={{ position: 'absolute', right: -26, top: -26 }} width={96} height={96} viewBox="0 0 96 96">
           <Ellipse cx={72} cy={30} rx={46} ry={40} fill="#ffffff" opacity={0.22} />
         </Svg>
         {loading
           ? <View style={{ height: 28, justifyContent: 'center' }}><ActivityIndicator color={ink} /></View>
           : <Icon size={28} color={ink} />}
-        <View style={{ gap: 2 }}>
-          <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '700', color: ink }}>{label}</Text>
+        <View style={{ gap: 2, flexShrink: 1, minWidth: 0, alignSelf: 'stretch' }}>
+          <Text numberOfLines={wide ? 1 : 2} style={{ fontSize: wide ? 17 : 16, lineHeight: 21, fontWeight: '700', color: ink }}>{label}</Text>
           {detail ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 16, fontWeight: '600', color: detailInk }}>{detail}</Text> : null}
         </View>
       </Pressable>;
@@ -158,8 +160,10 @@ export const parcelStyles = StyleSheet.create({
     paddingHorizontal: 12, paddingVertical: 4, gap: 6, borderRadius: 999, maxWidth: '100%' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tileSlot: { flexGrow: 1, flexBasis: '45%', minWidth: 0 },
-  // maxWidth caps it: the tile's own flex:1 forwards to the slot and would otherwise win over flexGrow/flexBasis.
-  tileSlotSingle: { flexGrow: 0, flexShrink: 0, flexBasis: '48%', maxWidth: '48%' },
+  // Full-width slot for a lone/odd-last tile; flexBasis 100% beats the tile's forwarded flex:1.
+  tileSlotWide: { flexBasis: '100%' },
   tile: { flex: 1, flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between',
     padding: 16, gap: 10, minHeight: 88, borderRadius: 17, borderCurve: 'continuous', overflow: 'hidden' },
+  // Wide tile: icon left, label/detail beside it, vertically centred — no empty half.
+  tileWide: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 14, minHeight: 76 },
 });

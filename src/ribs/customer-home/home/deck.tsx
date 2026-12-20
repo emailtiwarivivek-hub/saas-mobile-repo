@@ -48,8 +48,8 @@ function DeckStops({ stops, plain }: { stops: DeckStop[]; plain?: boolean }) {
         {index < stops.length - 1 ? <DashedLine color={c.subtle} /> : null}
       </View>}
       <View style={{ flex: 1, paddingBottom: index < stops.length - 1 ? plain ? 8 : 16 : 0 }}>
-        {caption ? <Text style={{ color: c.dark ? c.muted : '#14532d', fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] }}>{caption}</Text> : null}
-        {place ? <Text numberOfLines={plain ? 2 : 1} style={{ color: c.dark ? c.ink : '#111111', fontSize: 15, lineHeight: 20, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{place}</Text> : null}
+        {caption ? <Text style={{ color: '#14532d', fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] }}>{caption}</Text> : null}
+        {place ? <Text numberOfLines={plain ? 2 : 1} style={{ color: '#111111', fontSize: 15, lineHeight: 20, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{place}</Text> : null}
       </View>
     </View>)}
   </View>;
@@ -106,7 +106,7 @@ export function Deck({ cards, layout, noun }: { cards: DeckCard[]; layout: Layou
     });
   };
   const label = [card.label ?? card.title, card.status, ...card.stops.flatMap(stop => [stop.caption, stop.place])].filter(Boolean).join(', ');
-  const surface = [styles.card, { backgroundColor: c.dark ? '#1d5c4a' : tones[index % tones.length] }];
+  const surface = [styles.card, { backgroundColor: tones[index % tones.length] }];
   const content = <>
     {/* Organic blob intruding from the right edge, as on the reference lesson card. */}
     <Svg pointerEvents="none" accessible={false} style={{ position: 'absolute', right: -46, top: -30 }} width={190} height={190} viewBox="0 0 190 190">
@@ -116,7 +116,7 @@ export function Deck({ cards, layout, noun }: { cards: DeckCard[]; layout: Layou
     <View style={parcelStyles.row}>
       <View style={[parcelStyles.row, { flex: 1, minWidth: 0 }]}>
         <View style={[parcelStyles.disc, { backgroundColor: 'rgba(255,255,255,0.85)' }]}><card.icon size={22} color='#056354' /></View>
-        <Text numberOfLines={2} style={{ flexShrink: 1, minWidth: 0, color: c.dark ? '#f4fbf7' : '#063d33', fontSize: width < 350 ? 16 : 18, lineHeight: 24, fontWeight: '700' }}>{card.title}</Text>
+        <Text numberOfLines={2} style={{ flexShrink: 1, minWidth: 0, color: '#063d33', fontSize: width < 350 ? 16 : 18, lineHeight: 24, fontWeight: '700' }}>{card.title}</Text>
       </View>
       {card.pill ? <View style={styles.status}>{card.pill}</View> : null}
     </View>
@@ -129,7 +129,7 @@ export function Deck({ cards, layout, noun }: { cards: DeckCard[]; layout: Layou
     <View style={{ paddingBottom: edges ? edges * 16 + 20 : 0 }}>
       {Array.from({ length: edges }, (_, n) => edges - n).map(edge => (
         <View key={edge} pointerEvents="none" style={[styles.edge, { left: 14 * edge, right: 14 * edge, borderColor: c.line,
-          bottom: (edges - edge) * 16 + 20, backgroundColor: c.dark ? c.tile : tones[((index + edge) % cards.length) % tones.length] }]} />
+          bottom: (edges - edge) * 16 + 20, backgroundColor: tones[((index + edge) % cards.length) % tones.length] }]} />
       ))}
       <DeckGesture enabled={edges > 0} onSwipe={next}>
         <Animated.View style={{ opacity, transform: [{ translateX: offset }, { translateY: rise }] }}>

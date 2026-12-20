@@ -210,6 +210,7 @@ export function GymHome({ rib, home, classes, refresh, openPass }: {
       open: classes,
       revision: item,
     }));
+  const nextBooking = (home.class_bookings ?? []).filter(item => !hasStarted(item, clock)).sort(byClassTime)[0];
   const membership = home.membership;
   if (membership) {
     const days = dayDiff(membership.ends_on, today);
@@ -242,7 +243,9 @@ export function GymHome({ rib, home, classes, refresh, openPass }: {
   const hasActivity = home.checkins !== undefined || !!home.visits_by_week?.length;
   return (
     <>
-      <RequestActions rib={rib} first={[{ label: 'Book a class', icon: SolidCalendar, onPress: classes }]} />
+      <RequestActions rib={rib} first={[{ label: 'Book a class', icon: SolidCalendar, onPress: classes,
+        detail: nextBooking ? 'Next: ' + nextBooking.name + ' · ' + rib.date(nextBooking.on_date) + ' ' + nextBooking.starts_at.slice(0, 5)
+          : membership ? membership.plan_name : undefined }]} />
       <Entrance>
         <Text accessibilityRole="header" style={[c.heading, { color: c.ink, marginBottom: space.sm }]}>My membership</Text>
         {cards.length ? <Deck layout={rib.config.layout} noun="card" cards={cards} /> :

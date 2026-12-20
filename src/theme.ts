@@ -62,10 +62,11 @@ export function setThemeMode(next: ThemeMode) {
 // Reference system (Schedule Management Platform): white cards (`paper`) on a white page in
 // light mode — separated only by a 1px pale-mint hairline (`edge`/`line`) and spacing, never
 // grey fills and never shadows. Mint primary, deep teal hero, coral selection accent, near-black
-// ink. `tile`/`chip` is the stronger pale-mint icon square/pill that sits on a white card (deep
-// teal fill with mint ink in dark mode, where cards stay deep tinted instead of white).
+// ink. `tile`/`chip` is the stronger pale-mint icon square/pill that sits on a white card.
+// Dark mode is Spotify-like black: near-black page, black/charcoal cards separated by tone
+// step and a dark hairline, white ink, muted grey secondary, mint/coral accents, no shadows.
 const light = { dark: false, page: '#ffffff', paper: '#ffffff', tile: '#d9f0e2', chip: '#d9f0e2', chipInk: '#056354', ink: '#111111', muted: '#52605a', subtle: '#5c6862', line: '#cde9d8', focus: '#ff6b3d', cta: '#55c48d', ctaInk: '#063d33', success: '#178a5b', danger: '#c93a22' };
-const dark = { dark: true, page: '#0a2e28', paper: '#123f35', tile: '#1d5244', chip: '#1d5244', chipInk: '#7fe0b2', ink: '#f4fbf7', muted: '#b9cdc4', subtle: '#a8bfb4', line: '#2a5f50', focus: '#ff8a5c', cta: '#55c48d', ctaInk: '#063d33', success: '#55c48d', danger: '#ff8a70' };
+const dark = { dark: true, page: '#121212', paper: '#1f1f1f', tile: '#2a2a2a', chip: '#2a2a2a', chipInk: '#7fe0b2', ink: '#ffffff', muted: '#b3b3b3', subtle: '#a7a7a7', line: '#333333', focus: '#ff8a5c', cta: '#55c48d', ctaInk: '#063d33', success: '#55c48d', danger: '#ff8a70' };
 export const white = '#ffffff';
 /** White fill used for the selected segment/chip on dark business screens, with navy ink. */
 export const labelledTabColors = { fill: '#55c48d', ink: '#063d33', inactive: white };
@@ -93,8 +94,8 @@ export function useTheme() {
     // On dark pages a black primary would vanish, so it becomes the page ink.
     primary: design ? design.primary : '#2da36f',
     onBand,
-    /** White card on white page: 1px pale-mint hairline, no shadow. Dark cards are tinted, no edge needed. */
-    edge: (base.dark ? {} : { borderWidth: 1, borderColor: base.line }) as ViewStyle,
+    /** 1px hairline, no shadow: pale mint on white (light), dark charcoal on black cards (dark). */
+    edge: { borderWidth: 1, borderColor: base.line } as ViewStyle,
   };
   if (!onBand || !design) return theme;
   return { ...theme, edge: {} as ViewStyle, ink: design.bandInk, muted: design.bandInk + 'd9', subtle: design.bandInk + 'b3', line: design.bandInk + '2e', paper: design.band, tile: design.bandInk + '1f' };

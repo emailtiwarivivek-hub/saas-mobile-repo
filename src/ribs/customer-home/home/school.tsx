@@ -443,11 +443,16 @@ export function SchoolHome({ rib, home, timetable, fees, openPass }: {
   const recordedDays = attendance?.days.filter(day => day.on_date <= clock.day) ?? [];
   const recorded = new Set(recordedDays.map(day => day.on_date)).size;
   const amount = total(home.fees_due ?? []);
+  const nextLesson = upcoming[0];
+  const timetableDetail = nextLesson
+    ? (nextToday ? 'Next ' : weekdays[nextLesson.weekday - 1].slice(0, 3) + ' ') + nextLesson.starts_at.slice(0, 5) + ' ' + nextLesson.subject
+    : lessons.length ? lessons.length + (lessons.length === 1 ? ' lesson today' : ' lessons today') : undefined;
+  const feesDetail = amount > 0 ? (hidden ? hiddenFigure : rib.shortMoney(amount) + ' due') : 'All clear';
   return (
     <>
       <RequestActions rib={rib} first={[
-        { label: 'Timetable', icon: SolidCalendar, onPress: () => timetable() },
-        { label: 'Fees', icon: SolidWallet, onPress: fees },
+        { label: 'Timetable', detail: timetableDetail, icon: SolidCalendar, onPress: () => timetable() },
+        { label: 'Fees', detail: feesDetail, icon: SolidWallet, onPress: fees },
       ]} />
       <Entrance>
         <View style={[styles.inline, { justifyContent: 'space-between' }]}>

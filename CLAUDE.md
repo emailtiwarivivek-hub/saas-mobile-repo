@@ -41,12 +41,14 @@ Platform"): friendly playful flat design, white space, soft geometry, organic bl
 - **Colour:** mint (`#55c48d`, dark teal text) primary, deep teal (`#056354`) hero/header, coral (`#ff6b3d`,
   near-black text) selection/active, flat coral/periwinkle/amber/mint shortcut cards, white cards
   on a white background in light mode (never grey or tinted; grey is muted text only), stronger pale-mint
-  tiles/chips, near-black ink. Dark mode is deep teal with deep tinted cards and mint/coral accents.
+  tiles/chips, near-black ink. Dark mode is Spotify-like black: near-black page (`#121212`),
+  black/charcoal cards (`#1f1f1f`), white ink, muted grey secondary, mint/coral accents, black
+  header and tab bar. A lone/odd-last shortcut tile spans full width as a wide horizontal tile.
   No gradients.
 - **Radius:** sheets 28, cards 17, buttons 14, chips 12, icon buttons 14; pills only for status badges/nav dot.
 - **Flat:** no shadows anywhere; white cards separate from the white background by a 1px pale-mint hairline and spacing; organic blob corners on colour cards.
 - **Contrast:** muted/subtle pass AA; dark text on mint/coral/amber fills, white only on deep teal/navy.
-- **Home:** teal illustrated header (greeting, 3D object, blobs) with white sheet overlapping; mint live-status
+- **Home:** teal illustrated header (black in dark mode; greeting, 3D object, blobs) with sheet overlapping; mint live-status
   card; bold section headings with grey subtitles; per-industry signature layouts (see DESIGN.md).
 - **Schedule screens:** big date numeral, week strip with coral selected day, time column + card rows,
   active filled mint, upcoming white with mint hairline. Bottom nav: active coral + dot, small labels kept.
