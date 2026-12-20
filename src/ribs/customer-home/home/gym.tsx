@@ -135,7 +135,7 @@ function WeekStrip({ rib, weeks, days, today, checkInCount, hasCheckIns }: {
           return (
             <View key={cell.day} accessible accessibilityLabel={label}
               style={[styles.cell, {
-                backgroundColor: cell.isToday ? c.primary : visited ? c.chip : c.paper,
+                backgroundColor: cell.isToday ? '#ff6b3d' : visited ? c.chip : c.paper,
                 borderColor: cell.isToday ? c.primary : visited ? c.chipInk : c.line,
               }]}>
               <Text style={[type.caption, { color: cell.isToday ? fg : c.muted, fontWeight: '600' }]}>{cell.label}</Text>
@@ -310,9 +310,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   body: { flex: 1 },
   stack: { gap: space.md },
-  pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: space.sm, paddingVertical: 2 },
+  pill: { borderWidth: 0, borderRadius: 999, paddingHorizontal: space.sm, paddingVertical: 2 },
   stripHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
   strip: { flexDirection: 'row', gap: space.xs },
-  cell: { flex: 1, minHeight: 64, borderWidth: 1, borderRadius: 8, borderCurve: 'continuous',
+  cell: { flex: 1, minHeight: 64, borderWidth: 0, borderRadius: 12, borderCurve: 'continuous',
     alignItems: 'center', justifyContent: 'center', paddingVertical: space.xs, gap: 2 },
 });

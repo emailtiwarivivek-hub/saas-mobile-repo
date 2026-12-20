@@ -19,7 +19,7 @@ function Segment({ on }: { on: boolean }) {
   const c = useTheme();
   const filled = useTransition(on ? 1 : 0, false);
   return <Animated.View style={[styles.segment, {
-    backgroundColor: filled.interpolate({ inputRange: [0, 1], outputRange: [c.line, c.dark ? c.ink : '#1d4ed8'] }),
+    backgroundColor: filled.interpolate({ inputRange: [0, 1], outputRange: [c.line, '#ff6b3d'] }),
   }]} />;
 }
 
@@ -35,12 +35,12 @@ export function WelcomeView({ start }: { start: () => void }) {
   const next = () => last ? start() : pager.current?.scrollTo({ x: (page + 1) * width, animated: reduced === false });
 
   return <View style={[styles.root, { backgroundColor: introBackdrop(c.dark) }]}>
-    <StatusBar style={c.dark ? 'light' : 'dark'} />
+    <StatusBar style="light" />
     <ScrollView alwaysBounceVertical={false} contentInsetAdjustmentBehavior="never" showsVerticalScrollIndicator={false} contentContainerStyle={styles.grow}>
       <View style={[styles.header, { paddingTop: insets.top + space.md, paddingLeft: insets.left + space.xl, paddingRight: insets.right + space.lg }]}>
         <IntroBrand />
         {last ? null : <Pressable accessibilityRole="button" accessibilityLabel="Skip the introduction" onPress={start} style={styles.skip}>
-          <Text style={[styles.skipText, { color: c.muted }]}>Skip</Text></Pressable>}
+          <Text style={[styles.skipText, { color: '#c9ead9' }]}>Skip</Text></Pressable>}
       </View>
       <View style={styles.stage}>
         <Artwork swipe={swipe} />
@@ -55,7 +55,7 @@ export function WelcomeView({ start }: { start: () => void }) {
         </Animated.ScrollView>
       </View>
       <View style={[styles.sheet, {
-        backgroundColor: c.paper, borderTopColor: c.line,
+        backgroundColor: c.dark ? c.paper : '#ffffff',
         paddingLeft: insets.left + space.xl, paddingRight: insets.right + space.xl,
         paddingBottom: Math.max(space.xxl, insets.bottom + space.sm),
       }]}>
@@ -68,8 +68,8 @@ export function WelcomeView({ start }: { start: () => void }) {
             <Entrance><Text style={[styles.text, { color: c.muted }]}>{pages[page].text}</Text></Entrance>
           </EntranceGroup></View>
           <Pressable accessibilityRole="button" onPress={next}
-            style={[styles.button, { backgroundColor: c.cta }]}>
-            <Text style={[styles.buttonText, { color: c.ctaInk }]}>{last ? 'Get started' : 'Next'}</Text>
+            style={[styles.button, { backgroundColor: '#ff6b3d' }]}>
+            <Text style={[styles.buttonText, { color: '#111111' }]}>{last ? 'Get started' : 'Next'}</Text>
           </Pressable>
         </View>
       </View>
@@ -84,14 +84,14 @@ const styles = StyleSheet.create({
   skip: { minWidth: 56, minHeight: 44, paddingHorizontal: space.md, alignItems: 'center', justifyContent: 'center' },
   skipText: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
   stage: { flexGrow: 1, minHeight: 240, marginVertical: space.md, overflow: 'hidden' },
-  sheet: { paddingTop: space.xl, borderTopWidth: 1, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderCurve: 'continuous' },
+  sheet: { paddingTop: space.xl, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderCurve: 'continuous' },
   body: { width: '100%', maxWidth: size.form, alignSelf: 'center' },
   segments: { flexDirection: 'row', gap: space.sm },
   segment: { width: 32, height: 4, borderRadius: 2 },
   copy: { marginTop: space.lg, marginBottom: 40 },
   copyShort: { marginBottom: space.xl },
-  title: { fontSize: 30, lineHeight: 36, fontWeight: '600', letterSpacing: -0.6 },
+  title: { fontSize: 30, lineHeight: 37, fontWeight: '700', letterSpacing: -0.6 },
   text: { fontSize: 15, lineHeight: 22, minHeight: 44, marginTop: space.sm },
-  button: { minHeight: 56, paddingHorizontal: space.xl, paddingVertical: space.md, borderRadius: 12, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-  buttonText: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  button: { minHeight: 58, paddingHorizontal: space.xl, paddingVertical: space.md, borderRadius: 16, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  buttonText: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
 });

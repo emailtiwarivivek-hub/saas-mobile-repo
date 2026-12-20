@@ -21,7 +21,7 @@ export function AuthLayout({ children, back }: { children: ReactNode; back?: () 
     return () => { show.remove(); hide.remove(); };
   }, [ios]);
   return <View style={[styles.root, { backgroundColor: introBackdrop(c.dark) }]}>
-    <StatusBar style={c.dark ? 'light' : 'dark'} />
+    <StatusBar style="light" />
     <KeyboardAvoidingView behavior={ios ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} style={styles.fill}>
     <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="never" alwaysBounceVertical={false} contentContainerStyle={styles.scrollContent}>
       {/* The header area fills the space above the sheet so the sheet sits flush at the bottom with no empty gap. */}
@@ -34,7 +34,7 @@ export function AuthLayout({ children, back }: { children: ReactNode; back?: () 
         paddingRight: insets.right + (back ? 16 : 24),
       }}>
         <View style={styles.headerRow}>
-          {back ? <IconButton label="Go back" onPress={close}><ArrowLeft color={c.ink} size={20}/></IconButton> : null}
+          {back ? <IconButton dark label="Go back" onPress={close}><ArrowLeft color="#ffffff" size={20}/></IconButton> : null}
           <IntroBrand />
         </View>
         <View style={[styles.art, { top: insets.top + 68 }]}><Artwork /></View>
@@ -44,7 +44,7 @@ export function AuthLayout({ children, back }: { children: ReactNode; back?: () 
           paddingLeft: insets.left + 24,
           paddingRight: insets.right + 24,
           paddingBottom: keyboard ? 16 : Math.max(24, insets.bottom + 12),
-          backgroundColor: c.paper,
+          backgroundColor: c.dark ? c.paper : '#ffffff',
         }]}><IntroType.Provider value>{children}</IntroType.Provider></View>
       </Sheet>
     </ScrollView>
@@ -63,6 +63,6 @@ const styles = StyleSheet.create({
 
 /** Left-aligned editorial title and sentence on the sheet, as on get started. */
 export const introCopy = {
-  title: { fontSize: 30, lineHeight: 36, fontWeight: '600', letterSpacing: -0.6 },
+  title: { fontSize: 30, lineHeight: 37, fontWeight: '700', letterSpacing: -0.6 },
   text: { fontSize: 15, lineHeight: 22 },
 } as const;

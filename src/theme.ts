@@ -59,13 +59,14 @@ export function setThemeMode(next: ThemeMode) {
   void write.catch(() => undefined);
 }
 
-// Pale page, white cards, navy ink, Blade blue primary actions, flat 1px-bordered surfaces in both modes.
-// `chip`/`chipInk` is the pale-blue icon square (deep blue tint with pale ink in dark mode).
-const light = { dark: false, page: '#f7f9fc', paper: '#ffffff', tile: '#eef4fe', chip: '#e3edfd', chipInk: '#1d4ed8', ink: '#0b1e4b', muted: '#46597e', subtle: '#5b6e94', line: '#d9e2f0', focus: '#1d4ed8', cta: '#1d4ed8', ctaInk: '#ffffff', success: '#146c3a', danger: '#c2255c' };
-const dark = { dark: true, page: '#161616', paper: '#1c1c1c', tile: '#272727', chip: '#1e2c47', chipInk: '#a9c6f5', ink: '#ededed', muted: '#b8b8b8', subtle: '#a3a3a3', line: '#303030', focus: '#ffffff', cta: '#ededed', ctaInk: '#161616', success: '#4cc27f', danger: '#ff6b9a' };
+// Reference system (Schedule Management Platform): white page, warm-grey flat cards, mint primary,
+// deep teal hero, coral selection accent, near-black ink. Separation by colour/spacing, not borders.
+// `chip`/`chipInk` is the pale-mint icon square (deep teal tint with mint ink in dark mode).
+const light = { dark: false, page: '#ffffff', paper: '#f7f7f5', tile: '#e7f7ee', chip: '#e7f7ee', chipInk: '#056354', ink: '#111111', muted: '#5f6b66', subtle: '#6b7671', line: '#eef0ec', focus: '#ff6b3d', cta: '#55c48d', ctaInk: '#063d33', success: '#178a5b', danger: '#c93a22' };
+const dark = { dark: true, page: '#0d2420', paper: '#17332d', tile: '#1d4038', chip: '#1d4038', chipInk: '#7fe0b2', ink: '#f4fbf7', muted: '#b9cdc4', subtle: '#a8bfb4', line: '#24463d', focus: '#ff8a5c', cta: '#55c48d', ctaInk: '#063d33', success: '#55c48d', danger: '#ff8a70' };
 export const white = light.paper;
 /** White fill used for the selected segment/chip on dark business screens, with navy ink. */
-export const labelledTabColors = { fill: white, ink: '#0b1e4b', inactive: white };
+export const labelledTabColors = { fill: '#55c48d', ink: '#063d33', inactive: white };
 export const BusinessStyle = createContext<VerticalConfig | null>(null);
 /** True inside a business's dark focal band: text and lines switch to the band's ink. */
 export const OnBand = createContext(false);
@@ -88,13 +89,13 @@ export function useTheme() {
     heading: { ...type.heading, ...design?.heading } as TextStyle,
     bodySize: design?.bodySize ?? 16,
     // On dark pages a black primary would vanish, so it becomes the page ink.
-    primary: design && !(base.dark && isDark(design.primary)) ? design.primary : base.dark ? base.ink : '#1d4ed8',
+    primary: design ? design.primary : '#2da36f',
     onBand,
-    /** Flat surfaces are separated by a 1px line only, in both modes. */
-    edge: { borderWidth: 1, borderColor: design?.palette?.[base.dark ? 'dark' : 'light']?.line ?? base.line } as ViewStyle,
+    /** Flat surfaces are separated by colour and spacing, not borders (reference system). */
+    edge: {} as ViewStyle,
   };
   if (!onBand || !design) return theme;
-  return { ...theme, edge: { borderWidth: 1, borderColor: design.bandInk + '33' } as ViewStyle, ink: design.bandInk, muted: design.bandInk + 'd9', subtle: design.bandInk + 'b3', line: design.bandInk + '2e', paper: design.band, tile: design.bandInk + '1f' };
+  return { ...theme, edge: {} as ViewStyle, ink: design.bandInk, muted: design.bandInk + 'd9', subtle: design.bandInk + 'b3', line: design.bandInk + '2e', paper: design.band, tile: design.bandInk + '1f' };
 }
 /** Readable text colour on a filled background. */
 export function inkOn(fill: string) {
@@ -124,13 +125,13 @@ export function isDark(hex: string) {
 }
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, section: 48 };
 export const size = { control: 48, mark: 36, form: 440, page: 680 };
-export const radius = 14;
-// No shadows anywhere: surfaces are separated by a 1px line only.
+export const radius = 17;
+// No shadows or hard borders: surfaces are separated by flat colour and spacing.
 export const shadow = {} as const;
 export const type = {
-  title: { fontSize: 34, lineHeight: 40, fontWeight: '600', letterSpacing: -0.8 },
-  brand: { fontSize: 28, lineHeight: 36, fontWeight: '600', letterSpacing: -0.6 },
-  heading: { fontSize: 22, lineHeight: 28, fontWeight: '600', letterSpacing: -0.3 },
+  title: { fontSize: 34, lineHeight: 40, fontWeight: '700', letterSpacing: -0.8 },
+  brand: { fontSize: 28, lineHeight: 36, fontWeight: '700', letterSpacing: -0.6 },
+  heading: { fontSize: 21, lineHeight: 27, fontWeight: '700', letterSpacing: -0.3 },
   text: { fontSize: 16, lineHeight: 24 },
   label: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
   caption: { fontSize: 12, lineHeight: 16 },

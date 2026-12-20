@@ -1,8 +1,8 @@
-/** The live-status cards Home leads with: white/paper, 1px border, navy ink, the diagonal Blade cut,
- *  one thing per card, swiped or tapped through, with the business's object plainly in the corner. */
+/** The live-status cards Home leads with: wide flat mint card (reference lesson card), organic blob
+ *  intruding from the right, dark ink, one thing per card, swiped or tapped through. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, PanResponder, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Svg, { Line } from 'react-native-svg';
+import Svg, { Circle, Ellipse, Line } from 'react-native-svg';
 import { animate, RefreshRow, useReducedMotion } from '../../../motion';
 import { Text } from '../../../text';
 import { useTheme } from '../../../theme';
@@ -41,26 +41,25 @@ function DeckStops({ stops, plain }: { stops: DeckStop[]; plain?: boolean }) {
     {stops.map(({ place, caption }, index) => <View key={index} style={{ flexDirection: 'row', gap: 12 }}>
       {plain ? null : <View style={{ alignItems: 'center', width: 14, paddingTop: 4 }}>
         {index === 0
-          ? <View style={[styles.dot, { backgroundColor: c.chipInk }]} />
-          : <View style={[styles.dot, { backgroundColor: c.paper, borderWidth: 2, borderColor: c.chipInk }]}>
-              <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: c.chipInk }} />
+          ? <View style={[styles.dot, { backgroundColor: '#056354' }]} />
+          : <View style={[styles.dot, { backgroundColor: c.paper, borderWidth: 2, borderColor: '#056354' }]}>
+              <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: '#056354' }} />
             </View>}
         {index < stops.length - 1 ? <DashedLine color={c.subtle} /> : null}
       </View>}
       <View style={{ flex: 1, paddingBottom: index < stops.length - 1 ? plain ? 8 : 16 : 0 }}>
-        {caption ? <Text style={{ color: c.muted, fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] }}>{caption}</Text> : null}
-        {place ? <Text numberOfLines={plain ? 2 : 1} style={{ color: c.ink, fontSize: 15, lineHeight: 20, fontWeight: '500', fontVariant: ['tabular-nums'] }}>{place}</Text> : null}
+        {caption ? <Text style={{ color: c.dark ? c.muted : '#14532d', fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] }}>{caption}</Text> : null}
+        {place ? <Text numberOfLines={plain ? 2 : 1} style={{ color: c.dark ? c.ink : '#111111', fontSize: 15, lineHeight: 20, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{place}</Text> : null}
       </View>
     </View>)}
   </View>;
 }
 
-/** A quiet pill for a deck card: pale-blue fill, hairline border, navy ink (deep tint in dark mode). */
+/** A quiet pill for a deck card: translucent white fill, deep teal ink. */
 export function DeckPill({ label, icon: Icon }: { label: string; icon?: ParcelIcon }) {
-  const c = useTheme();
-  return <View style={[parcelStyles.pill, { backgroundColor: c.chip, borderWidth: 1, borderColor: c.line }]}>
-    {Icon ? <Icon size={16} color={c.chipInk} /> : null}
-    <Text style={{ flexShrink: 1, color: c.ink, fontSize: 13, lineHeight: 18, fontWeight: '500', fontVariant: ['tabular-nums'] }}>{label}</Text>
+  return <View style={[parcelStyles.pill, { backgroundColor: 'rgba(255,255,255,0.85)' }]}>
+    {Icon ? <Icon size={16} color='#056354' /> : null}
+    <Text style={{ flexShrink: 1, color: '#063d33', fontSize: 13, lineHeight: 18, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{label}</Text>
   </View>;
 }
 
@@ -107,15 +106,17 @@ export function Deck({ cards, layout, noun }: { cards: DeckCard[]; layout: Layou
     });
   };
   const label = [card.label ?? card.title, card.status, ...card.stops.flatMap(stop => [stop.caption, stop.place])].filter(Boolean).join(', ');
-  const surface = [styles.card, { backgroundColor: c.dark ? c.paper : tones[index % tones.length], borderColor: c.line }];
+  const surface = [styles.card, { backgroundColor: c.dark ? '#1d5c4a' : tones[index % tones.length] }];
   const content = <>
-    {/* The Blade cut: one diagonal corner on the focal card, everything else quiet. Page-coloured, so it reads as a cut in both modes. */}
-    <View pointerEvents="none" accessible={false} style={{ position: 'absolute', top: -18, right: -18, width: 36, height: 36,
-      backgroundColor: c.page, transform: [{ rotate: '45deg' }] }} />
+    {/* Organic blob intruding from the right edge, as on the reference lesson card. */}
+    <Svg pointerEvents="none" accessible={false} style={{ position: 'absolute', right: -46, top: -30 }} width={190} height={190} viewBox="0 0 190 190">
+      <Ellipse cx={140} cy={70} rx={86} ry={76} fill="#056354" opacity={0.28} />
+      <Circle cx={168} cy={150} r={34} fill="#ffffff" opacity={0.22} />
+    </Svg>
     <View style={parcelStyles.row}>
       <View style={[parcelStyles.row, { flex: 1, minWidth: 0 }]}>
-        <View style={[parcelStyles.disc, { backgroundColor: c.chip }]}><card.icon size={22} color={c.chipInk} /></View>
-        <Text numberOfLines={2} style={{ flexShrink: 1, minWidth: 0, color: c.ink, fontSize: width < 350 ? 15 : 17, lineHeight: 22, fontWeight: '600' }}>{card.title}</Text>
+        <View style={[parcelStyles.disc, { backgroundColor: 'rgba(255,255,255,0.85)' }]}><card.icon size={22} color='#056354' /></View>
+        <Text numberOfLines={2} style={{ flexShrink: 1, minWidth: 0, color: c.dark ? '#f4fbf7' : '#063d33', fontSize: width < 350 ? 16 : 18, lineHeight: 24, fontWeight: '700' }}>{card.title}</Text>
       </View>
       {card.pill ? <View style={styles.status}>{card.pill}</View> : null}
     </View>
@@ -148,7 +149,7 @@ export function Deck({ cards, layout, noun }: { cards: DeckCard[]; layout: Layou
     {edges > 0 ? <View accessible pointerEvents="none" accessibilityLabel={`${index + 1} of ${cards.length}`} style={styles.indicator}>
       {cards.length > 6 ? <Text style={{ color: c.muted, fontSize: 12 }}>{index + 1} of {cards.length}</Text>
         : cards.map((item, n) => <View key={item.id} style={{ height: 4, width: index === n ? 24 : 12, borderRadius: 2,
-          backgroundColor: index === n ? c.chipInk : c.subtle + '59' }} />)}
+          backgroundColor: index === n ? '#ff6b3d' : c.subtle + '59' }} />)}
     </View> : null}
   </View>;
 }
@@ -167,8 +168,8 @@ function DeckGesture({ enabled, onSwipe, children }: { enabled: boolean; onSwipe
 }
 
 const styles = StyleSheet.create({
-  edge: { position: 'absolute', height: 80, borderRadius: 14, borderCurve: 'continuous', borderWidth: 1 },
-  card: { borderRadius: 14, borderCurve: 'continuous', borderWidth: 1, padding: 16, minHeight: 188, gap: 12, overflow: 'hidden' },
+  edge: { position: 'absolute', height: 80, borderRadius: 18, borderCurve: 'continuous' },
+  card: { borderRadius: 18, borderCurve: 'continuous', padding: 20, minHeight: 188, gap: 12, overflow: 'hidden' },
   status: { flexShrink: 1, maxWidth: '58%' },
   dot: { width: 13, height: 13, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
   indicator: { marginTop: -20, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },

@@ -668,7 +668,7 @@ const styles = StyleSheet.create({
   ledgerName: { flexShrink: 1, fontWeight: '600' },
   keyCard: { overflow: 'hidden', gap: space.md },
   bladeCut: { position: 'absolute', top: -21, right: -21, width: 42, height: 42, transform: [{ rotate: '45deg' }] },
-  keyPill: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, minHeight: 32, paddingHorizontal: space.md, borderWidth: 1, borderRadius: 999 },
+  keyPill: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, minHeight: 32, paddingHorizontal: space.md, borderWidth: 0, borderRadius: 999 },
   keyDot: { width: 8, height: 8, borderRadius: 4 },
   keyRoomRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   keyRoom: { fontSize: 40, lineHeight: 44, fontWeight: '600', letterSpacing: -0.8 },

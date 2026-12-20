@@ -39,13 +39,13 @@ function LessonRow({ lesson, highlight }: { lesson: Lesson; highlight: boolean }
       accessibilityLabel={[highlight ? 'Next lesson' : undefined, lesson.subject,
         lesson.starts_at.slice(0, 5) + ' to ' + lesson.ends_at.slice(0, 5), meta || undefined].filter(Boolean).join(', ')}
       style={[styles.lesson, {
-        backgroundColor: highlight ? c.chip : c.paper,
-        borderColor: c.line, borderLeftColor: highlight ? c.chipInk : c.line,
-        borderLeftWidth: highlight ? 3 : 1, borderRadius: c.cardRadius,
+        backgroundColor: highlight ? '#55c48d' : c.paper,
+        borderColor: 'transparent', borderLeftColor: 'transparent',
+        borderLeftWidth: 0, borderRadius: c.cardRadius,
       }]}
     >
       <View style={styles.lessonTime}>
-        <Text style={[type.mono, styles.lessonStart, { color: highlight ? c.chipInk : c.ink }]}>
+        <Text style={[type.mono, styles.lessonStart, { color: highlight ? '#063d33' : c.ink }]}>
           {lesson.starts_at.slice(0, 5)}
         </Text>
         <Text style={[type.caption, type.mono, { color: c.muted }]}>{lesson.ends_at.slice(0, 5)}</Text>
@@ -56,8 +56,8 @@ function LessonRow({ lesson, highlight }: { lesson: Lesson; highlight: boolean }
         {meta ? <Copy muted>{meta}</Copy> : null}
       </View>
       {highlight ? (
-        <View style={[styles.pill, { backgroundColor: c.chip, borderColor: c.chipInk + '40' }]}>
-          <Text style={[type.label, { color: c.chipInk, fontWeight: '600' }]}>Next</Text>
+        <View style={[styles.pill, { backgroundColor: 'rgba(255,255,255,0.85)' }]}>
+          <Text style={[type.label, { color: '#063d33', fontWeight: '700' }]}>Next</Text>
         </View>
       ) : null}
     </View>
@@ -93,7 +93,7 @@ export function TimetableRouter({ rib, home, day = null }: { rib: Portal; home: 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayStrip}>
           {days.map((d) => {
             const isSelected = d.weekday === active.weekday;
-            const fg = isSelected ? c.ctaInk : c.ink;
+            const fg = isSelected ? '#111111' : c.ink;
             const isToday = d.weekday === today;
             return (
               <View key={d.weekday} style={styles.daySlot}>
@@ -104,7 +104,7 @@ export function TimetableRouter({ rib, home, day = null }: { rib: Portal; home: 
                   accessibilityLabel={`${d.name}${isToday ? ', today' : ''}, ${d.lessons.length} ${d.lessons.length === 1 ? 'lesson' : 'lessons'}`}
                   onPress={() => setPicked(d.weekday)}
                   style={[styles.dayCell, {
-                    backgroundColor: isSelected ? c.primary : d.lessons.length ? c.chip : c.paper,
+                    backgroundColor: isSelected ? '#ff6b3d' : d.lessons.length ? c.chip : c.paper,
                     borderColor: isSelected || isToday ? c.primary : c.line,
                   }]}
                 >
@@ -492,11 +492,11 @@ export function SchoolHome({ rib, home, timetable, fees, openPass }: {
                 const isToday = i + 1 === today;
                 return (
                   <View key={name} accessible={false} style={[styles.weekCell, {
-                    backgroundColor: isToday ? c.primary : count ? c.chip : c.paper,
+                    backgroundColor: isToday ? '#ff6b3d' : count ? c.chip : c.paper,
                     borderColor: isToday ? c.primary : count ? c.chipInk : c.line,
                   }]}>
-                    <Text style={[type.caption, { color: isToday ? c.ctaInk : c.muted, fontWeight: '600' }]}>{name.slice(0, 3)}</Text>
-                    <Text style={[type.text, type.mono, { color: isToday ? c.ctaInk : count ? c.ink : c.subtle, fontWeight: '600' }]}>{count}</Text>
+                    <Text style={[type.caption, { color: isToday ? '#111111' : c.muted, fontWeight: '600' }]}>{name.slice(0, 3)}</Text>
+                    <Text style={[type.text, type.mono, { color: isToday ? '#111111' : count ? c.ink : c.subtle, fontWeight: '600' }]}>{count}</Text>
                   </View>
                 );
               })}
@@ -518,8 +518,8 @@ const styles = StyleSheet.create({
   homeworkRow: { borderTopWidth: 1 },
   homeworkTitle: { flexDirection: 'row', gap: space.sm, alignItems: 'center', minHeight: 44, paddingVertical: space.xs },
   inline: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
-  pill: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 999, paddingHorizontal: space.sm, paddingVertical: 2 },
-  lesson: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderWidth: 1, borderCurve: 'continuous',
+  pill: { alignSelf: 'flex-start', borderWidth: 0, borderRadius: 999, paddingHorizontal: space.sm, paddingVertical: 2 },
+  lesson: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderWidth: 0, borderCurve: 'continuous',
     paddingHorizontal: space.md, paddingVertical: space.sm, minHeight: 60 },
   lessonTime: { width: 52, gap: 2 },
   lessonStart: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
@@ -528,9 +528,9 @@ const styles = StyleSheet.create({
   dayStrip: { flexGrow: 1, gap: space.xs },
   daySlot: { flex: 1, minWidth: 44 },
   dayCell: { minHeight: 56, paddingVertical: space.sm, paddingHorizontal: space.xs, alignItems: 'center',
-    justifyContent: 'center', borderWidth: 1, borderRadius: 8, borderCurve: 'continuous', gap: 2 },
+    justifyContent: 'center', borderWidth: 0, borderRadius: 12, borderCurve: 'continuous', gap: 2 },
   strip: { flexDirection: 'row', gap: space.xs },
-  weekCell: { flex: 1, minHeight: 56, borderWidth: 1, borderRadius: 8, borderCurve: 'continuous',
+  weekCell: { flex: 1, minHeight: 56, borderWidth: 0, borderRadius: 12, borderCurve: 'continuous',
     alignItems: 'center', justifyContent: 'center', paddingVertical: space.xs, gap: 2 },
   calendar: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.sm },
   dayDot: { width: '10%', alignItems: 'center' },

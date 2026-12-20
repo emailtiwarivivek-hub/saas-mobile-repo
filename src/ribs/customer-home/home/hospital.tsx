@@ -88,9 +88,9 @@ const HospitalBillRow = memo(function HospitalBillRow({ rib, number, title, amou
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
   billRow: { paddingBottom: space.sm },
-  target: { flexGrow: 1, flexBasis: '28%', borderWidth: 1, borderCurve: 'continuous', padding: space.md, gap: space.xs },
+  target: { flexGrow: 1, flexBasis: '28%', borderWidth: 0, borderCurve: 'continuous', padding: space.md, gap: space.xs },
   allergy: { borderLeftWidth: 3, paddingLeft: space.sm },
-  pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: space.sm, paddingVertical: 2 },
+  pill: { borderWidth: 0, borderRadius: 999, paddingHorizontal: space.sm, paddingVertical: 2 },
   stack: { gap: space.sm },
   body: { flex: 1 },
 });

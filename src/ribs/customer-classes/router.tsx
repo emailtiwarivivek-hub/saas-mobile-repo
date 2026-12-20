@@ -34,7 +34,7 @@ function spotsOf(item: GymClass, bookedByMe: boolean) {
 
 function SpotsText({ spots }: { spots: NonNullable<ReturnType<typeof spotsOf>> }) {
   const c = useTheme();
-  return <Text style={[type.label, type.mono, { color: spots.low ? c.primary : c.muted, fontWeight: spots.low ? '600' : '500' }]}>{spots.text}</Text>;
+  return <Text style={[type.label, type.mono, { color: spots.low ? '#e4572e' : c.muted, fontWeight: spots.low ? '600' : '500' }]}>{spots.text}</Text>;
 }
 
 function BookedPill() {
@@ -52,7 +52,7 @@ function ClassLedgerRow({ item, booked, started, dateLabel, footer }: {
   const spots = spotsOf(item, booked);
   const meta = [item.trainer, item.site].filter(Boolean).join(' · ');
   return (
-    <View style={[styles.ledger, { backgroundColor: c.paper, borderColor: c.line, borderRadius: c.cardRadius }]}>
+    <View style={[styles.ledger, { backgroundColor: booked ? '#e7f7ee' : c.paper, borderRadius: c.cardRadius }]}>
       <View style={styles.ledgerMain}>
         <View style={styles.timeCol}>
           <Text style={[type.mono, styles.time, { color: started ? c.muted : c.ink }]}>{item.starts_at.slice(0, 5)}</Text>
@@ -222,7 +222,7 @@ export function CustomerClassesRouter({
             const hasBooking = bookedDays.has(day);
             const weekday = weekdayFormat.format(new Date(day));
             const dateNum = Number(day.slice(8));
-            const fg = selected ? c.ctaInk : c.ink;
+            const fg = selected ? '#111111' : c.ink;
             const isToday = day === clock.day;
             return (
               <View key={day} style={styles.daySlot}>
@@ -233,7 +233,7 @@ export function CustomerClassesRouter({
                   accessibilityLabel={weekday + ', ' + rib.date(day) + (isToday ? ', today' : '') + (hasBooking ? ', booked' : '')}
                   onPress={() => setPicked(day)}
                   style={[styles.dayCell, {
-                    backgroundColor: selected ? c.primary : hasBooking ? c.chip : c.paper,
+                    backgroundColor: selected ? '#ff6b3d' : hasBooking ? c.chip : c.paper,
                     borderColor: selected || isToday ? c.primary : c.line,
                   }]}
                 >
@@ -284,8 +284,8 @@ const styles = StyleSheet.create({
   body: { flex: 1, gap: 2 },
   stack: { gap: space.sm, marginTop: space.sm },
   leading: { alignSelf: 'flex-start' },
-  pill: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 999, paddingHorizontal: space.sm, paddingVertical: 2 },
-  ledger: { borderWidth: 1, borderCurve: 'continuous', overflow: 'hidden' },
+  pill: { alignSelf: 'flex-start', borderWidth: 0, borderRadius: 999, paddingHorizontal: space.sm, paddingVertical: 2 },
+  ledger: { borderWidth: 0, borderCurve: 'continuous', overflow: 'hidden' },
   ledgerMain: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, minHeight: 64 },
   ledgerFooter: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm,
     borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: space.md, paddingVertical: space.sm },
@@ -295,6 +295,6 @@ const styles = StyleSheet.create({
   dayStrip: { gap: space.sm, paddingVertical: space.xs },
   daySlot: { alignItems: 'center', gap: space.xs },
   dayCell: { minWidth: 52, minHeight: 60, paddingHorizontal: space.md, paddingVertical: space.sm,
-    alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 8, borderCurve: 'continuous' },
+    alignItems: 'center', justifyContent: 'center', borderWidth: 0, borderRadius: 12, borderCurve: 'continuous' },
   bookingDot: { width: space.sm, height: space.sm, borderRadius: space.xs },
 });
