@@ -72,7 +72,7 @@ export function Deck({ cards, layout, noun }: { cards: DeckCard[]; layout: Layou
   const card = cards[index];
   if (found < 0) choose(card.id);
   // Black would vanish on the dark page, so it lifts to charcoal there.
-  const tones = deckTones[layout].map(tone => c.dark && tone === '#111111' ? '#2a2a2a' : tone);
+  const tones = deckTones[layout].map(tone => c.dark && tone === '#212121' ? '#363636' : tone);
   // The object sits plainly in the corner, smaller than the words; large text needs the room more.
   const size = Math.max(72, (width < 380 ? 96 : 120) / Math.max(1, fontScale));
   const edges = Math.min(cards.length - 1, 2);

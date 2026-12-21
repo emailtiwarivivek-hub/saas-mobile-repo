@@ -86,7 +86,7 @@ export function EmptyState({ text, action }: { text: string; action?: ReactNode 
 
 export function Brand({ onPaper = false }: { onPaper?: boolean }) {
   const c = useTheme();
-  return <View style={row}><View style={[center, { width: 44, height: 44, borderRadius: 22, backgroundColor: c.dark ? '#ffffff' : '#111111' }]}>
+  return <View style={row}><View style={[center, { width: 44, height: 44, borderRadius: 22, backgroundColor: c.dark ? '#ffffff' : '#212121' }]}>
     <Image accessible={false} source={require('../assets/razorbill-black.png')} style={{ width: size.mark, height: size.mark }} /></View>
     <Text style={[type.brand, { color: onPaper ? c.ink : '#fff' }]}>Blade</Text></View>;
 }
@@ -206,7 +206,7 @@ export function BadgeIconButton({ icon: Icon, badge = false, onPress, accessibil
   const accent = config ? (c.dark || dark ? config.tint : config.accent) : (dark ? '#ffffff' : c.primary);
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} hitSlop={4} onPress={onPress}
     style={[center, outlined
-      ? { width: 48, height: 48, borderRadius: 14, borderCurve: 'continuous', backgroundColor: dark ? '#2a2a2a' : c.paper }
+      ? { width: 48, height: 48, borderRadius: 14, borderCurve: 'continuous', backgroundColor: dark ? '#363636' : c.paper }
       : dark
       ? { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)' }
       : { width: 44, height: 44, borderRadius: 14, backgroundColor: c.paper, ...c.edge }]}>
@@ -344,7 +344,7 @@ export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab;
   const c = useTheme();
   const insets = useSafeAreaInsets();
   return <View accessibilityRole="tablist" style={[uiStyles.tabBar,
-    { backgroundColor: c.dark ? '#000000' : c.paper, borderTopColor: c.line, paddingBottom: Math.max(insets.bottom, space.xs) }]}>
+    { backgroundColor: c.dark ? '#181818' : c.paper, borderTopColor: c.line, paddingBottom: Math.max(insets.bottom, space.xs) }]}>
     {tabs.map(tab => {
       const Icon = tabIcons[tab];
       const selected = tab === active;

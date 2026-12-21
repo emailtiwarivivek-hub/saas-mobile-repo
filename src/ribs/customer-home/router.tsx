@@ -387,14 +387,14 @@ export function CustomerHomeRouter({
             paddingTop: insets.top + space.md,
             paddingBottom: isHome ? 44 : 40,
             paddingHorizontal: 20,
-            backgroundColor: c.dark ? '#121212' : '#111111',
+            backgroundColor: c.dark ? '#181818' : '#212121',
             overflow: 'hidden',
           }}
         >
           <Svg pointerEvents="none" accessible={false} style={{ position: 'absolute', right: -30, top: -20 }} width={230} height={isHome ? 190 : 130} viewBox={isHome ? '0 0 230 190' : '0 0 230 130'}>
-            <Ellipse cx={165} cy={isHome ? 55 : 35} rx={95} ry={70} fill={c.dark ? '#1f1f1f' : '#262626'} />
+            <Ellipse cx={165} cy={isHome ? 55 : 35} rx={95} ry={70} fill={c.dark ? '#222222' : '#2c2c2c'} />
             <Circle cx={205} cy={isHome ? 130 : 95} r={42} fill="#ffffff" opacity={c.dark ? 0.08 : 0.12} />
-            {isHome ? <Ellipse cx={40} cy={165} rx={70} ry={34} fill={c.dark ? '#1f1f1f' : '#262626'} opacity={0.7} /> : null}
+            {isHome ? <Ellipse cx={40} cy={165} rx={70} ry={34} fill={c.dark ? '#222222' : '#2c2c2c'} opacity={0.7} /> : null}
           </Svg>
           {isHome ? <>
             {/* Object sits wholly in the teal, above the sheet edge (sheet top

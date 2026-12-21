@@ -30,7 +30,7 @@ function ToastView({ text, warn, done }: { text: string; warn: boolean; done: ()
     animation.start(({ finished }) => { if (finished) finish.current(); });
     return () => animation.stop();
   }, [progress, reduced]);
-  const fill = c.dark ? c.cta : '#111111';
+  const fill = c.dark ? c.cta : '#212121';
   const ink = c.dark ? '#111111' : '#ffffff';
   return <View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, bottom: 88, alignItems: 'center' }}>
     <Animated.View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingLeft: 10, paddingRight: 16,

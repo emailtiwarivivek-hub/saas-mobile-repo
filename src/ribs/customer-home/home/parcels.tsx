@@ -114,7 +114,7 @@ export function StatusPill({ status, variant }: { status: string; variant?: 'out
 }
 
 export type ParcelTile = { label: string; detail?: string; icon: ParcelIcon; onPress: () => void; loading?: boolean };
-const tileTones = ['#ff6b3d', '#858df5', '#ffb36b', '#111111'];
+const tileTones = ['#ff6b3d', '#858df5', '#ffb36b', '#212121'];
 const tileInks = ['#111111', '#ffffff', '#111111', '#ffffff'];
 /** Shortcut tiles as flat colour cards (reference subject cards): icon top-left, bold label
  *  bottom-left with an optional real detail line under it, organic blob intruding from the

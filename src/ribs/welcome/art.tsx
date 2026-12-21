@@ -11,7 +11,7 @@ import { space, useTheme } from '../../theme';
 // A web loop marked for the native driver stops after one round.
 export const NATIVE = Platform.OS !== 'web';
 /** Pale blue ambience behind the ticket in light mode; the page colour in dark mode. */
-export const introBackdrop = (dark: boolean) => (dark ? '#121212' : '#111111');
+export const introBackdrop = (dark: boolean) => (dark ? '#181818' : '#212121');
 const TICKET_HEIGHT = 316;
 
 const places: { icon: ArtName; label: string }[] = [

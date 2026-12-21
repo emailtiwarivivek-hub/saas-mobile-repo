@@ -65,8 +65,8 @@ export function setThemeMode(next: ThemeMode) {
 // ink. `tile`/`chip` is the stronger pale-mint icon square/pill that sits on a white card.
 // Dark mode is Spotify-like black: near-black page, black/charcoal cards separated by tone
 // step and a dark hairline, white ink, muted grey secondary, mint/coral accents, no shadows.
-const light = { dark: false, page: '#ffffff', paper: '#ffffff', tile: '#f2f2f2', chip: '#f2f2f2', chipInk: '#111111', ink: '#111111', muted: '#5a5a5a', subtle: '#636363', line: '#e4e4e4', focus: '#ff6b3d', cta: '#111111', ctaInk: '#ffffff', success: '#178a5b', danger: '#c93a22' };
-const dark = { dark: true, page: '#121212', paper: '#1f1f1f', tile: '#2a2a2a', chip: '#2a2a2a', chipInk: '#ffffff', ink: '#ffffff', muted: '#b3b3b3', subtle: '#a7a7a7', line: '#333333', focus: '#ff8a5c', cta: '#ffffff', ctaInk: '#111111', success: '#55c48d', danger: '#ff8a70' };
+const light = { dark: false, page: '#ffffff', paper: '#ffffff', tile: '#f2f2f2', chip: '#f2f2f2', chipInk: '#111111', ink: '#111111', muted: '#5a5a5a', subtle: '#636363', line: '#e4e4e4', focus: '#ff6b3d', cta: '#212121', ctaInk: '#ffffff', success: '#178a5b', danger: '#c93a22' };
+const dark = { dark: true, page: '#181818', paper: '#282828', tile: '#363636', chip: '#363636', chipInk: '#ffffff', ink: '#ffffff', muted: '#b3b3b3', subtle: '#a7a7a7', line: '#404040', focus: '#ff8a5c', cta: '#ffffff', ctaInk: '#111111', success: '#55c48d', danger: '#ff8a70' };
 export const white = '#ffffff';
 /** White fill used for the selected segment/chip on dark business screens, with navy ink. */
 export const labelledTabColors = { fill: '#ffffff', ink: '#111111', inactive: white };
@@ -92,7 +92,7 @@ export function useTheme() {
     heading: { ...type.heading, ...design?.heading } as TextStyle,
     bodySize: design?.bodySize ?? 16,
     // On dark pages a black primary would vanish, so it becomes the page ink.
-    primary: base.dark ? '#ffffff' : '#111111',
+    primary: base.dark ? '#ffffff' : '#212121',
     onBand,
     /** 1px hairline, no shadow: pale mint on white (light), dark charcoal on black cards (dark). */
     edge: { borderWidth: 1, borderColor: base.line } as ViewStyle,
