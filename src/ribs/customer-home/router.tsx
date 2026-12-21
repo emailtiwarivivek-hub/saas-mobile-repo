@@ -368,7 +368,7 @@ export function CustomerHomeRouter({
     </View>
   );
   const business = profile.business ? (
-    <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: c.dark ? '#b3b3b3' : '#c9ead9' }}>{profile.business}</Text>
+    <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: c.dark ? '#b3b3b3' : '#d4d4d4' }}>{profile.business}</Text>
   ) : null;
   return (
     <BusinessStyle.Provider value={config}>
@@ -387,14 +387,14 @@ export function CustomerHomeRouter({
             paddingTop: insets.top + space.md,
             paddingBottom: isHome ? 44 : 40,
             paddingHorizontal: 20,
-            backgroundColor: c.dark ? '#121212' : '#056354',
+            backgroundColor: c.dark ? '#121212' : '#111111',
             overflow: 'hidden',
           }}
         >
           <Svg pointerEvents="none" accessible={false} style={{ position: 'absolute', right: -30, top: -20 }} width={230} height={isHome ? 190 : 130} viewBox={isHome ? '0 0 230 190' : '0 0 230 130'}>
-            <Ellipse cx={165} cy={isHome ? 55 : 35} rx={95} ry={70} fill={c.dark ? '#1f1f1f' : '#0a7a67'} />
-            <Circle cx={205} cy={isHome ? 130 : 95} r={42} fill="#55c48d" opacity={c.dark ? 0.18 : 0.55} />
-            {isHome ? <Ellipse cx={40} cy={165} rx={70} ry={34} fill={c.dark ? '#1f1f1f' : '#0a7a67'} opacity={0.7} /> : null}
+            <Ellipse cx={165} cy={isHome ? 55 : 35} rx={95} ry={70} fill={c.dark ? '#1f1f1f' : '#262626'} />
+            <Circle cx={205} cy={isHome ? 130 : 95} r={42} fill="#ffffff" opacity={c.dark ? 0.08 : 0.12} />
+            {isHome ? <Ellipse cx={40} cy={165} rx={70} ry={34} fill={c.dark ? '#1f1f1f' : '#262626'} opacity={0.7} /> : null}
           </Svg>
           {isHome ? <>
             {/* Object sits wholly in the teal, above the sheet edge (sheet top

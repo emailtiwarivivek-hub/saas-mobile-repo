@@ -40,7 +40,7 @@ export function WelcomeView({ start }: { start: () => void }) {
       <View style={[styles.header, { paddingTop: insets.top + space.md, paddingLeft: insets.left + space.xl, paddingRight: insets.right + space.lg }]}>
         <IntroBrand />
         {last ? null : <Pressable accessibilityRole="button" accessibilityLabel="Skip the introduction" onPress={start} style={styles.skip}>
-          <Text style={[styles.skipText, { color: '#c9ead9' }]}>Skip</Text></Pressable>}
+          <Text style={[styles.skipText, { color: '#d4d4d4' }]}>Skip</Text></Pressable>}
       </View>
       <View style={styles.stage}>
         <Artwork swipe={swipe} />

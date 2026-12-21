@@ -50,8 +50,8 @@ function BookedPill() {
 }
 
 /** One class as a ledger row: tabular time column, name and trainer, spots or booked status.
- *  A booked class is the active row, so it takes the strong mint fill (`c.cta`, #55c48d in both
- *  modes) with dark teal text (`c.ctaInk`) throughout — the old pale `#e7f7ee` tint washed out in
+ *  A booked class is the active row, so it takes the strong fill (`c.cta`: black, white in dark
+ *  mode) with `c.ctaInk` text throughout — a pale tint washed out in
  *  light mode and left near-white dark-mode text unreadable. Upcoming rows stay white paper with a mint hairline.
  *  Footer actions keep their paper fill (see Action), so they read on the mint in both modes. */
 function ClassLedgerRow({ item, booked, started, dateLabel, footer }: {

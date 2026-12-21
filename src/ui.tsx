@@ -86,7 +86,7 @@ export function EmptyState({ text, action }: { text: string; action?: ReactNode 
 
 export function Brand({ onPaper = false }: { onPaper?: boolean }) {
   const c = useTheme();
-  return <View style={row}><View style={[center, { width: 44, height: 44, borderRadius: 22, backgroundColor: c.dark ? '#55c48d' : '#056354' }]}>
+  return <View style={row}><View style={[center, { width: 44, height: 44, borderRadius: 22, backgroundColor: c.dark ? '#ffffff' : '#111111' }]}>
     <Image accessible={false} source={require('../assets/razorbill-black.png')} style={{ width: size.mark, height: size.mark }} /></View>
     <Text style={[type.brand, { color: onPaper ? c.ink : '#fff' }]}>Blade</Text></View>;
 }
@@ -206,7 +206,7 @@ export function BadgeIconButton({ icon: Icon, badge = false, onPress, accessibil
   const accent = config ? (c.dark || dark ? config.tint : config.accent) : (dark ? '#ffffff' : c.primary);
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} hitSlop={4} onPress={onPress}
     style={[center, outlined
-      ? { width: 48, height: 48, borderRadius: 14, borderCurve: 'continuous', backgroundColor: dark ? (c.dark ? '#2a2a2a' : '#0a7a67') : c.paper }
+      ? { width: 48, height: 48, borderRadius: 14, borderCurve: 'continuous', backgroundColor: dark ? '#2a2a2a' : c.paper }
       : dark
       ? { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)' }
       : { width: 44, height: 44, borderRadius: 14, backgroundColor: c.paper, ...c.edge }]}>
@@ -269,7 +269,7 @@ export function AddStepper({ qty, add, remove, label, accent, disabled = false, 
   return <Animated.View style={{ height: wide ? 44 : small ? 34 : 36, width: wide ? 132 : small ? 64 : 88, borderRadius: 10, transform: [{ scale }], opacity: disabled && !qty ? 0.45 : 1 }}>
     <Animated.View pointerEvents={qty > 0 ? 'none' : 'auto'} style={[small ? { position: 'absolute', top: 0, right: 0, bottom: 0, width: 56 } : StyleSheetFill, { opacity: Animated.subtract(1, shown) }]}>
       <NativePressable {...handlers} hitSlop={hit} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Add ' + label} accessibilityState={{ disabled }} onPress={add}
-        style={[center, { flex: 1, borderRadius: 10, borderWidth: 0, backgroundColor: c.page, borderColor: c.dark ? c.ink : accent }]}>
+        style={[center, { flex: 1, borderRadius: 10, borderWidth: c.dark ? 0 : 1, backgroundColor: c.page, borderColor: accent }]}>
         <Text style={{ color: c.dark ? c.ink : accent, fontSize: 13, fontWeight: '600', letterSpacing: 0.3 }}>ADD</Text>
       </NativePressable>
     </Animated.View>

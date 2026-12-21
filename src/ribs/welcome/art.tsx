@@ -11,7 +11,7 @@ import { space, useTheme } from '../../theme';
 // A web loop marked for the native driver stops after one round.
 export const NATIVE = Platform.OS !== 'web';
 /** Pale blue ambience behind the ticket in light mode; the page colour in dark mode. */
-export const introBackdrop = (dark: boolean) => (dark ? '#121212' : '#056354');
+export const introBackdrop = (dark: boolean) => (dark ? '#121212' : '#111111');
 const TICKET_HEIGHT = 316;
 
 const places: { icon: ArtName; label: string }[] = [
@@ -34,7 +34,7 @@ function Row({ icon, name, detail, status }: (typeof activity)[number]) {
       <Text numberOfLines={1} style={[styles.rowName, { color: c.ink }]}>{name}</Text>
       <Text numberOfLines={1} style={[styles.rowDetail, { color: c.muted }]}>{detail}</Text>
     </View>
-    <Text numberOfLines={1} style={[styles.rowStatus, { color: c.dark ? c.ink : '#056354' }]}>{status}</Text>
+    <Text numberOfLines={1} style={[styles.rowStatus, { color: c.dark ? c.ink : '#111111' }]}>{status}</Text>
   </View>;
 }
 
