@@ -39,24 +39,24 @@ function LessonRow({ lesson, highlight }: { lesson: Lesson; highlight: boolean }
       accessibilityLabel={[highlight ? 'Next lesson' : undefined, lesson.subject,
         lesson.starts_at.slice(0, 5) + ' to ' + lesson.ends_at.slice(0, 5), meta || undefined].filter(Boolean).join(', ')}
       style={[styles.lesson, {
-        backgroundColor: highlight ? '#55c48d' : c.paper,
+        backgroundColor: highlight ? c.cta : c.paper,
         ...(highlight ? null : c.edge), borderRadius: c.cardRadius,
       }]}
     >
       <View style={styles.lessonTime}>
-        <Text style={[type.mono, styles.lessonStart, { color: highlight ? '#063d33' : c.ink }]}>
+        <Text style={[type.mono, styles.lessonStart, { color: highlight ? c.ctaInk : c.ink }]}>
           {lesson.starts_at.slice(0, 5)}
         </Text>
-        <Text style={[type.caption, type.mono, { color: c.muted }]}>{lesson.ends_at.slice(0, 5)}</Text>
+        <Text style={[type.caption, type.mono, { color: highlight ? c.ctaInk : c.muted }]}>{lesson.ends_at.slice(0, 5)}</Text>
       </View>
-      <View style={[styles.lessonRule, { backgroundColor: c.line }]} />
+      <View style={[styles.lessonRule, { backgroundColor: highlight ? c.ctaInk + '80' : c.line }]} />
       <View style={styles.body}>
-        <Copy heading>{lesson.subject}</Copy>
-        {meta ? <Copy muted>{meta}</Copy> : null}
+        <Text style={[type.mono, c.heading, { color: highlight ? c.ctaInk : c.ink }]}>{lesson.subject}</Text>
+        {meta ? <Text style={[type.text, type.mono, { color: highlight ? c.ctaInk : c.muted }]}>{meta}</Text> : null}
       </View>
       {highlight ? (
-        <View style={[styles.pill, { backgroundColor: 'rgba(255,255,255,0.85)' }]}>
-          <Text style={[type.label, { color: '#063d33', fontWeight: '700' }]}>Next</Text>
+        <View style={[styles.pill, { backgroundColor: c.ctaInk }]}>
+          <Text style={[type.label, { color: c.cta, fontWeight: '700' }]}>Next</Text>
         </View>
       ) : null}
     </View>

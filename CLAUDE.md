@@ -33,25 +33,25 @@ Expo ships breaking changes every SDK release; APIs from training data are likel
 ## Design rules (reference system)
 
 Full detail in `DESIGN.md`. The visual system follows the owner's reference (Figma "Schedule Management
-Platform"): friendly playful flat design, white space, soft geometry, organic blobs, no gradients or shadows; mint hairlines only.
+Platform"): friendly playful flat design, white space, soft geometry, organic blobs, no gradients or shadows; grey hairlines only.
 
 - **One typeface:** Poppins everywhere, extra-bold tight headings, tabular figures. Never set `fontFamily` or
   import `Text`/`TextInput` from react-native; use `src/text.tsx`.
 - **Tokens, not hard-coded values:** colours, radii and type come from `src/theme.ts` and `src/verticals.ts`.
-- **Colour:** mint (`#55c48d`, dark teal text) primary, deep teal (`#056354`) hero/header, coral (`#ff6b3d`,
-  near-black text) selection/active, flat coral/periwinkle/amber/mint shortcut cards, white cards
-  on a white background in light mode (never grey or tinted; grey is muted text only), stronger pale-mint
-  tiles/chips, near-black ink. Dark mode is Spotify-like black: near-black page (`#121212`),
-  black/charcoal cards (`#1f1f1f`), white ink, muted grey secondary, mint/coral accents, black
+- **Colour:** charcoal (`#212121`, white text) primary, charcoal (`#212121`) hero/header, coral (`#ff6b3d`,
+  near-black text) selection/active, flat coral/periwinkle/amber/charcoal shortcut cards, white cards
+  on a white background in light mode (never grey or tinted; grey is muted text only), stronger pale-grey
+  tiles/chips, near-black ink. Dark mode is Spotify-like black: dark-grey page (`#181818`), the look the app starts in,
+  black/charcoal cards (`#282828`), white ink, muted grey secondary, white primary buttons and coral accents, black
   header and tab bar. A lone/odd-last shortcut tile spans full width as a wide horizontal tile.
   No gradients.
 - **Radius:** sheets 28, cards 17, buttons 14, chips 12, icon buttons 14; pills only for status badges/nav dot.
-- **Flat:** no shadows anywhere; white cards separate from the white background by a 1px pale-mint hairline and spacing; organic blob corners on colour cards.
-- **Contrast:** muted/subtle pass AA; dark text on mint/coral/amber fills, white only on deep teal/navy.
-- **Home:** teal illustrated header (black in dark mode; greeting, 3D object, blobs) with sheet overlapping; mint live-status
+- **Flat:** no shadows anywhere; white cards separate from the white background by a 1px pale-grey hairline and spacing; organic blob corners on colour cards.
+- **Contrast:** muted/subtle pass AA; dark text on coral/amber fills, white on charcoal/navy.
+- **Home:** charcoal illustrated header (black in dark mode; greeting, 3D object, blobs) with sheet overlapping; charcoal live-status
   card; bold section headings with grey subtitles; per-industry signature layouts (see DESIGN.md).
 - **Schedule screens:** big date numeral, week strip with coral selected day, time column + card rows,
-  active filled mint, upcoming white with mint hairline. Bottom nav: active coral + dot, small labels kept.
+  active filled charcoal, upcoming white with grey hairline. Bottom nav: active coral + dot, small labels kept.
 - **Check light and dark** for every change. Every submit gets a loading state and a success moment.
   Use `Pressable` from `src/ui.tsx`, `VerticalMark` in customer headers, `EmptyState` with the vertical
   illustration. Touch targets at least 44 px. Respect reduced motion. `Pressable` forwards slot-layout

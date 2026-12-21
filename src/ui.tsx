@@ -66,7 +66,7 @@ export function VerticalMark({ config, large = false, dark = false }: { config: 
   const icon = large ? 44 : dark ? 26 : 32;
   // Light mode fills the mark with the business tint, so the drawing takes the ink that
   // contrasts with that fill (inkOn) — the coral accent vanished on food's coral tint and
-  // barely read on periwinkle/amber/mint. Dark mode keeps the tint drawing on the chip fill.
+  // barely read on periwinkle/amber/charcoal. Dark mode keeps the tint drawing on the chip fill.
   return <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
     style={[center, { width: diameter, height: diameter, borderRadius: Math.round(diameter * 0.3), borderCurve: 'continuous',
     backgroundColor: dark ? 'rgba(255,255,255,0.14)' : c.dark ? c.chip : config.tint }]}>
@@ -86,12 +86,12 @@ export function EmptyState({ text, action }: { text: string; action?: ReactNode 
 
 export function Brand({ onPaper = false }: { onPaper?: boolean }) {
   const c = useTheme();
-  return <View style={row}><View style={[center, { width: 44, height: 44, borderRadius: 22, backgroundColor: c.dark ? '#55c48d' : '#056354' }]}>
+  return <View style={row}><View style={[center, { width: 44, height: 44, borderRadius: 22, backgroundColor: c.dark ? '#ffffff' : '#212121' }]}>
     <Image accessible={false} source={require('../assets/razorbill-black.png')} style={{ width: size.mark, height: size.mark }} /></View>
     <Text style={[type.brand, { color: onPaper ? c.ink : '#fff' }]}>Blade</Text></View>;
 }
 
-/** A white content card on the white page: pale-mint hairline edge, generous radius, no shadow. `band` fills it mint. */
+/** A white content card on the white page: pale-grey hairline edge, generous radius, no shadow. `band` fills it charcoal. */
 export function Card({ children, style, band = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; band?: boolean }) {
   const c = useTheme();
   const config = useContext(BusinessStyle);
@@ -206,7 +206,7 @@ export function BadgeIconButton({ icon: Icon, badge = false, onPress, accessibil
   const accent = config ? (c.dark || dark ? config.tint : config.accent) : (dark ? '#ffffff' : c.primary);
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} hitSlop={4} onPress={onPress}
     style={[center, outlined
-      ? { width: 48, height: 48, borderRadius: 14, borderCurve: 'continuous', backgroundColor: dark ? (c.dark ? '#2a2a2a' : '#0a7a67') : c.paper }
+      ? { width: 48, height: 48, borderRadius: 14, borderCurve: 'continuous', backgroundColor: dark ? '#363636' : c.paper }
       : dark
       ? { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)' }
       : { width: 44, height: 44, borderRadius: 14, backgroundColor: c.paper, ...c.edge }]}>
@@ -269,7 +269,7 @@ export function AddStepper({ qty, add, remove, label, accent, disabled = false, 
   return <Animated.View style={{ height: wide ? 44 : small ? 34 : 36, width: wide ? 132 : small ? 64 : 88, borderRadius: 10, transform: [{ scale }], opacity: disabled && !qty ? 0.45 : 1 }}>
     <Animated.View pointerEvents={qty > 0 ? 'none' : 'auto'} style={[small ? { position: 'absolute', top: 0, right: 0, bottom: 0, width: 56 } : StyleSheetFill, { opacity: Animated.subtract(1, shown) }]}>
       <NativePressable {...handlers} hitSlop={hit} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Add ' + label} accessibilityState={{ disabled }} onPress={add}
-        style={[center, { flex: 1, borderRadius: 10, borderWidth: 0, backgroundColor: c.page, borderColor: c.dark ? c.ink : accent }]}>
+        style={[center, { flex: 1, borderRadius: 10, borderWidth: c.dark ? 0 : 1, backgroundColor: c.page, borderColor: accent }]}>
         <Text style={{ color: c.dark ? c.ink : accent, fontSize: 13, fontWeight: '600', letterSpacing: 0.3 }}>ADD</Text>
       </NativePressable>
     </Animated.View>
@@ -344,7 +344,7 @@ export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab;
   const c = useTheme();
   const insets = useSafeAreaInsets();
   return <View accessibilityRole="tablist" style={[uiStyles.tabBar,
-    { backgroundColor: c.dark ? '#000000' : c.paper, borderTopColor: c.line, paddingBottom: Math.max(insets.bottom, space.xs) }]}>
+    { backgroundColor: c.dark ? '#181818' : c.paper, borderTopColor: c.line, paddingBottom: Math.max(insets.bottom, space.xs) }]}>
     {tabs.map(tab => {
       const Icon = tabIcons[tab];
       const selected = tab === active;
@@ -376,7 +376,7 @@ export function ListPage({children,refresh,refreshing=false}:{children:ReactNode
 export function Skeleton() {
   const c=useTheme();
   const opacity = useShimmer();
-  const bar = c.chip; // stronger pale mint (charcoal in dark) so the shimmer reads on the card
+  const bar = c.chip; // stronger pale-grey (charcoal in dark) so the shimmer reads on the card
   return <Animated.View accessible accessibilityLabel="Loading" style={{ gap: 12, opacity }}>
     {[96, 56, 56].map((height, i) => <Card key={i} style={{ minHeight: height, justifyContent: 'center' }}>
       <View style={{ height: 12, width: i ? '56%' : '36%', borderRadius: 8, backgroundColor: bar }} />
@@ -698,7 +698,7 @@ export type PeriodPillProps = {
 /** Current period with a chevron for controls that cycle through periods. */
 export function PeriodPill({ label, onPress, accessibilityLabel, disabled = false, selected = true }: PeriodPillProps) {
   const c = useTheme();
-  // Reference "Today" pill: pale mint fill, deep teal text — quiet next to the figure.
+  // Reference "Today" pill: pale-grey fill, charcoal text — quiet next to the figure.
   const fill = selected ? c.tile : c.paper;
   const ink = selected ? c.chipInk : c.ink;
   return (
@@ -959,7 +959,7 @@ function ToggleTrack({ value, accent, disabled }: { value: boolean; accent?: str
   const progress = useTransition(value ? 1 : 0, true);
   const trackOn = accent ?? (config ? (c.dark && config.accent === '#ff6b3d' ? c.primary : config.accent) : c.primary);
   const thumbColor = value && c.dark && !isDark(trackOn) ? c.ctaInk : '#ffffff';
-  const trackOff = c.line; // mint track, never grey
+  const trackOff = c.line; // quiet track
   return (
     <View style={[uiStyles.switchTrack, { backgroundColor: trackOff, opacity: disabled ? 0.5 : 1 }]}>
       <Animated.View pointerEvents="none" style={[StyleSheetFill, { backgroundColor: trackOn, opacity: progress }]} />

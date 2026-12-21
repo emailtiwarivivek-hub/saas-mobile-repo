@@ -163,7 +163,7 @@ export function ShipmentsHome({ rib, home, openParcel, showParcels, openPass, co
 }
 
 /** Left to right, like the pictures: booked dot, green line, ring where the parcel is now, dashes to the last dot.
- *  Without a known position (returned, cancelled, not tracked yet) only mint dots and dashes. */
+ *  Without a known position (returned, cancelled, not tracked yet) only charcoal dots and dashes. */
 function RouteLine({ shipment, lead = false }: { shipment: Shipment; lead?: boolean }) {
   const c = useTheme();
   const { progress } = statusInfo(shipment);

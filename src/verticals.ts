@@ -42,20 +42,20 @@ type Design = {
 // Every business shares this look (DESIGN.md); each adds its own colours, icon and settings.
 // Shared screens read these settings; they never check which business it is.
 // Reference chrome: white cards (`surface`) on a white page in light mode, separated by a 1px
-// pale-mint hairline and spacing — never grey fills, never shadows. Mint primary, deep teal hero
+// pale-grey hairline and spacing — never grey fills, never shadows. Charcoal primary and hero
 // (topBar), coral selection accent, near-black ink. Dark mode is Spotify-like black: near-black
-// page, black/charcoal cards, white ink, muted grey secondary, mint/coral accents (white-on-white
+// page, black/charcoal cards, white ink, muted grey secondary, white primary and coral accents (white-on-white
 // is the light-mode spec). Status colours encode meaning.
 const look = {
-  page: '#ffffff', darkPage: '#121212', topBar: '#056354', surface: '#ffffff', darkSurface: '#1f1f1f',
+  page: '#ffffff', darkPage: '#181818', topBar: '#212121', surface: '#ffffff', darkSurface: '#282828',
   radius: 17, buttonRadius: 14,
   palette: {
-    light: { tile: '#d9f0e2', ink: '#111111', muted: '#52605a', subtle: '#5c6862', line: '#cde9d8', cta: '#55c48d', ctaInk: '#063d33' },
-    dark: { tile: '#2a2a2a', ink: '#ffffff', muted: '#b3b3b3', subtle: '#a7a7a7', line: '#333333', cta: '#55c48d', ctaInk: '#063d33' },
+    light: { tile: '#f2f2f2', ink: '#111111', muted: '#5a5a5a', subtle: '#636363', line: '#e4e4e4', cta: '#212121', ctaInk: '#ffffff' },
+    dark: { tile: '#363636', ink: '#ffffff', muted: '#b3b3b3', subtle: '#a7a7a7', line: '#404040', cta: '#ffffff', ctaInk: '#111111' },
   },
   display: { fontWeight: '700', letterSpacing: -0.4 },
   heading: { fontSize: 18, lineHeight: 25, fontWeight: '700', letterSpacing: -0.2 },
-  bodySize: 15, accent: '#ff6b3d', primary: '#2da36f', band: '#55c48d', bandInk: '#063d33',
+  bodySize: 15, accent: '#ff6b3d', primary: '#212121', band: '#212121', bandInk: '#ffffff',
 } satisfies Partial<Design>;
 const designs: Record<Layout, Design> = {
   food: {
@@ -63,7 +63,7 @@ const designs: Record<Layout, Design> = {
     art: 'M4 25h38 M8 23a15 15 0 0 1 30 0 M21 6h5 M11 31h24',
   },
   hotel: {
-    ...look, name: 'Hotel', tint: '#858df5', graph: '#056354',
+    ...look, name: 'Hotel', tint: '#858df5', graph: '#212121',
     art: 'M6 9h32v22H6z M6 15h32 M13 24h9', liveClock: true,
   },
   gym: {
@@ -75,7 +75,7 @@ const designs: Record<Layout, Design> = {
     art: 'M3 17l19-9 19 9-19 9z M10 21v8q12 9 24 0v-8 M40 18v12', liveClock: true,
   },
   hospital: {
-    ...look, name: 'Hospital', tint: '#55c48d', graph: '#056354',
+    ...look, name: 'Hospital', tint: '#858df5', graph: '#212121',
     art: 'M18 7h9v9h9v9h-9v9h-9v-9H9v-9h9z', liveClock: true,
   },
   logistics: {
@@ -83,14 +83,14 @@ const designs: Record<Layout, Design> = {
     art: 'M7 31h10q7 0 7-8t7-8h5 M6 27v8 M36 11v8', refreshMs: 30000, hideBalancePreference: true,
   },
   empty: {
-    ...look, name: 'Profile', tint: '#e7f7ee', graph: '#52b982',
+    ...look, name: 'Profile', tint: '#f2f2f2', graph: '#212121',
     art: 'M8 20h28', hideBalancePreference: true,
   },
 };
-/** Flat reference colours for tiles/cards: coral, periwinkle, amber, mint, navy, peach (deep tints in dark). */
+/** Flat reference colours for tiles/cards: coral, periwinkle, amber, charcoal, navy, peach (deep tints in dark). */
 export const pastels = {
-  light: { fill: ['#ff6b3d', '#858df5', '#ffb36b', '#55c48d', '#252b7a', '#ffd9c2'], ink: ['#111111', '#ffffff', '#111111', '#063d33', '#ffffff', '#7a3b16'] },
-  dark: { fill: ['#8a3b22', '#3a3f7d', '#7a521f', '#1e5c40', '#2a2f5e', '#6b4630'], ink: ['#ffd9cc', '#d6daff', '#ffe3b3', '#a9e8c6', '#d6daff', '#ffe0c7'] },
+  light: { fill: ['#ff6b3d', '#858df5', '#ffb36b', '#212121', '#252b7a', '#ffd9c2'], ink: ['#111111', '#ffffff', '#111111', '#ffffff', '#ffffff', '#7a3b16'] },
+  dark: { fill: ['#8a3b22', '#3a3f7d', '#7a521f', '#404040', '#2a2f5e', '#6b4630'], ink: ['#ffd9cc', '#d6daff', '#ffe3b3', '#ffffff', '#d6daff', '#ffe0c7'] },
 };
 /** Status colours and the courier's palette; text on them is always `ink`. */
 export const parcelTones = {
@@ -106,15 +106,15 @@ const statusTones: Record<string, Exclude<keyof typeof parcelTones, 'ink'>> = {
 };
 export const statusFill = (status: string): string | undefined =>
   Object.hasOwn(statusTones, status) ? parcelTones[statusTones[status]] : undefined;
-/** Live-status card fills, in order: mint leads (reference lesson card), then flat coral/periwinkle/amber. */
+/** Live-status card fills, in order: charcoal leads (reference lesson card), then flat coral/periwinkle/amber. */
 export const deckTones: Record<Layout, string[]> = {
-  logistics: ['#55c48d', '#ffb36b', '#858df5'],
-  food: ['#55c48d', '#ff6b3d', '#858df5'],
-  hotel: ['#55c48d', '#858df5', '#ffb36b'],
-  gym: ['#55c48d', '#ffb36b', '#ff6b3d'],
-  school: ['#55c48d', '#858df5', '#ffb36b'],
-  hospital: ['#55c48d', '#858df5', '#ffb36b'],
-  empty: ['#55c48d'],
+  logistics: ['#212121', '#ffb36b', '#858df5'],
+  food: ['#212121', '#ff6b3d', '#858df5'],
+  hotel: ['#212121', '#858df5', '#ffb36b'],
+  gym: ['#212121', '#ffb36b', '#ff6b3d'],
+  school: ['#212121', '#858df5', '#ffb36b'],
+  hospital: ['#212121', '#858df5', '#ffb36b'],
+  empty: ['#212121'],
 };
 const kinds: Record<string, { kinds: string[]; layout: Layout }> = {
   cafeteria: { kinds: ['guest', 'employee', 'resident', 'customer'], layout: 'food' },
