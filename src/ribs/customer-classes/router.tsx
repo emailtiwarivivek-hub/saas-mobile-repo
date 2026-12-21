@@ -116,6 +116,19 @@ function CalendarAction({ rib, item, disabled }: { rib: Portal; item: GymClass; 
   </View>;
 }
 
+/** Why there is nothing to book: the server only lists classes on days the membership covers. */
+function noClassesText(rib: Portal, membership: Home['membership'], lastDay: string) {
+  if (!membership || membership.status === 'ended')
+    return 'You need a running membership to book classes. The front desk can start or renew it.';
+  if (membership.status === 'upcoming')
+    return 'Your membership starts on ' + rib.date(membership.starts_on) + '. Classes from that day show here up to a week ahead.';
+  const ending = membership.ends_on < lastDay
+    ? ' Your membership ends on ' + rib.date(membership.ends_on) + '. Renew at the front desk to book classes after that.' : '';
+  return (membership.status === 'frozen'
+    ? 'Your membership is paused, so there are no classes to book right now. The front desk can restart it.'
+    : 'No classes to book in the next seven days.') + ending;
+}
+
 export function CustomerClassesRouter({
   rib,
   home,
@@ -292,7 +305,7 @@ export function CustomerClassesRouter({
           })}
         </>
       ) : (
-        <EmptyState text="No classes on this day." />
+        <EmptyState text={sorted.length ? 'No classes on this day.' : noClassesText(rib, home.membership, end)} />
       )}
     </>
   );
