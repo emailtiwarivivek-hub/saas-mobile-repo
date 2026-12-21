@@ -66,7 +66,7 @@ export function VerticalMark({ config, large = false, dark = false }: { config: 
   const icon = large ? 44 : dark ? 26 : 32;
   // Light mode fills the mark with the business tint, so the drawing takes the ink that
   // contrasts with that fill (inkOn) — the coral accent vanished on food's coral tint and
-  // barely read on periwinkle/amber/mint. Dark mode keeps the tint drawing on the chip fill.
+  // barely read on periwinkle/amber/charcoal. Dark mode keeps the tint drawing on the chip fill.
   return <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
     style={[center, { width: diameter, height: diameter, borderRadius: Math.round(diameter * 0.3), borderCurve: 'continuous',
     backgroundColor: dark ? 'rgba(255,255,255,0.14)' : c.dark ? c.chip : config.tint }]}>
@@ -91,7 +91,7 @@ export function Brand({ onPaper = false }: { onPaper?: boolean }) {
     <Text style={[type.brand, { color: onPaper ? c.ink : '#fff' }]}>Blade</Text></View>;
 }
 
-/** A white content card on the white page: pale-mint hairline edge, generous radius, no shadow. `band` fills it mint. */
+/** A white content card on the white page: pale-grey hairline edge, generous radius, no shadow. `band` fills it charcoal. */
 export function Card({ children, style, band = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; band?: boolean }) {
   const c = useTheme();
   const config = useContext(BusinessStyle);
@@ -376,7 +376,7 @@ export function ListPage({children,refresh,refreshing=false}:{children:ReactNode
 export function Skeleton() {
   const c=useTheme();
   const opacity = useShimmer();
-  const bar = c.chip; // stronger pale mint (charcoal in dark) so the shimmer reads on the card
+  const bar = c.chip; // stronger pale-grey (charcoal in dark) so the shimmer reads on the card
   return <Animated.View accessible accessibilityLabel="Loading" style={{ gap: 12, opacity }}>
     {[96, 56, 56].map((height, i) => <Card key={i} style={{ minHeight: height, justifyContent: 'center' }}>
       <View style={{ height: 12, width: i ? '56%' : '36%', borderRadius: 8, backgroundColor: bar }} />
@@ -698,7 +698,7 @@ export type PeriodPillProps = {
 /** Current period with a chevron for controls that cycle through periods. */
 export function PeriodPill({ label, onPress, accessibilityLabel, disabled = false, selected = true }: PeriodPillProps) {
   const c = useTheme();
-  // Reference "Today" pill: pale mint fill, deep teal text — quiet next to the figure.
+  // Reference "Today" pill: pale-grey fill, charcoal text — quiet next to the figure.
   const fill = selected ? c.tile : c.paper;
   const ink = selected ? c.chipInk : c.ink;
   return (
@@ -959,7 +959,7 @@ function ToggleTrack({ value, accent, disabled }: { value: boolean; accent?: str
   const progress = useTransition(value ? 1 : 0, true);
   const trackOn = accent ?? (config ? (c.dark && config.accent === '#ff6b3d' ? c.primary : config.accent) : c.primary);
   const thumbColor = value && c.dark && !isDark(trackOn) ? c.ctaInk : '#ffffff';
-  const trackOff = c.line; // mint track, never grey
+  const trackOff = c.line; // quiet track
   return (
     <View style={[uiStyles.switchTrack, { backgroundColor: trackOff, opacity: disabled ? 0.5 : 1 }]}>
       <Animated.View pointerEvents="none" style={[StyleSheetFill, { backgroundColor: trackOn, opacity: progress }]} />

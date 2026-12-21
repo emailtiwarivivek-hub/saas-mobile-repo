@@ -42,9 +42,9 @@ type Design = {
 // Every business shares this look (DESIGN.md); each adds its own colours, icon and settings.
 // Shared screens read these settings; they never check which business it is.
 // Reference chrome: white cards (`surface`) on a white page in light mode, separated by a 1px
-// pale-mint hairline and spacing — never grey fills, never shadows. Mint primary, deep teal hero
+// pale-grey hairline and spacing — never grey fills, never shadows. Charcoal primary and hero
 // (topBar), coral selection accent, near-black ink. Dark mode is Spotify-like black: near-black
-// page, black/charcoal cards, white ink, muted grey secondary, mint/coral accents (white-on-white
+// page, black/charcoal cards, white ink, muted grey secondary, white primary and coral accents (white-on-white
 // is the light-mode spec). Status colours encode meaning.
 const look = {
   page: '#ffffff', darkPage: '#181818', topBar: '#212121', surface: '#ffffff', darkSurface: '#282828',
@@ -87,7 +87,7 @@ const designs: Record<Layout, Design> = {
     art: 'M8 20h28', hideBalancePreference: true,
   },
 };
-/** Flat reference colours for tiles/cards: coral, periwinkle, amber, mint, navy, peach (deep tints in dark). */
+/** Flat reference colours for tiles/cards: coral, periwinkle, amber, charcoal, navy, peach (deep tints in dark). */
 export const pastels = {
   light: { fill: ['#ff6b3d', '#858df5', '#ffb36b', '#212121', '#252b7a', '#ffd9c2'], ink: ['#111111', '#ffffff', '#111111', '#ffffff', '#ffffff', '#7a3b16'] },
   dark: { fill: ['#8a3b22', '#3a3f7d', '#7a521f', '#404040', '#2a2f5e', '#6b4630'], ink: ['#ffd9cc', '#d6daff', '#ffe3b3', '#ffffff', '#d6daff', '#ffe0c7'] },
@@ -106,7 +106,7 @@ const statusTones: Record<string, Exclude<keyof typeof parcelTones, 'ink'>> = {
 };
 export const statusFill = (status: string): string | undefined =>
   Object.hasOwn(statusTones, status) ? parcelTones[statusTones[status]] : undefined;
-/** Live-status card fills, in order: mint leads (reference lesson card), then flat coral/periwinkle/amber. */
+/** Live-status card fills, in order: charcoal leads (reference lesson card), then flat coral/periwinkle/amber. */
 export const deckTones: Record<Layout, string[]> = {
   logistics: ['#212121', '#ffb36b', '#858df5'],
   food: ['#212121', '#ff6b3d', '#858df5'],

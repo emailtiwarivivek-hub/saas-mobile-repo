@@ -375,12 +375,12 @@ export function CustomerHomeRouter({
       <ReminderSync rib={rib} home={data} />
       <View style={{ flex: 1, backgroundColor: c.dark ? config.darkPage : config.page }}>
         <StatusBar style="light" />
-        {/* Every tab: deep teal illustrated header (black in dark mode, Spotify-like),
+        {/* Every tab: charcoal illustrated header (black in dark mode, Spotify-like),
             page-colour sheet overlapping
             it by 28. Home is taller (utility row, then full-width greeting and
             the business object); other tabs are one compact row, blobs only.
             paddingBottom always exceeds the 28 overlap, so the sheet covers
-            only empty teal and never clips title, buttons or first content
+            only empty charcoal and never clips title, buttons or first content
             (ListPage/Order/Parcels keep their own top padding inside it). */}
         <View
           style={{
@@ -397,7 +397,7 @@ export function CustomerHomeRouter({
             {isHome ? <Ellipse cx={40} cy={165} rx={70} ry={34} fill={c.dark ? '#222222' : '#2c2c2c'} opacity={0.7} /> : null}
           </Svg>
           {isHome ? <>
-            {/* Object sits wholly in the teal, above the sheet edge (sheet top
+            {/* Object sits wholly in the charcoal, above the sheet edge (sheet top
                 is 28 above the header's bottom edge, object base 34 above it),
                 below the pass/bell row, beside the greeting. The greeting
                 column reserves its width via paddingRight. */}

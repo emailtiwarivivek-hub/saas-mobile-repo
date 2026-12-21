@@ -218,7 +218,7 @@ export function SoftBarChart({
   const max = scaleMax ?? Math.max(1, ...bars.map((b) => Math.max(0, b.value))) * 1.18;
   const height = (value: number) => Math.max(0, Math.min(92, (value / max) * 92));
   const color = graphColor(accent ?? config?.graph ?? c.primary, c.dark);
-  // Reference fills: mint bars, the selected/today bar coral. Where the business
+  // Reference fills: charcoal bars, the selected/today bar coral. Where the business
   // graph colour is not coral it carries the bars and selection is full strength.
   const coralGraph = color === '#ff6b3d';
   const barColor = (selected: boolean) => coralGraph ? (selected ? '#ff6b3d' : c.primary) : color;

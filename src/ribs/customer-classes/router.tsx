@@ -34,16 +34,16 @@ function spotsOf(item: GymClass, bookedByMe: boolean) {
 
 function SpotsText({ spots, onMint = false }: { spots: NonNullable<ReturnType<typeof spotsOf>>; onMint?: boolean }) {
   const c = useTheme();
-  // On the booked row's mint fill the orange/muted tones wash out, so spots take the dark teal
-  // ink used for all text on mint; low spots still stand out by weight.
+  // On the booked row's charcoal fill the orange/muted tones wash out, so spots take the
+  // ink used for all text on it; low spots still stand out by weight.
   const color = onMint ? c.ctaInk : spots.low ? '#e4572e' : c.muted;
   return <Text style={[type.label, type.mono, { color, fontWeight: spots.low ? (onMint ? '700' : '600') : '500' }]}>{spots.text}</Text>;
 }
 
 function BookedPill() {
   const c = useTheme();
-  // Only ever shown on the mint booked row: a paper pill with ink text reads in both modes
-  // (pale amber/dark text in light, deep amber/light text in dark), unlike a translucent mint tint.
+  // Only ever shown on the charcoal booked row: a paper pill with ink text reads in both modes
+  // (pale amber/dark text in light, deep amber/light text in dark), unlike a translucent charcoal tint.
   return <View style={[styles.pill, { backgroundColor: c.paper }]}>
     <Text style={[type.label, { color: c.ink, fontWeight: '600' }]}>✓ Booked</Text>
   </View>;
@@ -52,8 +52,8 @@ function BookedPill() {
 /** One class as a ledger row: tabular time column, name and trainer, spots or booked status.
  *  A booked class is the active row, so it takes the strong fill (`c.cta`: black, white in dark
  *  mode) with `c.ctaInk` text throughout — a pale tint washed out in
- *  light mode and left near-white dark-mode text unreadable. Upcoming rows stay white paper with a mint hairline.
- *  Footer actions keep their paper fill (see Action), so they read on the mint in both modes. */
+ *  light mode and left near-white dark-mode text unreadable. Upcoming rows stay white paper with a grey hairline.
+ *  Footer actions keep their paper fill (see Action), so they read on the charcoal in both modes. */
 function ClassLedgerRow({ item, booked, started, dateLabel, footer }: {
   item: GymClass; booked: boolean; started?: boolean; dateLabel?: string; footer?: ReactNode;
 }) {
@@ -104,8 +104,8 @@ function CalendarAction({ rib, item, disabled }: { rib: Portal; item: GymClass; 
     onSuccess: () => showToast('Calendar file ready'),
   });
   const c = useTheme();
-  // Only rendered for a booked class, i.e. on the mint row: Notice text takes the theme ink
-  // (near-white in dark mode), so an error sits on a paper chip to stay readable on mint.
+  // Only rendered for a booked class, i.e. on the grey row: Notice text takes the theme ink
+  // (near-white in dark mode), so an error sits on a paper chip to stay readable on charcoal.
   return <View style={styles.leading}>
     <Action compact label="Add to calendar" disabled={disabled} loading={share.isPending} onPress={() => share.mutate()} />
     {share.isError ? (

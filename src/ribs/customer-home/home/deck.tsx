@@ -1,4 +1,4 @@
-/** The live-status cards Home leads with: wide flat mint card (reference lesson card), organic blob
+/** The live-status cards Home leads with: wide flat charcoal card (reference lesson card), organic blob
  *  intruding from the right, dark ink, one thing per card, swiped or tapped through. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, PanResponder, StyleSheet, useWindowDimensions, View } from 'react-native';

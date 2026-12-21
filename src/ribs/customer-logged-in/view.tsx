@@ -19,7 +19,7 @@ export function CustomerLoggedInView({ children, busy, error, back, logout, retr
     const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
     return () => sub.remove();
   }, [busy, logout]);
-  // Profile picking sits on the same illustrated header as Home (deep teal; black in dark mode),
+  // Profile picking sits on the same illustrated header as Home (charcoal; black in dark mode),
   // with the white sheet overlapping it below; Brand and the icon buttons read white on it.
   return <View style={{ width: '100%', maxWidth: size.page, alignSelf: 'center', flex: 1, backgroundColor: logout ? (c.dark ? '#181818' : '#212121') : c.page }}>
     {logout && <StatusBar style="light" />}
