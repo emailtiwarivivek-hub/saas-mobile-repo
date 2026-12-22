@@ -6,8 +6,8 @@ import { ArrowDownRight, ArrowUpRight, Check, ChevronDown, ChevronRight, Minus, 
 import Svg, { Path } from 'react-native-svg';
 import { BusinessStyle, OnBand, inkOn, isDark, labelledTabColors, shadow, size, space, type, useTheme } from './theme';
 import { Entrance, Refreshing, useBump, useTransition, usePressScale, useShimmer, Sheet, SheetNavigation, animate, useReducedMotion, useCloseSheet } from './motion';
-import { parcelTones, tabLabel, type Tab, type VerticalConfig } from './verticals';
-import { SolidBox, SolidCalendar, SolidFood, SolidHome, SolidReceipt, SolidUser, SolidWallet } from './solid-icons';
+import { parcelTones, tabLabel, type StaffTab, type Tab, type VerticalConfig } from './verticals';
+import { SolidBell, SolidBox, SolidCalendar, SolidFood, SolidHome, SolidReceipt, SolidUser, SolidWallet } from './solid-icons';
 
 const row = { flexDirection: 'row', alignItems: 'center', gap: space.sm } as const;
 const center = { alignItems: 'center', justifyContent: 'center' } as const;
@@ -337,26 +337,29 @@ export function SearchField({ value, change, label }: { value: string; change: (
   </View>;
 }
 
-const tabIcons = { Home: SolidHome, Order: SolidFood, Orders: SolidReceipt, Classes: SolidCalendar, Timetable: SolidCalendar, Fees: SolidWallet, Parcels: SolidBox, Profile: SolidUser };
+const tabIcons = { Home: SolidHome, Order: SolidFood, Orders: SolidReceipt, Classes: SolidCalendar, Timetable: SolidCalendar, Fees: SolidWallet, Parcels: SolidBox, Profile: SolidUser,
+  Today: SolidHome, Stock: SolidBox, 'Open orders': SolidReceipt, Alerts: SolidBell, Account: SolidUser };
 /** Reference bottom nav: white bar (black in dark mode, Spotify-like), thin icons, active coral with a dot beneath;
  *  small labels kept for usability/accessibility. */
-export function PillTabBar({ tabs, active, select }: { tabs: Tab[]; active: Tab; select: (tab: Tab) => void }) {
+export function PillTabBar<T extends Tab | StaffTab>({ tabs, active, select, badge }: { tabs: T[]; active: T; select: (tab: T) => void; badge?: T }) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
   return <View accessibilityRole="tablist" style={[uiStyles.tabBar,
     { backgroundColor: c.dark ? '#181818' : c.paper, borderTopColor: c.line, paddingBottom: Math.max(insets.bottom, space.xs) }]}>
     {tabs.map(tab => {
-      const Icon = tabIcons[tab];
+      const Icon = tabIcons[tab as Tab | StaffTab];
       const selected = tab === active;
       const label = tabLabel(tab);
+      const unread = tab === badge;
       const color = selected ? '#ff6b3d' : c.subtle;
       // containerStyle sets the slot explicitly; Pressable also forwards slot-layout
       // styles (flex, alignSelf, …) from style to its wrapper — see splitSlotStyle.
-      return <Pressable key={tab} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }}
+      return <Pressable key={tab} accessibilityRole="tab" accessibilityLabel={unread ? label + ', unread' : label} accessibilityState={{ selected }}
         aria-selected={selected} onPress={() => select(tab)}
         containerStyle={{ flex: 1 }}
         style={[center, { flex: 1, alignSelf: 'stretch', minHeight: 50, gap: 1, paddingTop: 6, paddingBottom: 2 }]}>
-        <Icon size={23} color={color} />
+        <View><Icon size={23} color={color} />
+          {unread ? <View style={{ position: 'absolute', top: -1, right: -4, width: 9, height: 9, borderRadius: 5, backgroundColor: '#ff6b3d' }} /> : null}</View>
         <Text numberOfLines={1} style={{ fontSize: 11, lineHeight: 14, textAlign: 'center', fontWeight: selected ? '700' : '500', color }}>{label}</Text>
         <View style={{ width: 5, height: 5, borderRadius: 3, marginTop: 1, backgroundColor: selected ? '#ff6b3d' : 'transparent' }} />
       </Pressable>;
@@ -395,9 +398,9 @@ export function DetailSheet(props:DetailSheetProps) {
   return <SheetNavigation enabled={false}><SheetBody {...props}/></SheetNavigation>;
 }
 
-export function ConfirmDialog({ visible, title, detail, confirmLabel, dismissLabel, onConfirm, onDismiss, loading, disabled, error }: {
+export function ConfirmDialog({ visible, title, detail, confirmLabel, dismissLabel, onConfirm, onDismiss, loading, disabled, error, destructive = true }: {
   visible: boolean; title: string; detail: string; confirmLabel: string; dismissLabel: string;
-  onConfirm: () => void; onDismiss: () => void; loading: boolean; disabled?: boolean; error: string;
+  onConfirm: () => void; onDismiss: () => void; loading: boolean; disabled?: boolean; error: string; destructive?: boolean;
 }) {
   const c = useTheme();
   const reduced = useReducedMotion();
@@ -436,7 +439,7 @@ export function ConfirmDialog({ visible, title, detail, confirmLabel, dismissLab
         <Copy muted>{detail}</Copy>
         <Notice text={error} />
         <View style={{ gap: 8 }}>
-          <Action destructive label={confirmLabel} onPress={onConfirm} loading={loading} disabled={!visible || disabled} />
+          <Action destructive={destructive} primary label={confirmLabel} onPress={onConfirm} loading={loading} disabled={!visible || disabled} />
           <Action label={dismissLabel} onPress={dismiss} disabled={!visible || loading} />
         </View>
       </Card>

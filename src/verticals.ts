@@ -2,7 +2,9 @@ import type { TextStyle } from 'react-native';
 
 export type Tab = 'Home' | 'Order' | 'Orders' | 'Classes' | 'Timetable' | 'Fees' | 'Parcels' | 'Profile';
 /** The name a customer sees for a tab. */
-export const tabLabel = (tab: Tab) => (tab === 'Orders' ? 'History' : tab);
+/** What owners and staff see; which ones depends on the business and the person's role. */
+export type StaffTab = 'Today' | 'Stock' | 'Open orders' | 'Alerts' | 'Account';
+export const tabLabel = (tab: Tab | StaffTab) => (tab === 'Orders' ? 'History' : tab === 'Open orders' ? 'Orders' : tab);
 export type Layout = 'food' | 'gym' | 'school' | 'hotel' | 'hospital' | 'logistics' | 'empty';
 type Design = {
   name: string;

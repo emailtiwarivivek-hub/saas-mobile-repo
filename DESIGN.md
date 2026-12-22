@@ -1,6 +1,6 @@
 # Blade mobile: DESIGN.md
 
-How the customer app looks and feels. Read with AGENTS.md (how it is built). Every value here lives in
+How the app looks and feels. The owner and staff area (`src/ribs/staff/`) uses the same system, always with the compact header. Read with AGENTS.md (how it is built). Every value here lives in
 `src/verticals.ts` (per business) and `src/theme.ts` (shared); screens read tokens, never hard-code them.
 
 The app borrows the production patterns of quick-commerce apps (fast scanning, one-tap add, a cart that is

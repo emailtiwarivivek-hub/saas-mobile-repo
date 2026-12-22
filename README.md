@@ -1,6 +1,6 @@
 # Blade mobile
 
-Blade mobile is the customer portal. Owners and staff use the Blade web app. Customers sign in with an emailed six-digit code and choose a personal or guardian-linked profile.
+Blade mobile is the customer portal, with a small area for owners and staff. Customers sign in with an emailed six-digit code and choose a personal or guardian-linked profile. Owners and staff choose "I work here" and sign in with their Blade web app email and password (and authenticator code, if they use one).
 
 ## Run locally
 
@@ -17,7 +17,8 @@ In development on a phone, the app uses the Metro host’s address on port 3000;
 
 ```text
 Root
-├─ LoggedOut → Welcome → SignIn → CustomerCode
+├─ LoggedOut → Welcome → SignIn → CustomerCode, or StaffSignIn
+├─ Staff → Today, Stock, Open orders, Alerts, Account (by business and role)
 └─ CustomerLoggedIn
    ├─ ProfilePicker
    └─ CustomerHome
@@ -36,7 +37,13 @@ Hotel stays, patient prescriptions and shipment tracking appear on their respect
 
 The app reads profiles from `/api/portal/me` and shares one home query across a profile’s tabs and order detail. Open orders refresh every ten seconds in the foreground. Shipment tracking refreshes every thirty seconds on Home. Checkout retries reuse the request ID for the same cart payload. Class bookings identify the selected occurrence by class and date.
 
-Native sessions use SecureStore. The web test target uses localStorage. Legacy staff sessions are cleared on startup. Changing tokens clears the query cache.
+Native sessions use SecureStore. The web test target uses localStorage. The saved session records whether it belongs to a customer or to staff. Changing tokens clears the query cache.
+
+## Owners and staff
+
+The server decides what each role can read. Managers and above see today's figures, what needs attention and approvals; staff see the lists they work from. Alerts are the web app's own notifications, refreshed every thirty seconds while the app is open. Nothing arrives while the app is closed: that needs push notifications on the server.
+
+The server returns the staff session only in a `Set-Cookie` header. Phones can read it and browsers cannot, so staff sign-in does not work on the web test target. To test there, save `{"kind":"staff","token":"…"}` as `blade.session` in localStorage.
 
 ## Checks
 

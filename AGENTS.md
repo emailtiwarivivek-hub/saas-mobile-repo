@@ -25,8 +25,8 @@ Run lint and typecheck before declaring any task done.
 
 ## Navigation & Routing
 
-- This mobile app is for customers. Staff and owner features belong in the Blade web app.
-- Root attaches LoggedOut (Welcome → SignIn → CustomerCode) or CustomerLoggedIn (ProfilePicker or CustomerHome). CustomerHome attaches Home, the tabs configured for the profile in src/verticals.ts, and Profile. Order and Orders present their own sheets.
+- This app is mainly for customers. Owners and staff get a small area in `src/ribs/staff/` to see what needs attention, decide approvals and read alerts; the rest of their work belongs in the Blade web app. Keep the two apart: customer screens never show staff data. The server decides what each role may see; `src/lib/staff.ts` only picks the tabs.
+- Root attaches LoggedOut (Welcome → SignIn → CustomerCode, or StaffSignIn), CustomerLoggedIn (ProfilePicker or CustomerHome) or Staff, by the saved session's `kind`. CustomerHome attaches Home, the tabs configured for the profile in src/verticals.ts, and Profile. Order and Orders present their own sheets.
 - Web is only a test target. The routers handle Android back with `BackHandler`.
 - Do not add Expo Router or another navigation library unless the owner decides to adopt it.
 

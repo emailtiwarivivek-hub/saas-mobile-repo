@@ -9,7 +9,7 @@ import { AuthLayout, introCopy } from '../logged-out/view';
 import type { SignInInteractor } from './interactor';
 
 export function SignInView(props: Pick<SignInInteractor, 'submit'> & {
-  busy: boolean; error: string; back: () => void; email: string;
+  busy: boolean; error: string; back: () => void; staff: () => void; email: string;
 }) {
   const c = useTheme();
   const [email, setEmail] = useState(props.email);
@@ -34,5 +34,6 @@ export function SignInView(props: Pick<SignInInteractor, 'submit'> & {
     </View></Entrance>
     <Notice text={props.error} tone="danger" />
     <Entrance><View style={{ marginTop: space.lg }}><Action primary large loading={props.busy} label={props.busy ? 'Sending code' : 'Send code'} onPress={submit} /></View></Entrance>
+    <Action muted disabled={props.busy} label="I work here" accessibilityLabel="I work here, staff sign in" onPress={props.staff} />
   </EntranceGroup></AuthLayout>;
 }

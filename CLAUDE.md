@@ -4,11 +4,11 @@ Read `AGENTS.md` (how it is built) and `DESIGN.md` (how it looks) before changin
 
 ## What this is
 
-The Blade **customer** portal app (Expo / React Native). Owners and staff use the Blade web app — never add staff or owner features here. One app serves seven verticals: cafés, restaurants, hotels, gyms, schools, hospital pharmacies and couriers. Customers sign in with an emailed six-digit code and pick a personal or guardian-linked profile.
+The Blade app (Expo / React Native) for **customers**, with a small signed-in area for **owners and staff** (`src/ribs/staff/`): what needs attention, approvals, stock, open orders and alerts, limited to their role by the server. Everything else staff do stays in the Blade web app. One app serves seven verticals: cafés, restaurants, hotels, gyms, schools, hospital pharmacies and couriers. Customers sign in with an emailed six-digit code and pick a personal or guardian-linked profile.
 
 ## Architecture (RIBs)
 
-- Screens are RIBs under `src/ribs/` (router / interactor / view style; see `src/ribs/core.ts`). Root attaches `LoggedOut` (Welcome → SignIn → CustomerCode) or `CustomerLoggedIn` (ProfilePicker or CustomerHome). CustomerHome attaches Home, the tabs configured for the profile in `src/verticals.ts`, and Profile. Order and Orders present their own sheets.
+- Screens are RIBs under `src/ribs/` (router / interactor / view style; see `src/ribs/core.ts`). Root attaches `LoggedOut` (Welcome → SignIn → CustomerCode, or StaffSignIn), `CustomerLoggedIn` (ProfilePicker or CustomerHome) or `Staff`, by the saved session's `kind`. CustomerHome attaches Home, the tabs configured for the profile in `src/verticals.ts`, and Profile. Order and Orders present their own sheets.
 - No Expo Router or other navigation library unless the owner decides to adopt one. Web is only a test target; routers handle Android back with `BackHandler`.
 - Shared by every business: `src/ui.tsx` (primitives), `src/theme.ts` (shared tokens), `src/verticals.ts` (per-business look/settings), `src/text.tsx` (type), the deck/art/barcode in `src/ribs/customer-home/home/`. Changing shared code means checking every business.
 - One business only: its Home in `src/ribs/customer-home/home/<business>.tsx` and its entry in `src/verticals.ts`. To differ for one business, add a setting to its `verticals.ts` entry and read it in shared code — shared code never checks which business it is.

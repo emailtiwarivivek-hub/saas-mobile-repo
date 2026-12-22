@@ -5,6 +5,7 @@ import { clearReminders } from '../customer-reminders/sync';
 import { buildLoggedOut } from '../logged-out/builder';
 import { RootInteractor } from './interactor';
 
+import { buildStaff } from '../staff/builder';
 import { buildCustomerLoggedIn } from '../customer-logged-in/builder';
 
 export type Dependencies = { session: SessionStore; api: ApiClient; queries: QueryClient };
@@ -22,6 +23,7 @@ export function buildRoot() {
   return {
     ...deps, interactor: new RootInteractor(session),
     customerLoggedIn: () => buildCustomerLoggedIn(deps),
+    staff: () => buildStaff(deps),
     loggedOut: () => buildLoggedOut(deps),
   };
 }
