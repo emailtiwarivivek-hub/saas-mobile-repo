@@ -24,7 +24,8 @@ export function SignInView(props: Pick<SignInInteractor, 'submit'> & {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md,
         backgroundColor: c.paper, borderRadius: c.buttonRadius, borderCurve: 'continuous',
         borderWidth: focused ? 2 : 1, borderColor: props.error ? c.danger : focused ? c.focus : c.line }}>
-        <Mail color={focused ? c.focus : c.muted} size={20} />
+        {/* flexShrink 0: beside the flex:1 input the bare svg was squeezed to 0 width on web, leaving an empty slot. */}
+        <View style={{ flexShrink: 0 }}><Mail color={focused ? c.focus : c.muted} size={20} /></View>
         <TextInput accessibilityLabel="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email"
           placeholder="you@example.com" placeholderTextColor={c.subtle}
           editable={!props.busy} style={[type.text, { flex: 1, minHeight: 54, color: c.ink }]} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
