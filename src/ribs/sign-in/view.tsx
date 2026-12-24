@@ -34,6 +34,6 @@ export function SignInView(props: Pick<SignInInteractor, 'submit'> & {
     </View></Entrance>
     <Notice text={props.error} tone="danger" />
     <Entrance><View style={{ marginTop: space.lg }}><Action primary large loading={props.busy} label={props.busy ? 'Sending code' : 'Send code'} onPress={submit} /></View></Entrance>
-    <Action muted disabled={props.busy} label="I work here" accessibilityLabel="I work here, staff sign in" onPress={props.staff} />
+    <Action muted disabled={props.busy} label="I work here" accessibilityLabel="I work here, owner and staff sign in" onPress={props.staff} />
   </EntranceGroup></AuthLayout>;
 }

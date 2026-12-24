@@ -31,7 +31,7 @@ export function StaffSignInView({ busy, error, needsCode, submit, forgot, back }
   const [code, setCode] = useState('');
   const send = () => { void submit(email, password, code); };
   return <AuthLayout back={back}><EntranceGroup>
-    <Entrance><Text accessibilityRole="header" style={[introCopy.title, { color: c.ink }]}>Staff sign in</Text></Entrance>
+    <Entrance><Text accessibilityRole="header" style={[introCopy.title, { color: c.ink }]}>Owner and staff sign in</Text></Entrance>
     <Entrance><Text style={[introCopy.text, { color: c.muted, marginBottom: space.sm }]}>
       Use the same email and password as the Blade web app.</Text></Entrance>
     <Field label="Email" icon={Mail} invalid={!!error} value={email} onChangeText={setEmail} editable={!busy}
