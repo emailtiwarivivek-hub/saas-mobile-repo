@@ -395,7 +395,7 @@ function SheetBody({children,close,locked,visible=true,onDismiss,sheetKey}:Detai
   const dismiss=useCloseSheet(close);
   return <Modal transparent visible={visible} onDismiss={onDismiss} animationType="none" onRequestClose={()=>{if(visible&&!locked)dismiss()}}>
     <View style={{flex:1,paddingTop:64,backgroundColor:'#0008'}}><View style={{flex:1,width:'100%',maxWidth:size.page,alignSelf:'center'}}>
-      <Sheet key={sheetKey} dismiss={locked?undefined:close}>{children}
+      <Sheet key={sheetKey} dismiss={locked?undefined:close} hasClose>{children}
         <View style={{position:'absolute',top:space.xs,right:space.md}}><Pressable accessibilityRole="button" accessibilityLabel="Close" disabled={locked} onPress={dismiss} style={{...center,width:44,height:44,opacity:locked?0.5:1}}><X size={22} color={c.ink}/></Pressable></View>
       </Sheet></View></View>
   </Modal>;
@@ -914,7 +914,7 @@ export const LedgerRow = memo(function LedgerRow({
 export type InfoRowProps = {
   icon?: LucideIcon | ReactNode;
   label: string;
-  value: ReactNode;
+  value?: ReactNode;
   subtitle?: string;
   onPress?: () => void;
   trailing?: ReactNode;

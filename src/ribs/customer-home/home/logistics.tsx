@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, ScrollView, Share, StyleSheet, View } from 'react-native';
-import { Check, ChevronLeft, Clock, MapPin, PackageCheck, Search, Share2, Truck } from 'lucide-react-native';
+import { Check, Clock, MapPin, PackageCheck, Search, Share2, Truck } from 'lucide-react-native';
 import Svg, { Line } from 'react-native-svg';
 import type { Home } from '../../../lib/portal';
 import { openWebPage, webPageUrl } from '../../../lib/web';
-import { Entrance, EntranceGroup, RefreshRow, useCloseSheet } from '../../../motion';
+import { Entrance, EntranceGroup, RefreshRow } from '../../../motion';
 import { Text, TextInput } from '../../../text';
 import { useTheme } from '../../../theme';
 import { Action, Card, Copy, EmptyState, FilterChip, ListPage, Notice, Pressable } from '../../../ui';
@@ -313,16 +313,9 @@ function Place({ label, text, icon: Icon }: { label: string; text: string; icon:
   </View>;
 }
 
-function DetailHeader({ title, close }: { title: string; close: () => void }) {
+function DetailHeader({ title }: { title: string }) {
   const c = useTheme();
-  const dismiss = useCloseSheet(close);
-  return <View style={parcelStyles.row}>
-    <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={dismiss} style={[styles.back, { borderColor: c.line }]}>
-      <ChevronLeft size={22} color={c.ink} />
-    </Pressable>
-    <Text accessibilityRole="header" numberOfLines={1} style={[styles.number, { flex: 1, textAlign: 'center', color: c.ink }]}>{title}</Text>
-    <View style={{ width: 52 }} />
-  </View>;
+  return <Text accessibilityRole="header" numberOfLines={1} style={[styles.number, { textAlign: 'center', color: c.ink }]}>{title}</Text>;
 }
 
 export function ShipmentDetail({ shipment, rib, close, deliveryChange }: {
@@ -366,7 +359,7 @@ export function ShipmentDetail({ shipment, rib, close, deliveryChange }: {
   return <RequestSheet rib={rib} category={changing ? 'delivery_change' : null} subject={'Change a delivery: parcel ' + number}
     close={close} back={() => setChanging(false)}>
     <ListPage><EntranceGroup>
-      <Entrance><DetailHeader title={number} close={close} /></Entrance>
+      <Entrance><DetailHeader title={number} /></Entrance>
       <Entrance><ParcelTiles items={[
         { label: 'Share tracking link', icon: Share2, loading: sharing, onPress: () => void share() },
         ...(active && deliveryChange ? [{ label: 'Change this delivery', icon: SolidBox, onPress: () => setChanging(true) }] : []),
@@ -411,7 +404,6 @@ export function ShipmentDetail({ shipment, rib, close, deliveryChange }: {
 const styles = StyleSheet.create({
   stack: { gap: 8 },
   search: { minHeight: 58, borderRadius: 12, borderWidth: 1, borderCurve: 'continuous', paddingLeft: 16, paddingRight: 7 },
-  back: { width: 52, height: 52, borderRadius: 12, borderCurve: 'continuous', borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
   searchButton: { width: 44, height: 44, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   wrap: { flexWrap: 'wrap' },
   viewAll: { minHeight: 44, minWidth: 44, justifyContent: 'center' },

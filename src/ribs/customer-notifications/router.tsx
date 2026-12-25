@@ -290,7 +290,7 @@ function RequestForm({ rib, categories, submit, sending, error, cancel, preset, 
         })}
       </View>
     </View> : null}
-    {field('Subject', subject, setSubject, 120)}
+    {field('Subject', subject, setSubject, teacher ? 118 - teacher.length : 120)}
     {field('Details', body, setBody, 2000, { multiline: true })}
     {category === 'order_issue' ? field('Order reference (optional)', reference, setReference, 40) : null}
     {needsDates ? <>
@@ -453,11 +453,17 @@ function RequestDetail({ item, rib, back }: { item: HelpRequest; rib: Portal; ba
   const [confirming, setConfirming] = useState(false);
   const cancel = useMutation({
     mutationFn: () => rib.cancelRequest(item.id),
-    onSuccess: () => { setConfirming(false); showToast('Request cancelled'); },
+    onSuccess: () => {
+      client.setQueryData<Requests>(rib.requestsKey, data => data && ({
+        ...data, requests: data.requests?.map(row => row.id === item.id ? { ...row, status: 'resolved', cancelled_at: new Date().toISOString() } : row),
+      }));
+      setConfirming(false);
+      showToast('Request cancelled');
+    },
     // Also after a failure: the team may have resolved it meanwhile.
     onSettled: () => client.invalidateQueries({ queryKey: rib.requestsKey }),
   });
-  const open = item.status === 'open';
+  const cancellable = item.status === 'open' && item.cancelled_at === null;
   return <ScrollView contentContainerStyle={styles.list}>
     <Card>
       <Copy muted>{requestTitle(item)}</Copy>
@@ -475,10 +481,10 @@ function RequestDetail({ item, rib, back }: { item: HelpRequest; rib: Portal; ba
       <Copy>{item.reply}</Copy>
     </Card> : null}
     <Action label="Back to requests" onPress={back} />
-    {open && item.cancelled_at !== undefined ? <Action destructive label="Cancel request" onPress={() => { cancel.reset(); setConfirming(true); }} /> : null}
+    {cancellable ? <Action destructive label="Cancel request" onPress={() => { cancel.reset(); setConfirming(true); }} /> : null}
     <ConfirmDialog visible={confirming} title={`Cancel request #${item.number}?`} detail={`The ${rib.config.desk} will see that you cancelled it.`}
       confirmLabel="Yes, cancel request" dismissLabel="Keep request" onConfirm={() => cancel.mutate()}
-      onDismiss={() => { if (!cancel.isPending) setConfirming(false); }} loading={cancel.isPending} disabled={!open} error={cancel.error ? message(cancel.error) : ''} />
+      onDismiss={() => { if (!cancel.isPending) setConfirming(false); }} loading={cancel.isPending} disabled={!cancellable} error={cancel.error ? message(cancel.error) : ''} />
   </ScrollView>;
 }
 

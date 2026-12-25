@@ -178,7 +178,8 @@ export function useSheetClose(close?: () => void) {
   });
 }
 
-export function Sheet({ children, dismiss, fit = false }: { children: ReactNode; dismiss?: () => void; fit?: boolean }) {
+/** `hasClose`: the sheet has its own close button, so screen readers skip the drag handle. */
+export function Sheet({ children, dismiss, fit = false, hasClose = false }: { children: ReactNode; dismiss?: () => void; fit?: boolean; hasClose?: boolean }) {
   const c = useTheme();
   const { height } = useWindowDimensions();
   const reduced = useReducedMotion();
@@ -201,6 +202,7 @@ export function Sheet({ children, dismiss, fit = false }: { children: ReactNode;
   return <Animated.View style={{ flex: fit ? undefined : 1, backgroundColor: c.flat ? c.page : c.paper, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden', transform: [{ translateY: y }] }}>
     <View {...pan.panHandlers} style={{ alignItems: 'center' }}>
       {dismiss ? <Animated.View style={{ width: '100%', transform: [{ scale: handle.scale }] }}><Pressable onPressIn={() => handle.press(true)} onPressOut={() => handle.press(false)} accessibilityRole="button" accessibilityLabel="Dismiss sheet" onPress={close}
+        aria-hidden={hasClose} tabIndex={hasClose ? -1 : 0}
         style={{ height: 44, width: '100%', alignItems: 'center', justifyContent: 'center' }}>
         <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: c.line }} />
       </Pressable></Animated.View> : <View style={{ height: 24 }} />}

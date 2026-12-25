@@ -48,6 +48,7 @@ export function CustomerHomeRouter({
   const { outlet, tokens, pending } = useStore(flow);
   const hidden = useBalanceHidden();
   const [lessonDay, setLessonDay] = useState<number | null>(null);
+  const [timetableVisit, setTimetableVisit] = useState(0);
   const [notificationsTab, selectNotifications] = useState<NotificationsTab | null>(null);
   const [scrolledAway, setScrolledAway] = useState(false);
   const [passOpen, setPassOpen] = useState(false);
@@ -209,6 +210,9 @@ export function CustomerHomeRouter({
   const openReminder = (id: string) => {
     const next = ({ due: 'Fees', lesson: 'Timetable', class: 'Classes' } as Partial<Record<string, Tab>>)[id];
     selectNotifications(null);
+    // Also from the Timetable itself, where another day may be picked.
+    setLessonDay(null);
+    setTimetableVisit(visit => visit + 1);
     select(next && config.tabs.includes(next) ? next : 'Home');
   };
   const pendingCard = pending && !orders.some((o) => o.number === pending.number) && (
@@ -278,7 +282,7 @@ export function CustomerHomeRouter({
   } else if (tab === 'Fees') {
     body = <FeesRouter rib={rib} home={data} />;
   } else if (tab === 'Timetable') {
-    body = <TimetableRouter rib={rib} home={data} day={lessonDay} />;
+    body = <TimetableRouter key={timetableVisit} rib={rib} home={data} day={lessonDay} />;
   } else if (tab === 'Parcels') {
     body = null;
   } else {

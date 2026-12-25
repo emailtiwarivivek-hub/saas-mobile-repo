@@ -95,12 +95,15 @@ export function buildReceiptHtml({
 }
 
 /** Browsers can't share a PDF, so the button says what happens there. */
-export const shareLabel = Platform.OS === 'web' ? 'Open statement' : 'Share PDF';
-export const sharedLabel = Platform.OS === 'web' ? 'Opened in a new tab' : 'PDF ready';
+const web = Platform.OS === 'web';
+export const shareLabel = web ? 'Open statement' : 'Share PDF';
+export const sharedLabel = web ? 'Opened in a new tab' : 'PDF ready';
+/** "PDF receipt" on a phone, "Open receipt" in a browser. */
+export const pdfLabel = (name: string, ready = false) => ready ? sharedLabel + ' · Open again' : web ? 'Open ' + name : 'PDF ' + name;
 
 /** Opens the statement in its own tab, with a button to save it. Printing from here would freeze the app until the dialog closes. */
 function openHtmlOnWeb(html: string) {
-  const save = '<style>@media print{.save{display:none}}.save{display:block;margin:0 auto 24px;min-height:44px;padding:0 20px;border:0;border-radius:14px;background:#212121;color:#fff;font:inherit;font-weight:600;cursor:pointer}</style>' +
+  const save = '<style>.save{display:block;margin:0 auto 24px;min-height:44px;padding:0 20px;border:0;border-radius:14px;background:#212121;color:#fff;font:inherit;font-weight:600;cursor:pointer}@media print{.save{display:none}}</style>' +
     '<button class="save" onclick="print()">Save as PDF or print</button>';
   const url = URL.createObjectURL(new Blob([html.replace('<body>', '<body>' + save)], { type: 'text/html' }));
   const link = document.createElement('a');

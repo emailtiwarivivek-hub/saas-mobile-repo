@@ -53,7 +53,7 @@ function SheetBody({ title, close, guarded, locked, children }: {
   const requestClose = () => { if (!locked) dismiss(); };
   return <Modal transparent animationType="none" onRequestClose={requestClose}>
     <View style={{ flex: 1, backgroundColor: '#0008', paddingTop: insets.top + space.md }}><View style={{ flex: 1, width: '100%', maxWidth: size.page, alignSelf: 'center' }}>
-      <Sheet dismiss={guarded || locked ? undefined : close}>
+      <Sheet hasClose dismiss={guarded || locked ? undefined : close}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
           style={{ flex: 1, backgroundColor: c.page, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, gap: space.sm }}>

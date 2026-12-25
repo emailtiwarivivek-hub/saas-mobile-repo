@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../text';
 import { SolidBed, SolidPill, SolidReceipt } from '../../../solid-icons';
 import type { Home } from '../../../lib/portal';
-import { buildReceiptHtml, shareReceipt, type ReceiptLine } from '../../../lib/receipt';
+import { buildReceiptHtml, pdfLabel, shareReceipt, type ReceiptLine } from '../../../lib/receipt';
 import { Action, Card, Copy, DateGroupCard, HeroFigure, LedgerRow, Notice } from '../../../ui';
 import { hiddenFigure, inkOn, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import { RequestActions } from '../../customer-notifications/router';
@@ -74,7 +74,7 @@ const HospitalBillRow = memo(function HospitalBillRow({ rib, number, title, amou
           </View>
         ) : undefined}
         footer={<>
-          <Action label={`PDF #${number}`} compact loading={busy} onPress={onShare} />
+          <Action label={pdfLabel('#' + number)} compact loading={busy} onPress={onShare} />
           {shared ? <View accessibilityLiveRegion="polite" style={styles.row}>
             <Check size={16} color={c.success} />
             <Copy muted>Statement opened</Copy>

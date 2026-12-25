@@ -11,7 +11,7 @@ import { Entrance, RefreshRow, useTransition } from '../../motion';
 import { hiddenFigure, space, type, useBalanceHidden, useTheme } from '../../theme';
 import type { OrderSummary } from '../../lib/portal';
 import { ApiError, message } from '../../lib/api';
-import { buildReceiptHtml, shareReceipt, type ReceiptLine } from '../../lib/receipt';
+import { buildReceiptHtml, pdfLabel, shareReceipt, type ReceiptLine } from '../../lib/receipt';
 import { openWebPage } from '../../lib/web';
 import { iconFor } from '../customer-menu/router';
 import { groupByDay, type DayGroup } from '../customer-home/home/shared';
@@ -273,7 +273,7 @@ function OrderReceipt({ rib, order }: { rib: Portal; order: OrderSummary }) {
 
   return (
     <>
-      <Action label={ready ? 'PDF receipt ready · Open again' : 'PDF receipt'} loading={busy} onPress={share} />
+      <Action label={pdfLabel('receipt', ready)} loading={busy} onPress={share} />
       <Notice text={error} />
     </>
   );
@@ -676,7 +676,7 @@ export function CustomerOrdersRouter({
               {statementPartial ? 'Latest orders this month' : 'This month'}{' · '}
               <Text style={{ color: c.ink, fontWeight: '600' }}>{shown(monthTotal)}</Text>
             </Text>
-            <Action compact label={statementReady ? 'PDF ready · Open again' : 'PDF statement'}
+            <Action compact label={pdfLabel('statement', statementReady)}
               disabled={monthOrders.length === 0} loading={statementBusy} onPress={onShareStatement} />
           </View>
           <Notice text={statementError} />
