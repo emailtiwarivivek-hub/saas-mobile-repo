@@ -143,8 +143,8 @@ export function ParcelTiles({ items }: { items: ParcelTile[] }) {
         {loading
           ? <View style={{ height: 28, justifyContent: 'center' }}><ActivityIndicator color={ink} /></View>
           : <Icon size={28} color={ink} />}
-        <View style={{ gap: 2, flexShrink: 1, minWidth: 0, alignSelf: 'stretch' }}>
-          <Text numberOfLines={wide ? 1 : 2} style={{ fontSize: wide ? 17 : 16, lineHeight: 21, fontWeight: '700', color: ink }}>{label}</Text>
+        <View style={{ gap: 2, flexShrink: 1, minWidth: 0, alignSelf: wide ? 'center' : 'stretch' }}>
+          <Text numberOfLines={2} style={{ fontSize: wide ? 17 : 16, lineHeight: 21, fontWeight: '700', color: ink }}>{label}</Text>
           {detail ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 16, fontWeight: '600', color: detailInk }}>{detail}</Text> : null}
         </View>
       </Pressable>;
@@ -160,9 +160,10 @@ export const parcelStyles = StyleSheet.create({
     paddingHorizontal: 12, paddingVertical: 4, gap: 6, borderRadius: 999, maxWidth: '100%' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tileSlot: { flexGrow: 1, flexBasis: '45%', minWidth: 0 },
-  // Full-width slot for a lone/odd-last tile; flexBasis 100% beats the tile's forwarded flex:1.
+  // Full-width slot for a lone/odd-last tile.
   tileSlotWide: { flexBasis: '100%' },
-  tile: { flex: 1, flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between',
+  // flexGrow, not flex: Pressable forwards it to the slot, where flex: 1 resets the slot's basis on web and squeezes every tile into one row.
+  tile: { flexGrow: 1, flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between',
     padding: 16, gap: 10, minHeight: 88, borderRadius: 17, borderCurve: 'continuous', overflow: 'hidden' },
   // Wide tile: icon left, label/detail beside it, vertically centred — no empty half.
   tileWide: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 14, minHeight: 76 },
