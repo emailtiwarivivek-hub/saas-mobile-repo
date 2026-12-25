@@ -94,70 +94,26 @@ export function buildReceiptHtml({
   );
 }
 
-function printHtmlOnWeb(html: string): Promise<void> {
-  if (typeof document === 'undefined' || !document.body) {
-    return Promise.reject(new Error('Printing is not available in this browser.'));
-  }
-  return new Promise((resolve, reject) => {
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    iframe.style.opacity = '0';
-    iframe.style.pointerEvents = 'none';
-    iframe.setAttribute('aria-hidden', 'true');
+/** Browsers can't share a PDF, so the button says what happens there. */
+export const shareLabel = Platform.OS === 'web' ? 'Open statement' : 'Share PDF';
+export const sharedLabel = Platform.OS === 'web' ? 'Opened in a new tab' : 'PDF ready';
 
-    let settled = false;
-    const cleanup = () => {
-      iframe.onload = null;
-      iframe.onerror = null;
-      iframe.remove();
-    };
-    const fail = (error: unknown) => {
-      if (settled) return;
-      settled = true;
-      cleanup();
-      reject(error instanceof Error ? error : new Error('Could not print receipt.'));
-    };
-
-    iframe.onload = () => {
-      if (settled) return;
-      const win = iframe.contentWindow;
-      if (!win) {
-        fail(new Error('Could not print receipt.'));
-        return;
-      }
-      try {
-        win.focus();
-        win.print();
-      } catch (error) {
-        fail(error);
-        return;
-      }
-      settled = true;
-      // Some browsers return from print() before the dialog closes: keep the frame a while.
-      setTimeout(cleanup, 60000);
-      resolve();
-    };
-    iframe.onerror = () => {
-      fail(new Error('Could not load receipt for printing.'));
-    };
-
-    iframe.srcdoc = html;
-    try {
-      document.body.appendChild(iframe);
-    } catch (error) {
-      fail(error);
-    }
-  });
+/** Opens the statement in its own tab, with a button to save it. Printing from here would freeze the app until the dialog closes. */
+function openHtmlOnWeb(html: string) {
+  const save = '<style>@media print{.save{display:none}}.save{display:block;margin:0 auto 24px;min-height:44px;padding:0 20px;border:0;border-radius:14px;background:#212121;color:#fff;font:inherit;font-weight:600;cursor:pointer}</style>' +
+    '<button class="save" onclick="print()">Save as PDF or print</button>';
+  const url = URL.createObjectURL(new Blob([html.replace('<body>', '<body>' + save)], { type: 'text/html' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 export async function shareReceipt(html: string, fileName: string): Promise<void> {
   if (Platform.OS === 'web') {
-    await printHtmlOnWeb(html);
+    openHtmlOnWeb(html);
     return;
   }
   const { uri } = await Print.printToFileAsync({ html });

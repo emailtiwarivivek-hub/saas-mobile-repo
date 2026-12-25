@@ -87,7 +87,7 @@ export function CustomerProfileRouter({ rib, busy, figures, orderHistory, classN
       {room ? <InfoRow icon={<Bed size={18} color={c.chipInk} />} label="Room" value={room} /> : null}
       {admission?.bed ? <InfoRow icon={<Bed size={18} color={c.chipInk} />} label="Bed" value={[admission.ward, admission.bed].filter(Boolean).join(' · ')} /> : null}
       {diet ? <InfoRow icon={<Utensils size={18} color={c.chipInk} />} label="Diet" value={diet} /> : null}
-      <Text style={[type.label, { color: c.muted }]}>Managed at front desk</Text>
+      <Text style={[type.label, { color: c.muted }]}>Managed at the {rib.config.desk}</Text>
     </Card></Entrance>
     <Entrance><Card>
       <Copy heading>Preferences</Copy>

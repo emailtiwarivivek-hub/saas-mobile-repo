@@ -24,7 +24,7 @@ export function CustomerLoggedInView({ children, busy, error, back, logout, retr
   return <View style={{ width: '100%', maxWidth: size.page, alignSelf: 'center', flex: 1, backgroundColor: logout ? (c.dark ? '#181818' : '#212121') : c.page }}>
     {logout && <StatusBar style="light" />}
     {logout && <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: insets.top + space.lg, paddingHorizontal: space.lg, paddingBottom: space.lg, gap: space.md, overflow: 'hidden' }}>
-      <Svg pointerEvents="none" accessible={false} style={{ position: 'absolute', right: -30, top: -24 }} width={190} height={130} viewBox="0 0 190 130">
+      <Svg pointerEvents="none" aria-hidden style={{ position: 'absolute', right: -30, top: -24 }} width={190} height={130} viewBox="0 0 190 130">
         <Ellipse cx={140} cy={30} rx={85} ry={60} fill={c.dark ? '#282828' : '#2c2c2c'} />
         <Circle cx={168} cy={92} r={30} fill="#ffffff" opacity={c.dark ? 0.08 : 0.12} />
       </Svg>

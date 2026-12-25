@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, BackHandler, View } from 'react-native';
+import { AccessibilityInfo, Animated, BackHandler, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../text';
@@ -8,9 +8,10 @@ import { QrCode } from 'lucide-react-native';
 import { Action, BadgeIconButton, EmptyState, Pressable, SuccessMoment, Card, Copy, ListPage, Notice, PillTabBar, Skeleton } from '../../ui';
 import { SolidBell } from '../../solid-icons';
 import { BusinessStyle, hiddenFigure, space, useBalanceHidden, useTheme } from '../../theme';
-import { EntranceGroup, Entrance, TabContent } from '../../motion';
+import { EntranceGroup, Entrance, TabContent, useTransition } from '../../motion';
 import { message } from '../../lib/api';
 import type { OrderSummary } from '../../lib/portal';
+import { useTab } from '../../lib/tab';
 import { openWebPage } from '../../lib/web';
 import { showToast } from '../../toast';
 import { tabLabel, type Tab } from '../../verticals';
@@ -46,9 +47,9 @@ export function CustomerHomeRouter({
   const [{ rib, flow }] = useState(build);
   const { outlet, tokens, pending } = useStore(flow);
   const hidden = useBalanceHidden();
-  const [tab, select] = useState<Tab>('Home');
   const [lessonDay, setLessonDay] = useState<number | null>(null);
   const [notificationsTab, selectNotifications] = useState<NotificationsTab | null>(null);
+  const [scrolledAway, setScrolledAway] = useState(false);
   const [passOpen, setPassOpen] = useState(false);
   const [requestedItem, requestItem] = useState<Item | null>(null);
   const [requestedCategory, requestCategory] = useState<string | null>(null);
@@ -61,7 +62,9 @@ export function CustomerHomeRouter({
   const active = useAppActive();
   const c = useTheme();
   const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
   const { config, profile } = rib;
+  const [tab, select] = useTab(config.tabs);
   const food = config.tabs.includes('Order');
   const { day } = rib.clock();
   const home = useQuery({
@@ -126,7 +129,7 @@ export function CustomerHomeRouter({
       return true;
     });
     return () => sub.remove();
-  }, [tab]);
+  }, [tab, select]);
   const refresh = async () => {
     setRefreshing(true);
     try {
@@ -202,6 +205,11 @@ export function CustomerHomeRouter({
     selectNotifications(null);
     showParcels('All');
     requestParcel(number);
+  };
+  const openReminder = (id: string) => {
+    const next = ({ due: 'Fees', lesson: 'Timetable', class: 'Classes' } as Partial<Record<string, Tab>>)[id];
+    selectNotifications(null);
+    select(next && config.tabs.includes(next) ? next : 'Home');
   };
   const pendingCard = pending && !orders.some((o) => o.number === pending.number) && (
     <Entrance><Card>
@@ -334,12 +342,18 @@ export function CustomerHomeRouter({
     ((tab === 'Order' || tab === 'Home') && menu.error);
   const firstName = profile.name.trim().split(/\s+/).filter(Boolean)[0] ?? '';
   const hour = Number(rib.clock().time.slice(0, 2));
+  const guardian = profile.relation === 'guardian';
   const greetingWord = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   // Split greeting and name onto their own lines so the name gets the full
   // title-column width instead of sharing a line (and truncating) after
-  // "Good evening,". A long name may wrap to one further line (3 total).
-  const greeting = firstName ? greetingWord + ',\n' + firstName : greetingWord;
+  // "Good evening,".
+  // A guardian isn't the child: greet them without a name, and say whose page it is below.
+  const greeting = firstName && !guardian ? greetingWord + ',\n' + firstName : greetingWord;
   const isHome = tab === 'Home';
+  if (!isHome && scrolledAway) setScrolledAway(false); // Home opens at its top again
+  // Scrolling Home folds the greeting away and leaves the profile, pass and bell row.
+  const unfolded = useTransition(scrolledAway ? 0 : 1, false);
+  const greetingHeight = guardian || !firstName ? 48 : 76;
   const initials = profile.name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]!.toUpperCase()).join('') || '·';
   const errors = error && (
     <View style={{ paddingHorizontal: 16 }}>
@@ -368,7 +382,7 @@ export function CustomerHomeRouter({
     </View>
   );
   const business = profile.business ? (
-    <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: c.dark ? '#b3b3b3' : '#d4d4d4' }}>{profile.business}</Text>
+    <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: c.dark ? '#b3b3b3' : '#d4d4d4' }}>{guardian ? firstName + ' · ' + profile.business : profile.business}</Text>
   ) : null;
   return (
     <BusinessStyle.Provider value={config}>
@@ -385,13 +399,13 @@ export function CustomerHomeRouter({
         <View
           style={{
             paddingTop: insets.top + space.md,
-            paddingBottom: isHome ? 44 : 40,
+            paddingBottom: 40,
             paddingHorizontal: 20,
             backgroundColor: c.dark ? '#181818' : '#212121',
             overflow: 'hidden',
           }}
         >
-          <Svg pointerEvents="none" accessible={false} style={{ position: 'absolute', right: -30, top: -20 }} width={230} height={isHome ? 190 : 130} viewBox={isHome ? '0 0 230 190' : '0 0 230 130'}>
+          <Svg pointerEvents="none" aria-hidden style={{ position: 'absolute', right: -30, top: -20 }} width={230} height={isHome ? 190 : 130} viewBox={isHome ? '0 0 230 190' : '0 0 230 130'}>
             <Ellipse cx={165} cy={isHome ? 55 : 35} rx={95} ry={70} fill={c.dark ? '#222222' : '#2c2c2c'} />
             <Circle cx={205} cy={isHome ? 130 : 95} r={42} fill="#ffffff" opacity={c.dark ? 0.08 : 0.12} />
             {isHome ? <Ellipse cx={40} cy={165} rx={70} ry={34} fill={c.dark ? '#222222' : '#2c2c2c'} opacity={0.7} /> : null}
@@ -401,18 +415,18 @@ export function CustomerHomeRouter({
                 is 28 above the header's bottom edge, object base 34 above it),
                 below the pass/bell row, beside the greeting. The greeting
                 column reserves its width via paddingRight. */}
-            <View pointerEvents="none" accessible={false} style={{ position: 'absolute', right: 14, bottom: 34 }}>
-              <BusinessArt layout={config.layout} width={72} />
-            </View>
+            <Animated.View aria-hidden style={{ pointerEvents: 'none', position: 'absolute', right: 20, bottom: 34, opacity: unfolded }}>
+              <BusinessArt layout={config.layout} width={56} />
+            </Animated.View>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               {avatar}
               {headerButtons}
             </View>
-            <View style={{ marginTop: space.md, minHeight: 78, paddingRight: 78, gap: 2 }}>
-              <Text accessibilityRole="header" numberOfLines={3}
+            <Animated.View style={{ height: unfolded.interpolate({ inputRange: [0, 1], outputRange: [0, (greetingHeight + space.sm) * fontScale] }), opacity: unfolded, paddingTop: space.sm, paddingRight: 78, gap: 2, overflow: 'hidden' }}>
+              <Text accessibilityRole="header" numberOfLines={guardian ? 1 : 2}
                 style={{ fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3, color: '#ffffff' }}>{greeting}</Text>
               {business}
-            </View>
+            </Animated.View>
           </> : (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
               {avatar}
@@ -437,7 +451,7 @@ export function CustomerHomeRouter({
               <ParcelsPage rib={rib} home={data} filter={parcelFilter} setFilter={setParcelFilter} openParcel={requestParcel}
                 refresh={refresh} refreshing={refreshing} errors={errors} />
             ) : (
-              <ListPage refresh={refresh} refreshing={refreshing}>
+              <ListPage refresh={refresh} refreshing={refreshing} scrolled={isHome ? setScrolledAway : undefined}>
                 {errors}
                 {tab === 'Home' && receipt !== null ? <SuccessMoment title={'Order #' + receipt + ' placed'} detail="We will show its progress here" accent={c.dark ? config.tint : config.accent} done={() => setReceipt(null)} /> :
                 <EntranceGroup key={data ? 'content' : 'loading'}>
@@ -453,7 +467,7 @@ export function CustomerHomeRouter({
         {passOpen ? <CustomerPassSheet rib={rib} code={data?.personal_info?.code} close={() => setPassOpen(false)} /> : null}
         {notificationsTab !== null ? <CustomerNotificationsSheet rib={rib} tab={notificationsTab} change={selectNotifications}
           close={() => selectNotifications(null)} notifications={notifications} refreshHome={home.refetch}
-          openParcel={config.tabs.includes('Parcels') ? followParcel : undefined}
+          openParcel={config.tabs.includes('Parcels') ? followParcel : undefined} openReminder={openReminder}
           homeLoading={home.isPending} homeError={home.error ? message(home.error) : ''} /> : null}
         {parcel ? <ShipmentDetail key={parcel.number} shipment={parcel} rib={rib} close={() => setRequestedParcel(null)}
           deliveryChange={notifications.requests.data?.categories?.includes('delivery_change') ?? false} /> : null}

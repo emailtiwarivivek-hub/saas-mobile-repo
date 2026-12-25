@@ -25,13 +25,15 @@ function isLocalHost(host: string): boolean {
   return LOCAL_TLDS.has(last) || (labels[labels.length - 2] === 'home' && last === 'arpa');
 }
 
-// On a phone in Expo Go, localhost is the device itself; derive the Metro host on port 3000.
+// In development, use the machine Expo runs on (port 3000), so no address has to be set and changing Wi-Fi needs no edit.
 export function resolveOrigin(...configured: (string | undefined)[]): string {
   for (const value of configured) {
     const cleaned = value?.trim().replace(/\/+$/, '');
     if (cleaned) return cleaned;
   }
-  if (!__DEV__ || (Platform.OS !== 'ios' && Platform.OS !== 'android')) return DEFAULT_ORIGIN;
+  if (!__DEV__) return DEFAULT_ORIGIN;
+  // In a browser the server is on the machine the page came from, whatever Wi-Fi that is.
+  if (Platform.OS === 'web') return typeof location === 'undefined' ? DEFAULT_ORIGIN : `http://${location.hostname}:3000`;
   const raw = Constants.expoConfig?.hostUri?.trim();
   if (!raw) return DEFAULT_ORIGIN;
   const host = raw.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').split(/[/?#]/, 1)[0].replace(/:\d+$/, '');

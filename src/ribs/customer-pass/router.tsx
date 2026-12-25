@@ -1,15 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { X } from 'lucide-react-native';
 import createQrCode from 'qrcode-generator';
 import { useEffect, useId, useLayoutEffect, useMemo, useState } from 'react';
 import { Animated, AppState, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { ApiError, message } from '../../lib/api';
-import { Entrance, EntranceGroup, useCloseSheet, useTransition } from '../../motion';
+import { Entrance, EntranceGroup, useTransition } from '../../motion';
 import { Text } from '../../text';
 import { space, type, useTheme } from '../../theme';
-import { Action, Copy, DetailSheet, IconButton, Notice } from '../../ui';
+import { Action, Copy, DetailSheet, Notice } from '../../ui';
 import type { Portal } from '../customer-home/interactor';
 
 function encodePass(payload?: string) {
@@ -38,12 +37,11 @@ function PassCode({ code }: { code: string }) {
     style={[type.mono, { color: c.ink, fontSize: 26, fontWeight: '600', letterSpacing: 3, textAlign: 'center' }]}>{code}</Text>;
 }
 
-function PassContent({ rib, code, close }: { rib: Portal; code?: string | null; close: () => void }) {
+function PassContent({ rib, code }: { rib: Portal; code?: string | null }) {
   const c = useTheme();
   const client = useQueryClient();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const dismiss = useCloseSheet(close);
   const [now, setNow] = useState(() => performance.now());
   const [foreground, setForeground] = useState(() => ({ active: AppState.currentState === 'active', generation: 0 }));
   const sheetId = useId();
@@ -110,7 +108,6 @@ function PassContent({ rib, code, close }: { rib: Portal; code?: string | null; 
   return <View style={{ flex: 1, backgroundColor: c.page, paddingLeft: insets.left, paddingRight: insets.right }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg }}>
       <Text accessibilityRole="header" style={[c.heading, { flex: 1, color: c.ink }]}>My pass</Text>
-      <IconButton label="Close my pass" onPress={dismiss}><X size={20} color={c.ink} /></IconButton>
     </View>
     <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: insets.bottom + space.xl, gap: space.lg }}>
       <EntranceGroup><Entrance>

@@ -31,6 +31,8 @@ type Design = {
   art: string;
   /** Bars and lines in graphs; readable on light and dark cards. */
   graph: string;
+  /** Who handles payments and requests, as customers call it. */
+  desk: string;
   /** Refresh Home this often (ms) while it is open, for things that change on their own. */
   refreshMs?: number;
   /** Home shows times that move (next class, next dose), so redraw it every minute. */
@@ -55,6 +57,7 @@ const look = {
   },
   display: { fontWeight: '700', letterSpacing: -0.4 },
   heading: { fontSize: 18, lineHeight: 25, fontWeight: '700', letterSpacing: -0.2 },
+  desk: 'front desk',
   bodySize: 15, accent: '#ff6b3d', primary: '#212121', band: '#212121', bandInk: '#ffffff',
 } satisfies Partial<Design>;
 const designs: Record<Layout, Design> = {
@@ -71,7 +74,7 @@ const designs: Record<Layout, Design> = {
     art: 'M6 15v12 M11 10v22 M11 21h23 M34 10v22 M39 15v12', liveClock: true,
   },
   school: {
-    ...look, name: 'School', tint: '#858df5', graph: '#252b7a',
+    ...look, name: 'School', desk: 'school office', tint: '#858df5', graph: '#252b7a',
     art: 'M3 17l19-9 19 9-19 9z M10 21v8q12 9 24 0v-8 M40 18v12', liveClock: true,
   },
   hospital: {

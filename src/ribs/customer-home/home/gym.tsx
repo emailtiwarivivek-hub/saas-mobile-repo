@@ -4,7 +4,7 @@ import { Activity, Check } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import { CountUp, Entrance, RefreshRow } from '../../../motion';
 import type { Due, Home } from '../../../lib/portal';
-import { buildReceiptHtml, shareReceipt } from '../../../lib/receipt';
+import { buildReceiptHtml, sharedLabel, shareLabel, shareReceipt } from '../../../lib/receipt';
 import { Action, Card, Copy, DateGroupCard, EmptyState, LedgerRow, Notice } from '../../../ui';
 import { hiddenFigure, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import { Text } from '../../../text';
@@ -14,7 +14,7 @@ import { Figures, Section } from '../view';
 import { byClassTime, CustomerClassesRouter, hasStarted } from '../../customer-classes/router';
 import { MyWorkouts } from '../../customer-fitness/router';
 import type { Portal } from '../interactor';
-import { dayDiff, bounded, groupByDay, shortDay, total } from './shared';
+import { dayDiff, bounded, dueText, groupByDay, shortDay, total } from './shared';
 import { SoftBarChart } from './chart';
 import { BusinessArt } from './art';
 import { CounterPass } from './barcode';
@@ -68,7 +68,7 @@ function GymDueRow({ rib, due, today, online }: { rib: Portal; due: Due; today: 
     <View>
       <LedgerRow
         title={due.title}
-        meta={`#${due.number} · Due ${rib.date(due.due_on)}`}
+        meta={`#${due.number} · ${dueText(rib, due.due_on)}`}
         amount={hidden ? hiddenFigure : rib.money(due.amount)}
         chip={overdue ? (
           <View style={[styles.pill, { backgroundColor: c.danger + '1a', borderColor: c.danger + '40' }]}>
@@ -77,8 +77,8 @@ function GymDueRow({ rib, due, today, online }: { rib: Portal; due: Due; today: 
         ) : undefined}
         footer={<>
           {online && payable(due) ? <PayDue rib={rib} due={due} /> : null}
-          <Action compact label="Share PDF" loading={busy} onPress={() => void onShare()} />
-          {shared ? <Text accessibilityLiveRegion="polite" style={[type.label, { color: c.success }]}>✓ PDF ready</Text> : null}
+          <Action compact label={shareLabel} loading={busy} onPress={() => void onShare()} />
+          {shared ? <Text accessibilityLiveRegion="polite" style={[type.label, { color: c.success }]}>✓ {sharedLabel}</Text> : null}
         </>}
       />
       <Notice text={error} />

@@ -137,7 +137,7 @@ export function ParcelTiles({ items }: { items: ParcelTile[] }) {
         disabled={loading} onPress={onPress}
         containerStyle={[parcelStyles.tileSlot, wide && parcelStyles.tileSlotWide]}
         style={[parcelStyles.tile, wide && parcelStyles.tileWide, { backgroundColor: tone }]}>
-        <Svg pointerEvents="none" accessible={false} style={{ position: 'absolute', right: -26, top: -26 }} width={96} height={96} viewBox="0 0 96 96">
+        <Svg pointerEvents="none" aria-hidden style={{ position: 'absolute', right: -26, top: -26 }} width={96} height={96} viewBox="0 0 96 96">
           <Ellipse cx={72} cy={30} rx={46} ry={40} fill="#ffffff" opacity={0.22} />
         </Svg>
         {loading

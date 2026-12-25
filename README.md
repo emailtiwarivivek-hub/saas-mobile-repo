@@ -4,14 +4,14 @@ Blade mobile is the customer portal. Owners and staff use the Blade web app. Cus
 
 ## Run locally
 
-With project dependencies installed, run `npm start`. Press `w` for the web test target or open the app on a device. Configure reachable origins without an `/api` suffix in `.env.local`, then reload Expo.
+With project dependencies installed, run `npm start`. Press `w` for the web test target or open the app on a device. In development the app finds the server on the machine Expo runs on, port 3000, so no address needs setting and changing Wi-Fi needs no edit (restart Expo). Only when the server is somewhere else, set it without an `/api` suffix in `.env.local`, then restart Expo. A release build always needs both.
 
 ```dotenv
-EXPO_PUBLIC_API_URL=http://192.168.1.20:3000
-EXPO_PUBLIC_WEB_URL=http://192.168.1.20:3000
+EXPO_PUBLIC_API_URL=https://blade.example.com
+EXPO_PUBLIC_WEB_URL=https://blade.example.com
 ```
 
-In development on a phone, the app uses the Metro host’s address on port 3000; set `EXPO_PUBLIC_API_URL` in `.env.local` to override. On the Android emulator with `--localhost` or offline, set `EXPO_PUBLIC_API_URL=http://10.0.2.2:3000` in `.env.local`. On web, the API origin defaults to localhost. Tracking links use the web origin, which defaults to the API origin.
+On the Android emulator with `--localhost` or offline, set `EXPO_PUBLIC_API_URL=http://10.0.2.2:3000` in `.env.local`. Tracking links use the web origin, which defaults to the API origin.
 
 ## Navigation
 

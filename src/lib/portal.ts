@@ -30,6 +30,8 @@ export type HelpRequest = RequestInput & {
   created_at: Timestamp;
   reply: string | null;
   replied_at: Timestamp | null;
+  /** Missing from servers that can't cancel a request yet. */
+  cancelled_at?: Timestamp | null;
 };
 export type Requests = { categories?: string[]; requests?: HelpRequest[] };
 

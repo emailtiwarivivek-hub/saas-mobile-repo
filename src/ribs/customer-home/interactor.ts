@@ -54,6 +54,7 @@ export class CustomerHomeInteractor {
   }
   listRequests = () => this.deps.api.request<Requests>(this.base + '/requests');
   sendRequest = (input: RequestInput) => this.deps.api.request<HelpRequest>(this.base + '/requests', 'POST', input);
+  cancelRequest = (id: string) => this.deps.api.request<void>(this.base + '/requests/' + encodeURIComponent(id), 'DELETE');
   pass = () => this.deps.api.request<Pass>(this.base + '/pass');
   get fitnessKey() {
     return ['portal', this.profile.tenant_id, this.profile.person_id, 'fitness'] as const;

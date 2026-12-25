@@ -111,7 +111,7 @@ export function Deck({ cards, layout, noun }: { cards: DeckCard[]; layout: Layou
   const surface = [styles.card, { backgroundColor: tone }];
   const content = <>
     {/* Organic blob intruding from the right edge, as on the reference lesson card. */}
-    <Svg pointerEvents="none" accessible={false} style={{ position: 'absolute', right: -46, top: -30 }} width={190} height={190} viewBox="0 0 190 190">
+    <Svg pointerEvents="none" aria-hidden style={{ position: 'absolute', right: -46, top: -30 }} width={190} height={190} viewBox="0 0 190 190">
       <Ellipse cx={140} cy={70} rx={86} ry={76} fill={ink} opacity={0.1} />
       <Circle cx={168} cy={150} r={34} fill="#ffffff" opacity={0.12} />
     </Svg>

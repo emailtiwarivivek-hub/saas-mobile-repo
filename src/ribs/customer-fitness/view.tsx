@@ -5,7 +5,7 @@ import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View, type TextInput
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Sheet, SheetNavigation, useCloseSheet } from '../../motion';
 import { Text, TextInput } from '../../text';
-import { space, type, useTheme } from '../../theme';
+import { size, space, type, useTheme } from '../../theme';
 import { IconButton, Pressable } from '../../ui';
 import type { Portal } from '../customer-home/interactor';
 
@@ -52,7 +52,7 @@ function SheetBody({ title, close, guarded, locked, children }: {
   const dismiss = useCloseSheet(close);
   const requestClose = () => { if (!locked) dismiss(); };
   return <Modal transparent animationType="none" onRequestClose={requestClose}>
-    <View style={{ flex: 1, backgroundColor: '#0008', paddingTop: insets.top + space.md }}>
+    <View style={{ flex: 1, backgroundColor: '#0008', paddingTop: insets.top + space.md }}><View style={{ flex: 1, width: '100%', maxWidth: size.page, alignSelf: 'center' }}>
       <Sheet dismiss={guarded || locked ? undefined : close}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
           style={{ flex: 1, backgroundColor: c.page, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }}>
@@ -64,7 +64,7 @@ function SheetBody({ title, close, guarded, locked, children }: {
           </View>
           {children}
         </KeyboardAvoidingView>
-      </Sheet>
+      </Sheet></View>
     </View>
   </Modal>;
 }

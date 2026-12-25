@@ -9,6 +9,12 @@ import { space, type, useTheme } from '../../theme';
 import { Action, Card, Copy, DetailSheet, ListPage, Pressable, SectionLink } from '../../ui';
 import type { Portal } from '../customer-home/interactor';
 
+/** When it was posted, so "late today" can't pass for news tomorrow; an event also shows its own day. */
+function noticeDates(notice: Notice, rib: Portal) {
+  const posted = rib.clock(Date.parse(notice.published_at)).day;
+  return [notice.event_on && 'On ' + rib.date(notice.event_on), 'Posted ' + (posted === rib.clock().day ? 'today' : rib.date(posted))].filter(Boolean).join(' · ');
+}
+
 function NoticeTitle({ notice, rib }: { notice: Notice; rib: Portal }) {
   const c = useTheme();
   return <View style={styles.title}>
@@ -21,7 +27,7 @@ function NoticeTitle({ notice, rib }: { notice: Notice; rib: Portal }) {
         </View>
       ) : null}
     </View>
-    {notice.event_on ? <Text style={[type.label, type.mono, { color: c.muted }]}>{rib.date(notice.event_on)}</Text> : null}
+    <Text style={[type.label, type.mono, { color: c.muted }]}>{noticeDates(notice, rib)}</Text>
   </View>;
 }
 
@@ -29,7 +35,7 @@ function NoticeRow({ notice, rib, onPress, expanded, preview }: {
   notice: Notice; rib: Portal; onPress: () => void; expanded?: boolean; preview?: boolean;
 }) {
   const c = useTheme();
-  const label = [notice.kind === 'urgent' ? 'Urgent' : '', notice.title, notice.event_on ? rib.date(notice.event_on) : ''].filter(Boolean).join(', ');
+  const label = [notice.kind === 'urgent' ? 'Urgent' : '', notice.title, noticeDates(notice, rib)].filter(Boolean).join(', ');
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded }} onPress={onPress} style={styles.control}>
     <View style={[styles.title, styles.fill]}>
       <NoticeTitle notice={notice} rib={rib} />

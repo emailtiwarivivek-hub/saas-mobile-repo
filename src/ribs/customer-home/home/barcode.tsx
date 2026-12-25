@@ -48,7 +48,7 @@ export function Barcode({ text, color, height }: { text: string; color: string; 
 export function CounterPass({ code, open }: { code?: string | null; open: () => void }) {
   const c = useTheme();
   const scannable = !!code && !!code39(code);
-  return <Entrance><Pressable accessibilityRole="button" accessibilityLabel={['Show my pass', code && 'customer number ' + code].filter(Boolean).join(', ')}
+  return <Entrance><Pressable accessibilityRole="button" accessibilityLabel={['Show my pass', code && 'ID ' + code].filter(Boolean).join(', ')}
     onPress={open} style={styles.pass}>
     {scannable ? <View style={styles.barcode}><Barcode text={code} color={parcelTones.ink} height={52} /></View> : null}
     <View style={[parcelStyles.row, { justifyContent: 'center' }]}>

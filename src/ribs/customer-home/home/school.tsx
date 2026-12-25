@@ -10,14 +10,14 @@ import { Text } from '../../../text';
 import { SolidBook, SolidCalendar, SolidWallet } from '../../../solid-icons';
 import { message } from '../../../lib/api';
 import type { Due, Home, Homework, Lesson } from '../../../lib/portal';
-import { buildReceiptHtml, shareReceipt } from '../../../lib/receipt';
+import { buildReceiptHtml, sharedLabel, shareLabel, shareReceipt } from '../../../lib/receipt';
 import { Action, EmptyState, Pressable, Card, Checkbox, Copy, DetailSheet, HeroFigure, LedgerRow, ListPage, Notice, PeriodPill, SectionLink } from '../../../ui';
 import { hiddenFigure, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import { showToast } from '../../../toast';
 import { RequestActions } from '../../customer-notifications/router';
 import { Figures, Section } from '../view';
 import { type Portal } from '../interactor';
-import { lessonsOn, shortDay, total } from './shared';
+import { dueText, lessonsOn, shortDay, total } from './shared';
 import { SoftBarChart, TrendAreaChart } from './chart';
 import { BusinessArt } from './art';
 import { CounterPass } from './barcode';
@@ -175,7 +175,7 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
           <Card>
             <Copy heading>Fees due</Copy>
             <HeroFigure hidden={hidden} value={<CountUp amount={amount} format={rib.money} />} accessibilityLabel={hidden ? 'Balance hidden' : rib.money(amount) + ' due'} />
-            <Copy muted>{home.online_payment_available ? 'Pay online or at the school office' : 'Pay at school office'}</Copy>
+            <Copy muted>{(home.online_payment_available ? 'Pay online or at the ' : 'Pay at the ') + rib.config.desk}</Copy>
             <View aria-hidden style={styles.perforation}>
               <Svg width="100%" height={2}><Line x1={0} y1={1} x2="100%" y2={1} stroke={c.line} strokeWidth={1.5} strokeDasharray="5 5" /></Svg>
             </View>
@@ -184,7 +184,7 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
                 <RefreshRow revision={d}>
                   <LedgerRow
                     title={d.title}
-                    meta={'#' + d.number + ' · Due ' + rib.date(d.due_on)}
+                    meta={'#' + d.number + ' · ' + dueText(rib, d.due_on)}
                     amount={hidden ? hiddenFigure : rib.money(d.amount)}
                     chip={d.amount > 0 && d.due_on < today ? (
                       <View style={[styles.pill, { backgroundColor: c.danger + '1a', borderColor: c.danger + '40' }]}>
@@ -193,8 +193,8 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
                     ) : undefined}
                     footer={<>
                       {home.online_payment_available && payable(d) ? <PayDue rib={rib} due={d} /> : null}
-                      <Action compact label="Share PDF" loading={busyNumber === d.number} disabled={busyNumber !== null} onPress={() => void shareFee(d)} />
-                      {readyNumber === d.number ? <Text accessibilityLiveRegion="polite" style={[type.label, { color: c.success }]}>✓ PDF ready</Text> : null}
+                      <Action compact label={shareLabel} loading={busyNumber === d.number} disabled={busyNumber !== null} onPress={() => void shareFee(d)} />
+                      {readyNumber === d.number ? <Text accessibilityLiveRegion="polite" style={[type.label, { color: c.success }]}>✓ {sharedLabel}</Text> : null}
                     </>}
                   />
                 </RefreshRow>
@@ -220,15 +220,26 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
 }
 
 const dayMs = 86400000;
-type Attendance = NonNullable<Home['attendance']>;
+type AttendanceDay = NonNullable<Home['attendance']>['days'][number];
+const weekdayOf = (day: string) => new Date(day).getUTCDay() || 7;
+/** Marks on days the class has lessons; without a timetable, every mark. */
+function schoolDays(home: Home, today: string) {
+  const lessonDays = new Set(home.timetable_week?.map(lesson => lesson.weekday));
+  return (home.attendance?.days ?? []).filter(day => day.on_date <= today && (!lessonDays.size || lessonDays.has(weekdayOf(day.on_date))));
+}
+/** Days attended out of the days the child was expected: leave counts neither way. */
+function attendedPercent(days: AttendanceDay[]) {
+  const expected = days.filter(day => day.status !== 'leave');
+  return expected.length ? 100 * expected.filter(day => day.status !== 'absent').length / expected.length : null;
+}
 const attendanceLabels: Record<string, string> = { present: 'Present', late: 'Late', absent: 'Absent', leave: 'On leave' };
 type ExamMark = NonNullable<Home['exam_marks']>[number];
 
-function AttendanceCard({ rib, attendance, today }: { rib: Portal; attendance: Attendance; today: string }) {
+function AttendanceCard({ rib, days, today }: { rib: Portal; days: AttendanceDay[]; today: string }) {
   const c = useTheme();
   const [calendar, setCalendar] = useState(false);
   const start = new Date(Date.parse(today) - 29 * dayMs).toISOString().slice(0, 10);
-  const records = new Map(attendance.days.filter((d) => d.on_date <= today).map((d) => [d.on_date, d.status]));
+  const records = new Map(days.map((d) => [d.on_date, d.status]));
   const recentDays = [...records.keys()].filter(day => day >= start).length;
   const colors = {
     present: c.success,
@@ -236,18 +247,16 @@ function AttendanceCard({ rib, attendance, today }: { rib: Portal; attendance: A
     absent: c.danger,
     leave: c.subtle,
   };
-  const weeks = new Map<string, { attended: number; recorded: number }>();
-  for (const [day, status] of records) {
+  const weeks = new Map<string, AttendanceDay[]>();
+  for (const record of days) {
+    const day = record.on_date;
     const monday = new Date(Date.parse(day) - ((new Date(day).getUTCDay() + 6) % 7) * dayMs).toISOString().slice(0, 10);
-    const week = weeks.get(monday) ?? { attended: 0, recorded: 0 };
-    week.recorded++;
-    if (status === 'present' || status === 'late') week.attended++;
-    weeks.set(monday, week);
+    weeks.set(monday, [...(weeks.get(monday) ?? []), record]);
   }
-  const points = [...weeks].sort(([a], [b]) => a.localeCompare(b)).map(([day, week]) => ({
-    label: shortDay.format(new Date(day)),
-    value: 100 * week.attended / week.recorded,
-  }));
+  const points = [...weeks].sort(([a], [b]) => a.localeCompare(b)).flatMap(([day, week]) => {
+    const value = attendedPercent(week);
+    return value === null ? [] : [{ label: shortDay.format(new Date(day)), value }];
+  });
   return (
     <Entrance><Card>
       <View style={styles.inline}>
@@ -258,7 +267,7 @@ function AttendanceCard({ rib, attendance, today }: { rib: Portal; attendance: A
       </View>
       {calendar ? (
         <>
-          <Copy muted>Last 30 days · {recentDays} recorded {recentDays === 1 ? 'day' : 'days'}</Copy>
+          <Copy muted>Last 30 days · {recentDays} school {recentDays === 1 ? 'day' : 'days'} marked</Copy>
           <View style={styles.calendar}>
             {Array.from({ length: 30 }, (_, i) => {
               const day = new Date(Date.parse(start) + i * dayMs).toISOString().slice(0, 10);
@@ -285,7 +294,7 @@ function AttendanceCard({ rib, attendance, today }: { rib: Portal; attendance: A
         </>
       ) : points.length ? (
         <>
-          <Copy muted>Weeks with recorded attendance</Copy>
+          <Copy muted>School days attended. Leave isn’t counted.</Copy>
           <TrendAreaChart bare points={points} formatValue={percent} lowerIsBetter={false} />
         </>
       ) : <Copy muted>No weekly attendance recorded.</Copy>}
@@ -295,7 +304,7 @@ function AttendanceCard({ rib, attendance, today }: { rib: Portal; attendance: A
 
 function markDetails(mark: ExamMark) {
   if (mark.absent) return 'Absent';
-  if (mark.marks === null) return 'Unmarked';
+  if (mark.marks === null) return 'Not marked yet';
   return mark.marks + ' / ' + mark.max_marks;
 }
 
@@ -307,6 +316,7 @@ function markResult({ absent, marks, max_marks, pass_marks }: ExamMark) {
 function ExamMarks({ marks }: { marks: ExamMark[] }) {
   const exam = marks[0].exam;
   const latest = marks.filter((mark) => mark.exam === exam);
+  const title = 'Latest exam · ' + exam;
   const bars = latest.map((mark, index) => {
     const { marks: earned, max_marks: max, absent } = mark;
     const scored = !absent && earned !== null && max > 0;
@@ -318,7 +328,8 @@ function ExamMarks({ marks }: { marks: ExamMark[] }) {
   });
   return (
     <>
-      <SoftBarChart title={'Latest exam · ' + exam} bars={bars} scaleMax={1} />
+      {latest.some(mark => !mark.absent && mark.marks !== null) ? <SoftBarChart title={title} bars={bars} scaleMax={1} /> :
+        <Section title={title} rows={latest.map(mark => <LedgerRow key={mark.subject} title={mark.subject} amount={markDetails(mark)} />)} />}
       <Section title="Earlier marks" rows={marks.filter((mark) => mark.exam !== exam).map((mark, i) => (
         <LedgerRow key={mark.exam + '/' + mark.subject + '/' + i}
           title={mark.subject}
@@ -376,7 +387,7 @@ function HomeworkCard({ rib, homework, today }: { rib: Portal; homework: Homewor
         </View>
         <ChevronRight size={18} color={c.muted} />
       </Pressable>
-      <Checkbox label="Done" checked={done} disabled={change.isPending} change={checked => toggle(item.id, checked)} />
+      <Checkbox label="Done" accessibilityLabel={'Done, ' + item.title} checked={done} disabled={change.isPending} change={checked => toggle(item.id, checked)} />
     </View>
   </Entrance>;
 
@@ -440,14 +451,17 @@ export function SchoolHome({ rib, home, timetable, fees, openPass }: {
       };
     });
   const attendance = home.attendance;
-  const recordedDays = attendance?.days.filter(day => day.on_date <= clock.day) ?? [];
-  const recorded = new Set(recordedDays.map(day => day.on_date)).size;
+  const recordedDays = schoolDays(home, clock.day);
+  const recorded = recordedDays.length;
+  const attended = attendedPercent(recordedDays);
+  const onLeave = recordedDays.filter(day => day.status === 'leave').length;
   const amount = total(home.fees_due ?? []);
   const nextLesson = upcoming[0];
   const timetableDetail = nextLesson
     ? (nextToday ? 'Next ' : weekdays[nextLesson.weekday - 1].slice(0, 3) + ' ') + nextLesson.starts_at.slice(0, 5) + ' ' + nextLesson.subject
     : lessons.length ? lessons.length + (lessons.length === 1 ? ' lesson today' : ' lessons today') : undefined;
-  const feesDetail = amount > 0 ? (hidden ? hiddenFigure : rib.shortMoney(amount) + ' due') : 'All clear';
+  const firstDue = home.fees_due?.filter(due => due.amount > 0).map(due => due.due_on).sort()[0];
+  const feesDetail = !firstDue ? 'All clear' : firstDue < clock.day ? 'Overdue' : dueText(rib, firstDue);
   return (
     <>
       <RequestActions rib={rib} first={[
@@ -471,19 +485,18 @@ export function SchoolHome({ rib, home, timetable, fees, openPass }: {
       <CounterPass code={home.personal_info?.code} open={openPass} />
       <Figures items={[
         { label: 'Attendance', icon: SolidCalendar,
-          value: recorded > 0 && attendance ? <CountUp amount={attendance.pct} format={percent} /> : '—',
-          a11yValue: recorded > 0 && attendance ? percent(attendance.pct) : 'No attendance recorded',
-          caption: recorded + (recorded === 1 ? ' recorded day' : ' recorded days'),
+          value: attended !== null ? <CountUp amount={attended} format={percent} /> : '—',
+          a11yValue: attended !== null ? percent(attended) : 'No attendance recorded',
+          caption: recorded + (recorded === 1 ? ' school day' : ' school days') + (onLeave ? ' · ' + onLeave + ' on leave' : ''),
           detail: recorded > 0 ? recordedDays.map(day => <Copy key={day.on_date}>{rib.date(day.on_date)} · {attendanceLabels[day.status]}</Copy>) : undefined },
         { label: 'Fees due', icon: SolidWallet, value: hidden ? hiddenFigure : <CountUp amount={amount} format={rib.shortMoney} />, a11yValue: hidden ? hiddenFigure : rib.money(amount),
-          caption: amount === 0 ? 'All clear' : home.online_payment_available ? 'Pay online or at the office' : 'Pay at school office', open: fees },
+          caption: amount === 0 ? 'All clear' : (home.online_payment_available ? 'Pay online or at the ' : 'Pay at the ') + rib.config.desk, open: fees },
       ]} />
-      {attendance ? <AttendanceCard rib={rib} attendance={attendance} today={clock.day} /> : null}
+      {attendance ? <AttendanceCard rib={rib} days={recordedDays} today={clock.day} /> : null}
       {home.exam_marks?.length ? <ExamMarks key={home.exam_marks[0].exam} marks={home.exam_marks} /> : null}
       <Section title="Today’s lessons" revisions={lessons}
         rows={upcoming.length && !lessons.length ? [<Copy key="empty" muted>No lessons scheduled today.</Copy>] : lessonRows(lessons, nextToday)} />
       {home.homework ? <HomeworkCard rib={rib} homework={home.homework} today={clock.day} /> : null}
-      {home.fees_due?.length || home.fee_schedules?.length ? <FeesRouter rib={rib} home={home} /> : null}
       {week.length > 0 && (
         <Entrance><Pressable onPress={() => timetable()} accessibilityRole="button"
           accessibilityLabel={'Week at a glance, lessons per day, ' + weekdays.map((name, i) =>

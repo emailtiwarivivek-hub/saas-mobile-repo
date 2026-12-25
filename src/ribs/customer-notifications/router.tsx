@@ -3,15 +3,16 @@ import { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWi
 import * as SecureStore from 'expo-secure-store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BedDouble, CalendarDays, Check, ChevronRight, ClipboardList, Clock, Dumbbell, GraduationCap, MessageSquare, Package, Pill, ReceiptText, Stethoscope, Truck, X } from 'lucide-react-native';
+import { BedDouble, CalendarDays, Check, ChevronRight, ClipboardList, Clock, Dumbbell, GraduationCap, MessageSquare, Package, Pill, ReceiptText, Stethoscope, Truck } from 'lucide-react-native';
 import { message } from '../../lib/api';
 import type { HelpRequest, Home, RequestInput, Requests } from '../../lib/portal';
-import { Entrance, EntranceGroup, Refreshing, RefreshRow, useCloseSheet } from '../../motion';
+import { Entrance, EntranceGroup, Refreshing, RefreshRow } from '../../motion';
 import { Text, TextInput } from '../../text';
 import { radius, space, type, useTheme } from '../../theme';
-import { Action, Card, Copy, DateGroupCard, DetailSheet, EmptyState, IconButton, InfoRow, Notice, Pressable, Segmented, Skeleton } from '../../ui';
-import { groupByDay, lessonsOn } from '../customer-home/home/shared';
+import { Action, Card, Copy, ConfirmDialog, DateGroupCard, DetailSheet, EmptyState, InfoRow, Notice, Pressable, Segmented, Skeleton } from '../../ui';
+import { dueText, groupByDay, lessonsOn } from '../customer-home/home/shared';
 import { SolidBed, SolidBox, SolidCalendar, SolidChat, SolidDumbbell, SolidTruck } from '../../solid-icons';
+import { showToast } from '../../toast';
 import { ParcelTiles, type ParcelIcon, type ParcelTile, StatusPill, parcelStyles, statusInfo } from '../customer-home/home/parcels';
 import { ordersOf, shipmentLabel, type Portal } from '../customer-home/interactor';
 
@@ -83,7 +84,7 @@ function reminders(rib: Portal, home: Home | undefined, day: string, time: strin
     const first = due[0]!;
     const more = due.length > 1 ? ' · ' + (due.length - 1) + ' more' : '';
     result.push({ id: 'due', title: 'Payment reminder', icon: ReceiptText,
-      detail: first.title + ' · Due ' + rib.date(first.due_on) + more + (home.online_payment_available && !('due' in first) ? '. Pay online or at the front desk.' : '. Pay at the front desk.') });
+      detail: first.title + ' · ' + dueText(rib, first.due_on) + more + (home.online_payment_available && !('due' in first) ? '. Pay online or at the ' : '. Pay at the ') + rib.config.desk + '.' });
   }
   return result;
 }
@@ -213,6 +214,9 @@ function RequestForm({ rib, categories, submit, sending, error, cancel, preset, 
   preset?: string; initialSubject?: string;
 }) {
   const c = useTheme();
+  const home = useQueryClient().getQueryData<Home>(['portal', rib.profile.person_id, 'home']);
+  const teachers = [...new Set(home?.timetable_week?.flatMap(lesson => lesson.teacher?.trim() || []))].sort();
+  const [teacher, setTeacher] = useState('');
   const [category, setCategory] = useState(preset ?? categories[0] ?? 'general');
   const [subject, setSubject] = useState(initialSubject ?? requestCategories.get(category)?.subject ?? '');
   const [body, setBody] = useState('');
@@ -226,10 +230,11 @@ function RequestForm({ rib, categories, submit, sending, error, cancel, preset, 
   const today = rib.clock().day;
   const firstDay = addDays(today, category === 'student_leave' ? -14 : 0);
   const lastDay = addDays(today, dateLimit);
+  const suggested = teacher ? 'Message for ' + teacher : requestCategories.get(category)?.subject;
+  const suggest = (next?: string) => { if (!subject.trim() || subject === suggested) setSubject(next ?? ''); };
   const changeCategory = (next: string) => {
-    if (!subject.trim() || subject === requestCategories.get(category)?.subject) {
-      setSubject(requestCategories.get(next)?.subject ?? '');
-    }
+    suggest(requestCategories.get(next)?.subject);
+    setTeacher('');
     setCategory(next);
     setFrom('');
     setTo('');
@@ -239,7 +244,9 @@ function RequestForm({ rib, categories, submit, sending, error, cancel, preset, 
     if (!subject.trim() || !body.trim()) return setValidation('Enter a subject and details.');
     if (needsDates && (!from || !to)) return setValidation('Choose the first and last day.');
     setValidation('');
-    submit({ category, subject: subject.trim(), body: body.trim(),
+    // A reworded subject must still say who the message is for.
+    const title = teacher && !subject.includes(teacher) ? teacher + ': ' + subject.trim() : subject.trim();
+    submit({ category, subject: title.slice(0, 120), body: body.trim(),
       ...(category === 'order_issue' && reference.trim() ? { ref_number: reference.trim() } : {}),
       ...(needsDates ? { date_from: from, date_to: to } : {}) });
   };
@@ -248,11 +255,11 @@ function RequestForm({ rib, categories, submit, sending, error, cancel, preset, 
       <Text style={[type.label, { color: c.ink }]}>{label}</Text>
       <TextInput accessibilityLabel={label} editable={!sending} value={value} onChangeText={change} maxLength={maxLength}
         placeholderTextColor={c.muted} onFocus={() => setFocused(label)} onBlur={() => setFocused('')} {...options}
-        style={[type.text, styles.input, { color: c.ink, backgroundColor: c.flat ? c.paper : c.tile, borderColor: focused === label ? c.focus : c.line }, options?.multiline ? styles.details : undefined]} />
+        style={[type.text, styles.input, { color: c.ink, backgroundColor: c.flat ? c.paper : c.tile, borderColor: focused === label ? c.focus : c.muted + 'a6' }, options?.multiline ? styles.details : undefined]} />
     </View>;
   return <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={false} contentContainerStyle={styles.list}>
     <Copy heading>{preset ? requestCategories.get(preset)?.subject : 'New request'}</Copy>
-    <Copy muted>Your request goes to the front desk.</Copy>
+    <Copy muted>{category === 'teacher_message' ? `The ${rib.config.desk} gets this message and passes it to the teacher.` : `Your request goes to the ${rib.config.desk}.`}</Copy>
     {!preset ? <View style={styles.field}>
       <Text style={[type.label, { color: c.ink }]}>Category</Text>
       <View style={styles.chips}>
@@ -266,6 +273,19 @@ function RequestForm({ rib, categories, submit, sending, error, cancel, preset, 
             style={[styles.category, { borderColor: selected ? c.cta : c.line, backgroundColor: selected ? c.cta : c.paper, borderRadius: c.buttonRadius }]}>
             <Icon size={16} color={color} />
             <Text style={[type.label, styles.confirmationText, { color }]}>{option?.label ?? shipmentLabel(key)}</Text>
+          </Pressable>;
+        })}
+      </View>
+    </View> : null}
+    {category === 'teacher_message' && teachers.length ? <View style={styles.field}>
+      <Text style={[type.label, { color: c.ink }]}>Teacher</Text>
+      <View style={styles.chips}>
+        {teachers.map(name => {
+          const selected = name === teacher;
+          return <Pressable key={name} accessibilityRole="button" accessibilityState={{ selected, disabled: sending }} disabled={sending}
+            onPress={() => { const next = selected ? '' : name; suggest(next ? 'Message for ' + next : requestCategories.get(category)?.subject); setTeacher(next); }}
+            style={[styles.category, { borderColor: selected ? c.cta : c.line, backgroundColor: selected ? c.cta : c.paper, borderRadius: c.buttonRadius }]}>
+            <Text style={[type.label, styles.confirmationText, { color: selected ? c.ctaInk : c.ink }]}>{name}</Text>
           </Pressable>;
         })}
       </View>
@@ -314,14 +334,16 @@ function useSendRequest(rib: Portal, onSent: (number: number) => void) {
   return { mutation, submit };
 }
 
-export function CustomerNotificationsSheet({ rib, tab, change, close, notifications, refreshHome, homeLoading, homeError, openParcel }: {
+export function CustomerNotificationsSheet({ rib, tab, change, close, notifications, refreshHome, homeLoading, homeError, openParcel, openReminder }: {
   rib: Portal; tab: NotificationsTab; change: (tab: NotificationsTab) => void; close: () => void;
   notifications: ReturnType<typeof useCustomerNotifications>; refreshHome: () => Promise<unknown>;
-  homeLoading: boolean; homeError: string; openParcel?: (number: number) => void;
+  homeLoading: boolean; homeError: string; openParcel?: (number: number) => void; openReminder: (id: string) => void;
 }) {
+  const c = useTheme();
   const { requests, updates, upcoming } = notifications;
   const [compose, setCompose] = useState(false);
   const [sent, setSent] = useState<number | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [openingParcel, setOpeningParcel] = useState<number | null>(null);
   const { mutation, submit } = useSendRequest(rib, number => { setSent(number); setCompose(false); });
@@ -342,38 +364,42 @@ export function CustomerNotificationsSheet({ rib, tab, change, close, notificati
       {item.items.map(row => row.parcel && openParcel
         ? <ParcelUpdate key={row.id} parcel={row.parcel} time={rib.clock(row.at).time} open={followParcel} />
         : <Card key={row.id} style={{ paddingVertical: space.sm }}>
-          <InfoRow icon={row.icon} label={row.title} subtitle={rib.clock(row.at).time} value={row.detail}
+          <InfoRow icon={row.icon} label={row.title} subtitle={[rib.clock(row.at).time, row.detail].filter(Boolean).join(' · ')}
             trailing={row.status ? <StatusPill status={row.status} /> : undefined} />
         </Card>)}
     </DateGroupCard></Entrance>, [rib, openParcel, followParcel]);
-  const renderRequest = useCallback(({ item }: { item: HelpRequest }) => <RequestRow item={item} rib={rib} />, [rib]);
+  const renderRequest = useCallback(({ item }: { item: HelpRequest }) => <RequestRow item={item} rib={rib} open={setOpened} />, [rib]);
+  const request = requests.data?.requests?.find(item => item.id === opened);
   const error = requests.error ? message(requests.error) : tab === 'updates' ? homeError : '';
   const loading = requests.isPending || (tab === 'updates' && homeLoading);
   const retry = error ? <View style={styles.field}><Notice text={error} /><Action compact label="Retry" onPress={refresh} loading={refreshing} /></View> : null;
   const categories = requests.data?.categories ?? [];
+  const shown = tab === 'requests' ? request : undefined;
   return <DetailSheet close={close} locked={mutation.isPending} visible={openingParcel === null}
     onDismiss={() => { if (openingParcel !== null) openParcel?.(openingParcel); }}>
-    <NotificationsContent close={close} locked={mutation.isPending}>
-      {!compose ? <View style={styles.controls}>
+    <NotificationsContent>
+      {!compose && !shown ? <View style={styles.controls}>
         <Segmented label="Notifications" options={tabs} value={tab} change={change} />
       </View> : null}
       <Refreshing.Provider value={refreshing}><EntranceGroup>
         {compose ? <RequestForm rib={rib} categories={categories} sending={mutation.isPending} submit={submit} cancel={() => setCompose(false)}
           error={mutation.error ? message(mutation.error) : ''} /> :
+          shown ? <RequestDetail item={shown} rib={rib} back={() => setOpened(null)} /> :
           tab === 'updates' ? <FlatList key="updates" data={groups} keyExtractor={dayKey} renderItem={renderUpdates} refreshing={refreshing} onRefresh={refresh}
             contentContainerStyle={styles.list}
             ListHeaderComponent={<>{retry}{upcoming.length > 0 ? <Entrance><Card>
               <Copy heading>Reminders</Copy>
-              {upcoming.map(row => <InfoRow key={row.id} icon={row.icon} label={row.title} value={row.detail} />)}
+              {upcoming.map(row => <InfoRow key={row.id} icon={row.icon} label={row.title} subtitle={row.detail}
+                onPress={() => openReminder(row.id)} trailing={<ChevronRight size={18} color={c.muted} />} />)}
             </Card></Entrance> : null}</>}
             ListEmptyComponent={loading ? <Skeleton /> : !error && upcoming.length === 0 ? <EmptyState text="No updates yet." /> : undefined} /> :
           <FlatList key="requests" data={requests.data?.requests ?? []} keyExtractor={keyOf} renderItem={renderRequest} refreshing={refreshing} onRefresh={refresh}
             contentContainerStyle={styles.list}
             ListHeaderComponent={<View style={styles.field}>{retry}
-              {sent !== null ? <RequestSent number={sent} /> : null}
+              {sent !== null ? <RequestSent number={sent} desk={rib.config.desk} /> : null}
               {categories.length > 0 ? <Action primary label="New request" onPress={start} /> : null}
             </View>}
-            ListEmptyComponent={loading ? <Skeleton /> : !error ? <EmptyState text="No front-desk requests yet." /> : undefined} />}
+            ListEmptyComponent={loading ? <Skeleton /> : !error ? <EmptyState text="No requests yet." /> : undefined} />}
       </EntranceGroup></Refreshing.Provider>
     </NotificationsContent>
   </DetailSheet>;
@@ -401,22 +427,60 @@ function ParcelUpdate({ parcel, time, open }: { parcel: NonNullable<Update['parc
   </Pressable></Entrance>;
 }
 
-const RequestRow = memo(function RequestRow({ item, rib }: { item: HelpRequest; rib: Portal }) {
-  const revision = `${item.status}|${item.replied_at ?? ''}|${item.reply ?? ''}`;
-  const category = requestCategories.get(item.category);
-  return <Entrance><RefreshRow revision={revision}><Card>
-    <InfoRow icon={category?.icon ?? ClipboardList} label={'#' + item.number + ' · ' + (category?.label ?? item.category)}
-      value={item.subject} />
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
-      <Copy muted>{rib.timestamp(item.created_at)}</Copy><StatusPill status={item.status} />
-    </View>
-    <Copy>{item.body}</Copy>
-    {item.ref_number ? <Copy muted>Reference {item.ref_number}</Copy> : null}
-    {item.date_from && item.date_to ? <Copy muted>{rib.date(item.date_from)} – {rib.date(item.date_to)}</Copy> : null}
-    {item.reply ? <InfoRow icon={MessageSquare} label="Front desk reply" value={item.reply} /> : null}
-  </Card></RefreshRow></Entrance>;
+const requestTitle = (item: HelpRequest) => '#' + item.number + ' · ' + (requestCategories.get(item.category)?.label ?? shipmentLabel(item.category));
+const requestStatus = (item: HelpRequest) => item.cancelled_at ? 'cancelled' : item.status;
+
+const RequestRow = memo(function RequestRow({ item, rib, open }: { item: HelpRequest; rib: Portal; open: (id: string) => void }) {
+  const c = useTheme();
+  return <Entrance><RefreshRow revision={requestStatus(item) + '|' + (item.replied_at ?? '')}>
+    <Pressable accessibilityRole="button" accessibilityLabel={[requestTitle(item), item.subject, shipmentLabel(requestStatus(item)), item.reply && 'has a reply'].filter(Boolean).join(', ')}
+      onPress={() => open(item.id)}><Card>
+      <View style={styles.request}>
+        <Text style={[type.label, { flex: 1, color: c.muted }]}>{requestTitle(item)}</Text>
+        <ChevronRight size={18} color={c.muted} />
+      </View>
+      <Copy heading>{item.subject}</Copy>
+      <View style={[styles.request, { flexWrap: 'wrap', justifyContent: 'space-between' }]}>
+        <Copy muted>{rib.timestamp(item.created_at)}</Copy><StatusPill status={requestStatus(item)} />
+      </View>
+      {item.reply ? <Text numberOfLines={2} style={[type.text, { color: c.muted }]}>Reply: {item.reply}</Text> : null}
+    </Card></Pressable>
+  </RefreshRow></Entrance>;
 });
 
+function RequestDetail({ item, rib, back }: { item: HelpRequest; rib: Portal; back: () => void }) {
+  const client = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+  const cancel = useMutation({
+    mutationFn: () => rib.cancelRequest(item.id),
+    onSuccess: () => { setConfirming(false); showToast('Request cancelled'); },
+    // Also after a failure: the team may have resolved it meanwhile.
+    onSettled: () => client.invalidateQueries({ queryKey: rib.requestsKey }),
+  });
+  const open = item.status === 'open';
+  return <ScrollView contentContainerStyle={styles.list}>
+    <Card>
+      <Copy muted>{requestTitle(item)}</Copy>
+      <Copy heading>{item.subject}</Copy>
+      <View style={[styles.request, { flexWrap: 'wrap', justifyContent: 'space-between' }]}>
+        <Copy muted>{rib.timestamp(item.created_at)}</Copy><StatusPill status={requestStatus(item)} />
+      </View>
+      <Copy>{item.body}</Copy>
+      {item.ref_number ? <Copy muted>Reference {item.ref_number}</Copy> : null}
+      {item.date_from && item.date_to ? <Copy muted>{item.date_from === item.date_to ? rib.date(item.date_from) : rib.date(item.date_from) + ' – ' + rib.date(item.date_to)}</Copy> : null}
+    </Card>
+    {item.reply ? <Card>
+      <Copy heading>Reply from the {rib.config.desk}</Copy>
+      {item.replied_at ? <Copy muted>{rib.timestamp(item.replied_at)}</Copy> : null}
+      <Copy>{item.reply}</Copy>
+    </Card> : null}
+    <Action label="Back to requests" onPress={back} />
+    {open && item.cancelled_at !== undefined ? <Action destructive label="Cancel request" onPress={() => { cancel.reset(); setConfirming(true); }} /> : null}
+    <ConfirmDialog visible={confirming} title={`Cancel request #${item.number}?`} detail={`The ${rib.config.desk} will see that you cancelled it.`}
+      confirmLabel="Yes, cancel request" dismissLabel="Keep request" onConfirm={() => cancel.mutate()}
+      onDismiss={() => { if (!cancel.isPending) setConfirming(false); }} loading={cancel.isPending} disabled={!open} error={cancel.error ? message(cancel.error) : ''} />
+  </ScrollView>;
+}
 
 /** Buttons on Home for the requests this business takes, so they aren't only behind the bell. */
 const requestIcons: Record<string, ParcelIcon> = {
@@ -442,52 +506,47 @@ export function RequestSheet({ rib, category, close, subject, back, children }: 
   const { mutation, submit } = useSendRequest(rib, setSent);
   const dismiss = category && back ? () => { mutation.reset(); setSent(null); back(); } : close;
   return <DetailSheet close={dismiss} locked={mutation.isPending} sheetKey={back ? category ?? 'detail' : undefined}>
-    {category ? <NotificationsContent title="Request" close={dismiss} locked={mutation.isPending}>
+    {category ? <NotificationsContent title="Request">
       {sent === null ? <RequestForm rib={rib} categories={[category]} preset={category} initialSubject={subject} sending={mutation.isPending}
         submit={submit} cancel={dismiss} error={mutation.error ? message(mutation.error) : ''} /> : <View style={styles.list}>
-        <RequestSent number={sent} />
+        <RequestSent number={sent} desk={rib.config.desk} />
         <Action primary label="Done" onPress={dismiss} />
       </View>}
     </NotificationsContent> : children}
   </DetailSheet>;
 }
 
-function NotificationsContent({ close, locked, children, title = 'Notifications' }: {
-  close: () => void; locked: boolean; children: ReactNode; title?: string;
-}) {
+function NotificationsContent({ children, title = 'Notifications' }: { children: ReactNode; title?: string }) {
   const c = useTheme();
-  const dismiss = useCloseSheet(close);
   const insets = useSafeAreaInsets();
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
     style={[styles.content, { backgroundColor: c.page, paddingBottom: insets.bottom }]}>
-    <View style={styles.header}>
-      <View style={styles.confirmationText}><Copy heading>{title}</Copy></View>
-      <IconButton label={`Close ${title.toLowerCase()}`} onPress={dismiss} disabled={locked}><X size={20} color={c.ink} /></IconButton>
-    </View>
+    <View style={styles.header}><Copy heading>{title}</Copy></View>
     {children}
   </KeyboardAvoidingView>;
 }
 
-function RequestSent({ number }: { number: number }) {
+function RequestSent({ number, desk }: { number: number; desk: string }) {
   const c = useTheme();
   return <Card><View style={styles.confirmation}>
     <Check size={20} color={c.success} />
-    <Text accessibilityLiveRegion="polite" style={[type.text, styles.confirmationText, { color: c.success }]}>Request #{number} sent to the front desk.</Text>
+    <Text accessibilityLiveRegion="polite" style={[type.text, styles.confirmationText, { color: c.success }]}>Request #{number} sent to the {desk}.</Text>
   </View></Card>;
 }
 
 const styles = StyleSheet.create({
   content: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.lg },
+  header: { paddingHorizontal: space.lg },
   controls: { paddingHorizontal: space.lg, paddingVertical: space.sm },
   list: { gap: space.md, padding: space.lg },
   field: { gap: space.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   day: { justifyContent: 'center' },
   dayGap: { width: space.sm },
-  category: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, paddingHorizontal: space.md, paddingVertical: space.sm, borderWidth: 0 },
-  input: { minHeight: 48, borderWidth: 0, borderRadius: radius, borderCurve: 'continuous', paddingHorizontal: space.md, paddingVertical: space.sm },
+  category: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, paddingHorizontal: space.md, paddingVertical: space.sm, borderWidth: 1 },
+  input: { minHeight: 48, borderWidth: 1, borderRadius: radius, borderCurve: 'continuous', paddingHorizontal: space.md, paddingVertical: space.sm },
   details: { minHeight: 104, textAlignVertical: 'top' },
+  request: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   confirmation: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   confirmationText: { flexShrink: 1 },
 });

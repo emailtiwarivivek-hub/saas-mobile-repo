@@ -12,6 +12,8 @@ export const dayDiff = (later: string, earlier: string) => Math.max(0, (Date.par
 /** Day and month for chart labels, e.g. 14 Dec. */
 export const shortDay = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
 export const bounded = (count: number, limit: number) => count === limit ? count + '+' : count;
+/** "Due today" stands out from a plain date. */
+export const dueText = (rib: Portal, day: string) => 'Due ' + (day === rib.clock().day ? 'today' : rib.date(day));
 export const total = (dues: Due[]) => dues.reduce((sum, d) => sum + d.amount, 0);
 export const dueRows = (rib: Portal, dues?: Due[]) =>
   dues?.map((d) => (
@@ -20,7 +22,7 @@ export const dueRows = (rib: Portal, dues?: Due[]) =>
         {d.title} · {rib.money(d.amount)}
       </Copy>
       <Copy muted>
-        #{d.number} · Due {rib.date(d.due_on)}
+        #{d.number} · {dueText(rib, d.due_on)}
       </Copy>
     </>
   ));

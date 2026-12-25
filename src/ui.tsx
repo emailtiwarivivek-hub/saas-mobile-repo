@@ -1,5 +1,5 @@
 import { createElement, isValidElement, memo, useContext, useLayoutEffect, useState, useEffect, useRef, type ComponentRef, type ComponentType, type ReactElement, type ReactNode } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Platform, ScrollView, RefreshControl, StyleSheet, Image, Pressable as NativePressable, type PressableProps, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Platform, ScrollView, RefreshControl, StyleSheet, Image, Pressable as NativePressable, type NativeScrollEvent, type NativeSyntheticEvent, type PressableProps, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, TextInput, AnimatedText } from './text';
 import { ArrowDownRight, ArrowUpRight, Check, ChevronDown, ChevronRight, Minus, Plus, Search, Trash2, X, type LucideIcon } from 'lucide-react-native';
@@ -287,11 +287,11 @@ export function AddStepper({ qty, add, remove, label, accent, disabled = false, 
 const StyleSheetFill ={ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
 
 /** A tick box with a short pop when it changes. */
-export function Checkbox({ checked, change, label, disabled }: { checked: boolean; change: (checked: boolean) => void; label: string; disabled?: boolean }) {
+export function Checkbox({ checked, change, label, accessibilityLabel = label, disabled }: { checked: boolean; change: (checked: boolean) => void; label: string; accessibilityLabel?: string; disabled?: boolean }) {
   const c = useTheme();
   const on = useTransition(checked ? 1 : 0);
   const bump = useBump(checked ? 1 : 0, true);
-  return <NativePressable disabled={disabled} accessibilityRole="checkbox" aria-checked={checked} accessibilityState={{ checked, disabled }} accessibilityLabel={label}
+  return <NativePressable disabled={disabled} accessibilityRole="checkbox" aria-checked={checked} accessibilityState={{ checked, disabled }} accessibilityLabel={accessibilityLabel}
     onPress={() => change(!checked)} style={[row, { minHeight: 48, gap: 12 }]}>
     <Animated.View style={[center, { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: checked ? c.primary : c.muted, transform: [{ scale: bump }] }]}>
       <Animated.View style={[center, StyleSheetFill, { borderRadius: 4, backgroundColor: c.primary, opacity: on }]}>
@@ -368,9 +368,14 @@ export function Copy({children,muted=false,heading=false}:{children:ReactNode;mu
   const c=useTheme();
   return <Text accessibilityRole={heading?'header':undefined} style={[type.mono,heading?c.heading:{...type.text,fontSize:c.bodySize,lineHeight:Math.round(c.bodySize*1.5)},{color:muted?c.muted:c.ink}]}>{children}</Text>;
 }
-export function ListPage({children,refresh,refreshing=false}:{children:ReactNode;refresh?:()=>void;refreshing?:boolean}) {
+/** `scrolled` hears when the page leaves or returns to its top, so a header can shrink. Pages too short to give up the header's height don't report it, or it would flicker. */
+export function ListPage({children,refresh,refreshing=false,scrolled}:{children:ReactNode;refresh?:()=>void;refreshing?:boolean;scrolled?:(away:boolean)=>void}) {
   const c=useTheme();
-  return <Refreshing.Provider value={refreshing}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:20,paddingTop:space.lg,paddingBottom:24,gap:14}}
+  const onScroll=scrolled&&(({nativeEvent:e}:NativeSyntheticEvent<NativeScrollEvent>)=>{
+    if(e.contentOffset.y<=4)scrolled(false);
+    else if(e.contentOffset.y>32&&e.contentSize.height-e.layoutMeasurement.height>200)scrolled(true);
+  });
+  return <Refreshing.Provider value={refreshing}><ScrollView onScroll={onScroll} scrollEventThrottle={32} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:20,paddingTop:space.lg,paddingBottom:24,gap:14}}
     refreshControl={refresh?<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.ink}/>:undefined}>{children}</ScrollView></Refreshing.Provider>;
 }
 export function Skeleton() {
@@ -386,9 +391,13 @@ export function Skeleton() {
 }
 type DetailSheetProps = { children: ReactNode; close: () => void; locked?: boolean; visible?: boolean; onDismiss?: () => void; sheetKey?: string };
 function SheetBody({children,close,locked,visible=true,onDismiss,sheetKey}:DetailSheetProps) {
+  const c=useTheme();
   const dismiss=useCloseSheet(close);
   return <Modal transparent visible={visible} onDismiss={onDismiss} animationType="none" onRequestClose={()=>{if(visible&&!locked)dismiss()}}>
-    <View style={{flex:1,paddingTop:64,backgroundColor:'#0008'}}><Sheet key={sheetKey} dismiss={locked?undefined:close}>{children}</Sheet></View>
+    <View style={{flex:1,paddingTop:64,backgroundColor:'#0008'}}><View style={{flex:1,width:'100%',maxWidth:size.page,alignSelf:'center'}}>
+      <Sheet key={sheetKey} dismiss={locked?undefined:close}>{children}
+        <View style={{position:'absolute',top:space.xs,right:space.md}}><Pressable accessibilityRole="button" accessibilityLabel="Close" disabled={locked} onPress={dismiss} style={{...center,width:44,height:44,opacity:locked?0.5:1}}><X size={22} color={c.ink}/></Pressable></View>
+      </Sheet></View></View>
   </Modal>;
 }
 export function DetailSheet(props:DetailSheetProps) {
