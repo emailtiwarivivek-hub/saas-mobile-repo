@@ -314,7 +314,7 @@ function RequestForm({ rib, categories, submit, sending, error, cancel, preset, 
     {field('Subject', subject, value => { setSubject(value); clearError('subject'); }, 120,
       { placeholder: requestCategories.get(category)?.example ?? 'What is it about?' }, errors.subject)}
     {field('Details', body, value => { setBody(value); clearError('body'); }, 2000,
-      { multiline: true, placeholder: `Add any details for the ${rib.config.desk}` }, errors.body)}
+      { multiline: true, placeholder: category === 'teacher_message' ? 'Write your message for the teacher' : `Add any details for the ${rib.config.desk}` }, errors.body)}
     {category === 'order_issue' ? field('Order reference (optional)', reference, setReference, 40) : null}
     {needsDates ? <>
       <DayPicker key={firstDay} rib={rib} label="First day" today={today} first={firstDay} last={lastDay} selected={from} disabled={sending}
