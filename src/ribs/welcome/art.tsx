@@ -2,6 +2,7 @@
  *  The 3D business objects sit on the ticket like items on a receipt — no orbit, no pastel
  *  circles, no floating. The ticket carries the one signature move (the diagonal Blade cut,
  *  as on the deck focal card) and a perforated divider; everything else is flat and quiet. */
+import { QrCode } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Animated, Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Art, type ArtName } from '../../art';
@@ -49,8 +50,7 @@ function TicketFace({ page }: { page: number }) {
   if (page === 1) return <View>{activity.map(row => <Row key={row.name} {...row} />)}</View>;
   return <View>
     <View style={styles.pass}>
-      <View style={styles.code}>{[3, 1, 2, 1, 1, 3, 1, 2, 3, 1, 1, 2, 1, 3, 1, 2, 2, 1, 3, 1].map((w, n) =>
-        <View key={n} style={{ width: w * 1.6, height: 54, backgroundColor: c.ink }} />)}</View>
+      <QrCode size={76} color={c.ink} strokeWidth={1.6} />
       <Text style={[styles.passLabel, { color: c.muted }]}>Show at the desk</Text>
     </View>
     <Row icon="wallet" name="Wallet balance" detail="Café and restaurant" status="₹1,250" />
@@ -133,6 +133,5 @@ const styles = StyleSheet.create({
   rowDetail: { fontSize: 13, lineHeight: 17 },
   rowStatus: { fontSize: 13, lineHeight: 17, fontWeight: '600', fontVariant: ['tabular-nums'] },
   pass: { alignItems: 'center', gap: space.sm, paddingVertical: space.sm },
-  code: { flexDirection: 'row', gap: 2 },
   passLabel: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
 });

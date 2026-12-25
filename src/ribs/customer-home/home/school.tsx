@@ -20,7 +20,6 @@ import { type Portal } from '../interactor';
 import { dueText, lessonsOn, shortDay, total } from './shared';
 import { SoftBarChart, TrendAreaChart } from './chart';
 import { BusinessArt } from './art';
-import { CounterPass } from './barcode';
 import { PayDue, payable } from './pay';
 import { Deck, DeckPill, type DeckCard } from './deck';
 
@@ -416,8 +415,8 @@ function HomeworkCard({ rib, homework, today }: { rib: Portal; homework: Homewor
   </>;
 }
 
-export function SchoolHome({ rib, home, timetable, fees, openPass }: {
-  rib: Portal; home: Home; fees: () => void; timetable: (weekday?: number) => void; openPass: () => void;
+export function SchoolHome({ rib, home, timetable, fees }: {
+  rib: Portal; home: Home; fees: () => void; timetable: (weekday?: number) => void;
 }) {
   const c = useTheme();
   const hidden = useBalanceHidden();
@@ -482,7 +481,6 @@ export function SchoolHome({ rib, home, timetable, fees, openPass }: {
             </View>
           </Card>}
       </Entrance>
-      <CounterPass code={home.personal_info?.code} open={openPass} />
       <Figures items={[
         { label: 'Attendance', icon: SolidCalendar,
           value: attended !== null ? <CountUp amount={attended} format={percent} /> : '—',

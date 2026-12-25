@@ -16,7 +16,7 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
   file (headings at 17 px+ render at least bold). Never set `fontFamily` elsewhere.
 - **Get started:** three swipeable pages on the charcoal backdrop (`#212121`, black `#181818` in dark mode; `welcome/view.tsx`). One white
   rounded card (24 px radius) carries the page — the seven 3D objects plainly labelled (café to courier), then
-  live rows (order ready, class booked, parcel out), then the pass barcode with wallet and fees rows. Below, a
+  live rows (order ready, class booked, parcel out), then the pass QR code with wallet and fees rows. Below, a
   white sheet with large rounded top corners (28 px): progress segments (current fills coral), bold title, one
   operational sentence, and a 58 px coral button (16 px radius, near-black text for contrast). Skip is a quiet
   text button and goes straight to sign in. Promise only what the app does. Reduced motion respected.
@@ -80,7 +80,7 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
 
 ## Patterns
 - **Home per business:** each industry leads with its gallery signature (below), then shortcut tiles
-  (`RequestActions`), the customer number as a barcode (`CounterPass`), figure tiles, graphs and lists. The
+  (`RequestActions`), figure tiles, graphs and lists. The
   `Deck` is the live-status card: wide flat charcoal with an organic blob intruding from the right, status pill, timeline stops,
   the business's 3D object small and plain at the bottom right, swiped or tapped through when there are several.
   Section headings are bold ~20 px with a small grey subtitle, outside/above their card.
@@ -90,7 +90,7 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
   booked, open), violet under way (preparing, in transit), mint nearly there (ready, out for delivery), green done (delivered,
   resolved), coral went wrong (cancelled, failed, overdue). On a deck card the pill is only outlined, as the card is coloured.
   Progress bars are green. Always with the word, never colour alone.
-- **Barcode:** Code 39, always dark bars on white, because scanners can't read it inverted. Staff scan it into the web app's
+- **Barcode:** couriers only (`CounterPass`); everyone else opens the pass from the header. Code 39, always dark bars on white, because scanners can't read it inverted. Staff scan it into the web app's
   search; "Check pass" takes only the QR pass.
 - **Figure tiles:** figure big and tabular, label small and muted, icon in a pale-grey square; tapping opens
   detail. Shortcut/category tiles are flat colour cards (coral/periwinkle/amber/charcoal rotation), compact
@@ -101,9 +101,9 @@ no heavy shadows, no hard borders. We copy no brand assets: no names, logos or a
   where Home already has one (next class/lesson, fees due, outlet, wallet); no fake data.
 - **Graphs** (`home/chart.tsx`): sparse daily/monthly amounts (spending, visits, deliveries) are rounded
   bars, never a line — a line turns zero days into cliff spikes. Charcoal bars with the selected/today bar coral
-  (other graph colours carry the bars, selection full strength), zero days as a tick on a visible baseline,
-  faint gridlines, headroom above the tallest bar, every day/month label centred under its bar. Trend lines
-  are only for continuous series (weight, attendance %): zero-anchored, dotted points, dashed guide on the
+  (other graph colours carry the bars, selection full strength), zero days as a small tick,
+  no gridlines, headroom above the tallest bar, every day/month label centred under its bar. Trend lines
+  are only for continuous series (weight, attendance %): zero-anchored, dotted points, no guide lines, a halo on the
   selected point, all labels shown. Header is composed, not floating: title + pale-grey period pill on one
   row, big tabular figure + delta left, selected readout chip right.
 - **Café / restaurant Home:** live orders lead (live-status deck above the shortcut tiles when orders are open).

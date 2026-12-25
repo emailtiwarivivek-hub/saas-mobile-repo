@@ -17,7 +17,6 @@ import type { Portal } from '../interactor';
 import { dayDiff, bounded, dueText, groupByDay, shortDay, total } from './shared';
 import { SoftBarChart } from './chart';
 import { BusinessArt } from './art';
-import { CounterPass } from './barcode';
 import { PayDue, payable } from './pay';
 import { Deck, DeckPill, type DeckCard } from './deck';
 
@@ -186,8 +185,8 @@ function GymActivity({ rib, weeks, days, today, checkInCount }: {
   );
 }
 
-export function GymHome({ rib, home, classes, refresh, openPass }: {
-  rib: Portal; home: Home; refresh: () => Promise<unknown>; classes: () => void; openPass: () => void;
+export function GymHome({ rib, home, classes, refresh }: {
+  rib: Portal; home: Home; refresh: () => Promise<unknown>; classes: () => void;
 }) {
   const c = useTheme();
   const hidden = useBalanceHidden();
@@ -261,7 +260,6 @@ export function GymHome({ rib, home, classes, refresh, openPass }: {
         <WeekStrip rib={rib} weeks={home.visits_by_week} days={visitCounts} today={today}
           checkInCount={home.checkins?.length ?? 0} hasCheckIns={home.checkins !== undefined} />
       ) : null}
-      <CounterPass code={home.personal_info?.code} open={openPass} />
       <Figures items={[
         { label: 'Visits', caption: fourWeeks?.length ? 'Last 4 weeks' : 'Latest check-ins', icon: SolidDumbbell,
           value: <CountUp amount={visitCount} format={(count) => visitsLabel(Math.round(count))} />, a11yValue: visitsLabel(visitCount),

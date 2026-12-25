@@ -17,7 +17,6 @@ import { iconFor } from '../../customer-menu/router';
 import { statusFill } from '../../../verticals';
 import { openOrder, shipmentLabel, type Portal } from '../interactor';
 import { BusinessArt } from './art';
-import { CounterPass } from './barcode';
 import { Deck, DeckPill, type DeckCard } from './deck';
 import { StatusPill, type ParcelIcon } from './parcels';
 import { dayDiff, bounded, groupByDay } from './shared';
@@ -483,7 +482,6 @@ export function FoodHome({
   orderFood,
   orderHistory,
   openDetail,
-  openPass,
   hotel,
   reorder,
   shopCategory,
@@ -500,7 +498,6 @@ export function FoodHome({
   orderHistory: () => void;
   shopCategory: (category: string) => void;
   openDetail: (number: number) => void;
-  openPass: () => void;
   hotel: boolean;
   reorder: (item: Item) => void;
 }) {
@@ -632,7 +629,6 @@ export function FoodHome({
       {stay ? <StayKeyCard rib={rib} stay={stay} hidden={hidden} open={viewCharges} /> : null}
       {leadsWithStatus ? <>{deckSection}{requestActions}</> : <>{requestActions}{deckSection}</>}
       {restaurant ? tableBookings : null}
-      <CounterPass code={home.personal_info?.code} open={openPass} />
       {cafeteria ? <>{orderAgain}{shelvesSection}</> : null}
       {hotel ? stay && (
         <>

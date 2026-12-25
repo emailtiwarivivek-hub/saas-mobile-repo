@@ -16,7 +16,6 @@ import { type Portal } from '../interactor';
 import { DonutRing, SoftBarChart } from './chart';
 import { dayDiff, groupByDay } from './shared';
 import { BusinessArt } from './art';
-import { CounterPass } from './barcode';
 import { Deck, DeckPill, type DeckCard } from './deck';
 
 type HospitalBill = NonNullable<Home['bills']>[number];
@@ -154,7 +153,7 @@ function NutritionTargets({ diet }: { diet: NonNullable<Home['diet_plan']> }) {
   </Card></Entrance>;
 }
 
-export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home; openPass: () => void }) {
+export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
   const c = useTheme();
   const hidden = useBalanceHidden();
   const reminders = useRemindersEnabled(rib);
@@ -246,7 +245,6 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
             </View>
           </Card>}
       </Entrance>
-      <CounterPass code={home.personal_info?.code} open={openPass} />
       {hasCare ?
         <Figures items={[
           { label: 'Doses today', value: `${elapsed}/${doses.length}`, caption: 'Scheduled times passed',

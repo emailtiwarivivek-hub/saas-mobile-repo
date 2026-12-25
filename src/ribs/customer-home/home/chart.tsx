@@ -243,12 +243,6 @@ export function SoftBarChart({
           tag={<ChartTag label={tagLabel} value={typeof tagValue === 'string' || typeof tagValue === 'number' ? tagValue : hidden ? hiddenFigure : activeBar.value} />}
         />
         <View style={chartStyles.barRow}>
-          {/* Gridlines + baseline behind the bars; labels sit 20px below the plot. */}
-          <View pointerEvents="none" aria-hidden style={StyleSheet.absoluteFill}>
-            {[0.25, 0.5, 0.75, 1].map(fraction => <View key={fraction}
-              style={{ position: 'absolute', left: 0, right: 0, bottom: 20 + 92 * fraction, height: 1, backgroundColor: c.line }} />)}
-            <View style={{ position: 'absolute', left: 0, right: 0, bottom: 20, height: 2, borderRadius: 1, backgroundColor: c.dark ? '#404040' : '#dcdcdc' }} />
-          </View>
           {bars.map((b, i) => {
             const isSelected = i === activeIndex;
             const positive = b.value > 0;
@@ -442,14 +436,7 @@ export function TrendAreaChart({
                   <Stop offset="1" stopColor={color} stopOpacity={0} />
                 </LinearGradient>
               </Defs>
-              {[0.25, 0.5, 0.75, 1].map(fraction => <Line key={fraction} x1={0} x2={width}
-                y1={baselineY - plotHeight * fraction} y2={baselineY - plotHeight * fraction}
-                stroke={c.line} strokeWidth={1} />)}
-              <Line x1={0} x2={width} y1={baselineY} y2={baselineY}
-                stroke={c.dark ? '#404040' : '#dcdcdc'} strokeWidth={2} strokeLinecap="round" />
               {points.length > 1 ? <Path d={area} fill={`url(#${gradId})`} /> : null}
-              {activeCoord ? <Line x1={activeCoord.x} x2={activeCoord.x} y1={padTop} y2={baselineY}
-                stroke={color} strokeWidth={1} strokeDasharray="3 4" opacity={0.45} /> : null}
               {points.length > 1 ? (
                 <Path d={line} fill="none" stroke={color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
               ) : (
