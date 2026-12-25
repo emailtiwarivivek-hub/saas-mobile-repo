@@ -312,10 +312,17 @@ function markResult({ absent, marks, max_marks, pass_marks }: ExamMark) {
   return marks >= pass_marks ? 'Pass' : 'Below pass mark';
 }
 
+/** Some schools name an exam with only a code ("QA1665083"), which tells a parent nothing: show its subjects instead. */
+function examName(marks: ExamMark[], exam: string) {
+  if (!/^[a-z]*[-_]?\d{5,}$/i.test(exam.trim())) return exam;
+  const subjects = [...new Set(marks.filter(mark => mark.exam === exam).map(mark => mark.subject))];
+  return subjects.length > 2 ? subjects.length + ' subjects' : subjects.join(' and ');
+}
+
 function ExamMarks({ marks }: { marks: ExamMark[] }) {
   const exam = marks[0].exam;
   const latest = marks.filter((mark) => mark.exam === exam);
-  const title = 'Latest exam · ' + exam;
+  const title = 'Latest exam · ' + examName(marks, exam);
   const bars = latest.map((mark, index) => {
     const { marks: earned, max_marks: max, absent } = mark;
     const scored = !absent && earned !== null && max > 0;
@@ -332,7 +339,7 @@ function ExamMarks({ marks }: { marks: ExamMark[] }) {
       <Section title="Earlier marks" rows={marks.filter((mark) => mark.exam !== exam).map((mark, i) => (
         <LedgerRow key={mark.exam + '/' + mark.subject + '/' + i}
           title={mark.subject}
-          meta={[mark.exam, markResult(mark)].filter(Boolean).join(' · ')}
+          meta={[examName(marks, mark.exam), markResult(mark)].filter(Boolean).join(' · ')}
           amount={markDetails(mark)} />
       ))} />
     </>
@@ -406,7 +413,7 @@ function HomeworkCard({ rib, homework, today }: { rib: Portal; homework: Homewor
       </View> : null)}
     </Card></Entrance>
     {active ? <DetailSheet close={() => setSelected(null)}>
-      <View style={{ flex: 1, paddingBottom: insets.bottom }}><ListPage><Card>
+      <View style={{ flex: 1, paddingBottom: insets.bottom }}><ListPage><Copy heading>Homework</Copy><Card>
         <Copy heading>{active.title}</Copy>
         <Copy muted>{active.subject} · Due {rib.date(active.due_on)}</Copy>
         <Copy>{active.details || 'No extra details.'}</Copy>

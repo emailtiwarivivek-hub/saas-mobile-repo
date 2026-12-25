@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
 import { Text } from './text';
 import { Check, TriangleAlert } from 'lucide-react-native';
-import { useReducedMotion } from './motion';
+import { nativeDriver, useReducedMotion } from './motion';
 import { useTheme } from './theme';
 
 type Toast = { text: string; id: number; warn: boolean };
@@ -25,7 +25,7 @@ function ToastView({ text, warn, done }: { text: string; warn: boolean; done: ()
   useLayoutEffect(() => { finish.current = done; }, [done]);
   useLayoutEffect(() => {
     const ease = (toValue: number, duration: number) =>
-      Animated.timing(progress, { toValue, duration: reduced === false ? duration : 0, easing: Easing.out(Easing.cubic), useNativeDriver: true });
+      Animated.timing(progress, { toValue, duration: reduced === false ? duration : 0, easing: Easing.out(Easing.cubic), useNativeDriver: nativeDriver });
     const animation = Animated.sequence([ease(1, 240), Animated.delay(1800), ease(0, 180)]);
     animation.start(({ finished }) => { if (finished) finish.current(); });
     return () => animation.stop();

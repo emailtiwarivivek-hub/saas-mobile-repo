@@ -14,12 +14,15 @@ export class SessionStore extends Store<Session> {
     if (!raw) return;
     let saved;
     try { saved = JSON.parse(raw); } catch { /* Discard an unreadable session. */ }
-    if (saved?.kind === 'customer' && typeof saved.token === 'string' && saved.token) this.update({token: saved.token});
+    const valid = typeof saved?.token === 'string' && saved.token;
+    if (valid && saved.kind === undefined) this.update({ token: saved.token });
+    // Older builds also saved who signed in. Only customers do now: keep theirs without the word, drop a staff one.
+    else if (valid && saved.kind === 'customer') await this.save(saved.token);
     else await this.clear();
   }
 
   async save(token: string) {
-    const value = JSON.stringify({ kind: 'customer', token });
+    const value = JSON.stringify({ token });
     if (Platform.OS === 'web') localStorage.setItem(key, value);
     else await SecureStore.setItemAsync(key, value);
     this.update({ token });

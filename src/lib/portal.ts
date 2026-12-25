@@ -22,6 +22,7 @@ export type RequestInput = {
   ref_number?: string | null;
   date_from?: DateOnly | null;
   date_to?: DateOnly | null;
+  teacher?: string | null;
 };
 export type HelpRequest = RequestInput & {
   id: ID;

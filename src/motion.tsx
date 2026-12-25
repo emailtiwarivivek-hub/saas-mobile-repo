@@ -1,6 +1,9 @@
 import { createContext, useContext, useLayoutEffect, useEffect, useRef, useState, type RefObject, type ReactNode } from 'react';
-import { AccessibilityInfo, BackHandler, Animated, Easing, PanResponder, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, BackHandler, Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useTheme } from './theme';
+
+/** Browsers have no native animation driver and warn when asked for it. */
+export const nativeDriver = Platform.OS !== 'web';
 
 const MotionPreference = createContext<boolean | null>(null);
 export const useReducedMotion = () => useContext(MotionPreference);
@@ -17,7 +20,7 @@ export function MotionProvider({ children }: { children: ReactNode }) {
 }
 
 export function animate(value: Animated.Value, toValue: number, duration: number, done?: () => void) {
-  Animated.timing(value, { toValue, duration, easing: Easing.out(Easing.cubic), useNativeDriver: true })
+  Animated.timing(value, { toValue, duration, easing: Easing.out(Easing.cubic), useNativeDriver: nativeDriver })
     .start(({ finished }) => { if (finished) done?.(); });
 }
 
@@ -32,7 +35,7 @@ export function EntranceGroup({ children }: { children: ReactNode }) {
 }
 
 const timing = (value: Animated.Value, toValue: number, duration: number, native = true, delay = 0) =>
-  Animated.timing(value, { toValue, duration, delay, easing: Easing.out(Easing.cubic), useNativeDriver: native, isInteraction: false });
+  Animated.timing(value, { toValue, duration, delay, easing: Easing.out(Easing.cubic), useNativeDriver: native && nativeDriver, isInteraction: false });
 
 export function Entrance({ children }: { children: ReactNode }) {
   const scope = useContext(EntranceScope);
@@ -73,7 +76,7 @@ export function useBump(change: string | number, spring = false) {
     value.setValue(1);
     if (!changed || reduced !== false) return;
     const animation = Animated.sequence([timing(value, 1.08, 120), spring
-      ? Animated.spring(value, { toValue: 1, speed: 48, bounciness: 0, useNativeDriver: true, restSpeedThreshold: 0.1, restDisplacementThreshold: 0.005 })
+      ? Animated.spring(value, { toValue: 1, speed: 48, bounciness: 0, useNativeDriver: nativeDriver, restSpeedThreshold: 0.1, restDisplacementThreshold: 0.005 })
       : timing(value, 1, 120)]);
     animation.start();
     return () => animation.stop();
@@ -241,7 +244,7 @@ export function useShake(trigger: string) {
   const x = useRef(new Animated.Value(0)).current;
   useLayoutEffect(() => {
     if (!trigger || reduced !== false) return;
-    const step = (toValue: number) => Animated.timing(x, { toValue, duration: 50, easing: Easing.linear, useNativeDriver: true });
+    const step = (toValue: number) => Animated.timing(x, { toValue, duration: 50, easing: Easing.linear, useNativeDriver: nativeDriver });
     const animation = Animated.sequence([step(-8), step(8), step(-6), step(6), step(-3), step(0)]);
     animation.start();
     return () => { animation.stop(); x.setValue(0); };

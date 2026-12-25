@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,21 +16,26 @@ import { showToast } from '../../toast';
 import { ParcelTiles, type ParcelIcon, type ParcelTile, StatusPill, parcelStyles, statusInfo } from '../customer-home/home/parcels';
 import { ordersOf, shipmentLabel, type Portal } from '../customer-home/interactor';
 
-type RequestCategory = { label: string; icon: typeof ClipboardList; subject?: string; dates?: boolean };
+/** `subject` names the request and fills its Subject box; with `example` the box starts empty and shows that instead. */
+type RequestCategory = { label: string; icon: typeof ClipboardList; subject?: string; example?: string; dates?: boolean };
 const requestCategories = new Map<string, RequestCategory>([
   ['order_issue', { label: 'Order issue', icon: ClipboardList }],
   ['housekeeping', { label: 'Housekeeping', icon: ClipboardList }],
-  ['student_leave', { label: 'Student leave', icon: ClipboardList, dates: true }],
+  ['student_leave', { label: 'Student leave', icon: ClipboardList, example: 'e.g. Sick leave', dates: true }],
   ['freeze_membership', { label: 'Freeze membership', icon: ClipboardList, dates: true }],
   ['general', { label: 'General', icon: ClipboardList }],
   ['appointment', { label: 'Appointment', icon: Stethoscope, subject: 'Request an appointment', dates: true }],
   ['late_checkout', { label: 'Late check-out', icon: Clock, subject: 'Request late check-out' }],
   ['extend_stay', { label: 'Extend stay', icon: BedDouble, subject: 'Extend my stay', dates: true }],
   ['trainer_question', { label: 'Trainer question', icon: Dumbbell, subject: 'Question for a trainer' }],
-  ['teacher_message', { label: 'Teacher message', icon: GraduationCap, subject: 'Message for a teacher' }],
+  ['teacher_message', { label: 'Teacher message', icon: GraduationCap, subject: 'Message for a teacher', example: 'e.g. Help with fractions' }],
   ['pickup', { label: 'Pickup', icon: Truck, subject: 'Request a pickup', dates: true }],
   ['delivery_change', { label: 'Delivery change', icon: Package, subject: 'Change a delivery' }],
 ]);
+function subjectFor(category: string) {
+  const { subject = '', example } = requestCategories.get(category) ?? {};
+  return example ? '' : subject;
+}
 export type NotificationsTab = 'updates' | 'requests';
 const tabs = [
   { value: 'updates', label: 'Updates' },
@@ -178,8 +183,8 @@ const dateLimit = 365;
 const lastRequestDay = (today: string, first: string) => addDays(first < today ? first : today, dateLimit);
 
 /** A row of days to swipe through and tap, so nobody types a date. */
-function DayPicker({ rib, label, today, first, last, selected, select, disabled }: {
-  rib: Portal; label: string; today: string; first: string; last: string; selected: string; select: (day: string) => void; disabled: boolean;
+function DayPicker({ rib, label, today, first, last, selected, select, disabled, error = '' }: {
+  rib: Portal; label: string; today: string; first: string; last: string; selected: string; select: (day: string) => void; disabled: boolean; error?: string;
 }) {
   const c = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -198,10 +203,11 @@ function DayPicker({ rib, label, today, first, last, selected, select, disabled 
         const name = day === today ? 'Today' : rib.weekday(day);
         return <Pressable accessibilityRole="button" accessibilityLabel={label + ', ' + name} accessibilityState={{ selected: active, disabled }}
           disabled={disabled} onPress={() => select(day)}
-          style={[styles.category, styles.day, { width, borderColor: active ? c.cta : c.line, backgroundColor: active ? c.cta : c.paper, borderRadius: c.buttonRadius }]}>
+          style={[styles.category, styles.day, { width, borderColor: active ? c.cta : error ? c.danger : c.line, backgroundColor: active ? c.cta : c.paper, borderRadius: c.buttonRadius }]}>
           <Text style={[type.label, { color: active ? c.ctaInk : c.ink }]}>{name}</Text>
         </Pressable>;
       }} />
+    <Notice text={error} tone="danger" />
   </View>;
 }
 
@@ -209,55 +215,66 @@ function DaySeparator() {
   return <View style={styles.dayGap} />;
 }
 
+type FormErrors = { teacher?: string; subject?: string; body?: string; dates?: string };
+
 function RequestForm({ rib, categories, submit, sending, error, cancel, preset, initialSubject }: {
   rib: Portal; categories: string[]; submit: (input: RequestInput) => void; sending: boolean; error: string; cancel: () => void;
   preset?: string; initialSubject?: string;
 }) {
   const c = useTheme();
-  const home = useQueryClient().getQueryData<Home>(['portal', rib.profile.person_id, 'home']);
+  // Home fetches this; here it is only watched, so the teachers appear if the form opened first.
+  const { data: home } = useQuery({ queryKey: ['portal', rib.profile.person_id, 'home'], queryFn: rib.home, enabled: false });
   const teachers = [...new Set(home?.timetable_week?.flatMap(lesson => lesson.teacher?.trim() || []))].sort();
   const [teacher, setTeacher] = useState('');
   const [category, setCategory] = useState(preset ?? categories[0] ?? 'general');
-  const [subject, setSubject] = useState(initialSubject ?? requestCategories.get(category)?.subject ?? '');
+  const [subject, setSubject] = useState(initialSubject ?? subjectFor(category));
   const [body, setBody] = useState('');
   const [reference, setReference] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const [validation, setValidation] = useState('');
+  const [errors, setErrors] = useState<FormErrors>({});
+  const clearError = (field: keyof FormErrors) => setErrors(current => ({ ...current, [field]: undefined }));
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [focused, setFocused] = useState('');
   const needsDates = requestCategories.get(category)?.dates;
+  const picksTeacher = category === 'teacher_message' && teachers.length > 0;
   // Leave is often reported after a day at home; everything else is about days to come.
   const today = rib.clock().day;
   const firstDay = addDays(today, category === 'student_leave' ? -14 : 0);
   const lastDay = addDays(today, dateLimit);
-  const suggested = teacher ? 'Message for ' + teacher : requestCategories.get(category)?.subject;
-  const suggest = (next?: string) => { if (!subject.trim() || subject === suggested) setSubject(next ?? ''); };
   const changeCategory = (next: string) => {
-    suggest(requestCategories.get(next)?.subject);
+    if (!subject.trim() || subject === subjectFor(category)) setSubject(subjectFor(next));
     setTeacher('');
     setCategory(next);
     setFrom('');
     setTo('');
-    setValidation('');
+    setErrors({});
   };
   const send = () => {
-    if (!subject.trim() || !body.trim()) return setValidation('Enter a subject and details.');
-    if (needsDates && (!from || !to)) return setValidation('Choose the first and last day.');
-    setValidation('');
-    // A reworded subject must still say who the message is for.
-    const title = teacher && !subject.includes(teacher) ? teacher + ': ' + subject.trim() : subject.trim();
-    submit({ category, subject: title.slice(0, 120), body: body.trim(),
+    const found: FormErrors = {
+      teacher: picksTeacher && !teacher ? 'Choose a teacher.' : undefined,
+      subject: subject.trim() ? undefined : 'Enter a subject.',
+      body: body.trim() ? undefined : 'Enter the details.',
+      dates: needsDates && (!from || !to) ? 'Choose the first and last day.' : undefined,
+    };
+    setErrors(found);
+    // The first missing field may be above the screen on a small phone.
+    if (found.teacher || found.subject) scroll.current?.scrollTo({ y: 0 });
+    if (Object.values(found).some(Boolean)) return;
+    submit({ category, subject: subject.trim(), body: body.trim(),
+      ...(picksTeacher ? { teacher } : {}),
       ...(category === 'order_issue' && reference.trim() ? { ref_number: reference.trim() } : {}),
       ...(needsDates ? { date_from: from, date_to: to } : {}) });
   };
-  const field = (label: string, value: string, change: (value: string) => void, maxLength: number, options?: { multiline?: boolean }) =>
+  const field = (label: string, value: string, change: (value: string) => void, maxLength: number, options?: { multiline?: boolean; placeholder?: string }, error = '') =>
     <View style={styles.field}>
       <Text style={[type.label, { color: c.ink }]}>{label}</Text>
-      <TextInput accessibilityLabel={label} editable={!sending} value={value} onChangeText={change} maxLength={maxLength}
+      <TextInput accessibilityLabel={error ? label + ', ' + error : label} editable={!sending} value={value} onChangeText={change} maxLength={maxLength}
         placeholderTextColor={c.muted} onFocus={() => setFocused(label)} onBlur={() => setFocused('')} {...options}
-        style={[type.text, styles.input, { color: c.ink, backgroundColor: c.flat ? c.paper : c.tile, borderColor: focused === label ? c.focus : c.muted + 'a6' }, options?.multiline ? styles.details : undefined]} />
+        style={[type.text, styles.input, { color: c.ink, backgroundColor: c.flat ? c.paper : c.tile, borderColor: error ? c.danger : focused === label ? c.focus : c.muted + 'a6' }, options?.multiline ? styles.details : undefined]} />
+      <Notice text={error} tone="danger" />
     </View>;
-  return <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={false} contentContainerStyle={styles.list}>
+  return <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={false} contentContainerStyle={styles.list}>
     <Copy heading>{preset ? requestCategories.get(preset)?.subject : 'New request'}</Copy>
     <Copy muted>{category === 'teacher_message' ? `The ${rib.config.desk} gets this message and passes it to the teacher.` : `Your request goes to the ${rib.config.desk}.`}</Copy>
     {!preset ? <View style={styles.field}>
@@ -277,34 +294,37 @@ function RequestForm({ rib, categories, submit, sending, error, cancel, preset, 
         })}
       </View>
     </View> : null}
-    {category === 'teacher_message' && teachers.length ? <View style={styles.field}>
+    {picksTeacher ? <View style={styles.field}>
       <Text style={[type.label, { color: c.ink }]}>Teacher</Text>
       <View style={styles.chips}>
         {teachers.map(name => {
           const selected = name === teacher;
           return <Pressable key={name} accessibilityRole="button" accessibilityState={{ selected, disabled: sending }} disabled={sending}
-            onPress={() => { const next = selected ? '' : name; suggest(next ? 'Message for ' + next : requestCategories.get(category)?.subject); setTeacher(next); }}
-            style={[styles.category, { borderColor: selected ? c.cta : c.line, backgroundColor: selected ? c.cta : c.paper, borderRadius: c.buttonRadius }]}>
+            onPress={() => { setTeacher(name); clearError('teacher'); }}
+            style={[styles.category, { borderColor: selected ? c.cta : errors.teacher ? c.danger : c.line, backgroundColor: selected ? c.cta : c.paper, borderRadius: c.buttonRadius }]}>
             <Text style={[type.label, styles.confirmationText, { color: selected ? c.ctaInk : c.ink }]}>{name}</Text>
           </Pressable>;
         })}
       </View>
+      <Notice text={errors.teacher ?? ''} tone="danger" />
     </View> : null}
-    {field('Subject', subject, setSubject, teacher ? 118 - teacher.length : 120)}
-    {field('Details', body, setBody, 2000, { multiline: true })}
+    {field('Subject', subject, value => { setSubject(value); clearError('subject'); }, 120,
+      { placeholder: requestCategories.get(category)?.example ?? 'What is it about?' }, errors.subject)}
+    {field('Details', body, value => { setBody(value); clearError('body'); }, 2000,
+      { multiline: true, placeholder: `Add any details for the ${rib.config.desk}` }, errors.body)}
     {category === 'order_issue' ? field('Order reference (optional)', reference, setReference, 40) : null}
     {needsDates ? <>
       <DayPicker key={firstDay} rib={rib} label="First day" today={today} first={firstDay} last={lastDay} selected={from} disabled={sending}
         select={day => {
           setFrom(day);
           if (!to || to < day || to > lastRequestDay(today, day)) setTo(day);
-          setValidation('');
-        }} />
+          clearError('dates');
+        }} error={errors.dates} />
       <DayPicker key={firstDay + '/' + from} rib={rib} label="Last day" today={today} first={from || firstDay}
         last={from ? lastRequestDay(today, from) : lastDay} selected={to} disabled={sending || !from}
-        select={day => { setTo(day); setValidation(''); }} />
+        select={day => { setTo(day); clearError('dates'); }} />
     </> : null}
-    <Notice text={validation || error} />
+    <Notice text={error} tone="danger" />
     <Action primary label="Send request" loading={sending} onPress={send} />
     <Action label="Cancel" disabled={sending} onPress={cancel} />
   </ScrollView>;
@@ -427,7 +447,7 @@ function ParcelUpdate({ parcel, time, open }: { parcel: NonNullable<Update['parc
   </Pressable></Entrance>;
 }
 
-const requestTitle = (item: HelpRequest) => '#' + item.number + ' · ' + (requestCategories.get(item.category)?.label ?? shipmentLabel(item.category));
+const requestTitle = (item: HelpRequest) => '#' + item.number + ' · ' + (requestCategories.get(item.category)?.label ?? shipmentLabel(item.category)) + (item.teacher ? ' · ' + item.teacher : '');
 const requestStatus = (item: HelpRequest) => item.cancelled_at ? 'cancelled' : item.status;
 
 const RequestRow = memo(function RequestRow({ item, rib, open }: { item: HelpRequest; rib: Portal; open: (id: string) => void }) {
