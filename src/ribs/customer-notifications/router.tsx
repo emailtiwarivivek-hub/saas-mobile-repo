@@ -223,7 +223,7 @@ function RequestForm({ rib, categories, submit, sending, error, cancel, preset, 
 }) {
   const c = useTheme();
   // Home fetches this; here it is only watched, so the teachers appear if the form opened first.
-  const { data: home } = useQuery({ queryKey: ['portal', rib.profile.person_id, 'home'], queryFn: rib.home, enabled: false });
+  const { data: home, refetch } = useQuery({ queryKey: ['portal', rib.profile.person_id, 'home'], queryFn: rib.home, enabled: false });
   const teachers = [...new Set(home?.timetable_week?.flatMap(lesson => lesson.teacher?.trim() || []))].sort();
   const [teacher, setTeacher] = useState('');
   const [category, setCategory] = useState(preset ?? categories[0] ?? 'general');
@@ -252,12 +252,14 @@ function RequestForm({ rib, categories, submit, sending, error, cancel, preset, 
   };
   const send = () => {
     const found: FormErrors = {
-      teacher: picksTeacher && !teacher ? 'Choose a teacher.' : undefined,
+      teacher: category === 'teacher_message' && !home ? 'The teachers haven’t loaded yet. Try again in a moment.' :
+        picksTeacher && !teachers.includes(teacher) ? 'Choose a teacher.' : undefined,
       subject: subject.trim() ? undefined : 'Enter a subject.',
       body: body.trim() ? undefined : 'Enter the details.',
       dates: needsDates && (!from || !to) ? 'Choose the first and last day.' : undefined,
     };
     setErrors(found);
+    if (found.teacher && !home) void refetch().then(({ data }) => { if (data) clearError('teacher'); });
     // The first missing field may be above the screen on a small phone.
     if (found.teacher || found.subject) scroll.current?.scrollTo({ y: 0 });
     if (Object.values(found).some(Boolean)) return;
@@ -294,6 +296,7 @@ function RequestForm({ rib, categories, submit, sending, error, cancel, preset, 
         })}
       </View>
     </View> : null}
+    {category === 'teacher_message' && !home ? <Notice text={errors.teacher ?? ''} tone="danger" /> : null}
     {picksTeacher ? <View style={styles.field}>
       <Text style={[type.label, { color: c.ink }]}>Teacher</Text>
       <View style={styles.chips}>

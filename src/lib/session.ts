@@ -12,12 +12,13 @@ export class SessionStore extends Store<Session> {
   async restore() {
     const raw = Platform.OS === 'web' ? localStorage.getItem(key) : await SecureStore.getItemAsync(key);
     if (!raw) return;
-    let saved;
+    let saved: { kind?: string; token?: unknown } | null = null;
     try { saved = JSON.parse(raw); } catch { /* Discard an unreadable session. */ }
-    const valid = typeof saved?.token === 'string' && saved.token;
-    if (valid && saved.kind === undefined) this.update({ token: saved.token });
+    const token = typeof saved?.token === 'string' ? saved.token : '';
+    if (token && saved?.kind === undefined) this.update({ token });
     // Older builds also saved who signed in. Only customers do now: keep theirs without the word, drop a staff one.
-    else if (valid && saved.kind === 'customer') await this.save(saved.token);
+    // The rewrite is only tidying up, so a full or blocked storage must not stop the app from opening.
+    else if (token && saved?.kind === 'customer') await this.save(token).catch(() => this.update({ token }));
     else await this.clear();
   }
 
