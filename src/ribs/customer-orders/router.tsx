@@ -99,13 +99,13 @@ function TrackingBar({ status }: { status: keyof typeof stageLabels }) {
     </View>)}
   </View>;
 }
-/** The business's square badge: its art in its own colour. */
+/** The business's square badge: its art in Blade blue on a pale tile. */
 function Badge({ rib, size = 48 }: { rib: Portal; size?: number }) {
   const c = useTheme();
   return <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
-    style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tint }}>
+    style={{ width: size, height: size, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
     <Svg width={size * 0.62} height={size * 0.6} viewBox="0 0 44 42">
-      <Path d={rib.config.art} fill="none" stroke={c.accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={rib.config.art} fill="none" stroke={c.primary} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   </View>;
 }
@@ -314,7 +314,7 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
         <Text style={[type.label, { color: c.muted }]}>{count} {count === 1 ? 'item' : 'items'}</Text>
       </View>
       {order.items.map((item, i) => <View key={i} style={[row, { gap: 12, alignItems: 'flex-start' }]}>
-        <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
+        <View style={{ width: 52, height: 52, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
           {createElement(iconFor(item.name), { size: 24, color: c.primary })}
         </View>
         <View style={{ flex: 1, gap: 2 }}>
@@ -401,7 +401,7 @@ function RateSheet({ rib, order, refresh, close }: { rib: Portal; order: OrderSu
       <ListPage>
         {done ? (
           <Card style={{ alignItems: 'center', paddingVertical: 24, gap: 12 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
+            <View style={{ width: 44, height: 44, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
               <Check size={22} color={c.success} strokeWidth={2.5} />
             </View>
             <Text accessibilityLiveRegion="polite" style={[c.heading, { color: c.ink }]}>Thanks for rating</Text>
@@ -445,7 +445,7 @@ function RateSheet({ rib, order, refresh, close }: { rib: Portal; order: OrderSu
                   backgroundColor: c.tile,
                   minHeight: 96,
                   padding: 12,
-                  borderRadius: 16, borderCurve: 'continuous',
+                  borderRadius: c.buttonRadius, borderCurve: 'continuous',
                   borderWidth: 0.5,
                   borderColor: focused ? c.focus : c.line,
                 },

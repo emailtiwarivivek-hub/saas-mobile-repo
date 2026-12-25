@@ -97,7 +97,7 @@ function OutletSpend({ name, amount, total, rib }: { name: string; amount: numbe
         <Text style={[type.label, type.mono, { color: c.ink }]}>{rib.money(amount)}</Text>
       </View>
       <View style={[styles.track, { backgroundColor: c.line }]}>
-        <View style={[styles.track, { width: `${share * 100}%`, backgroundColor: c.accent }]} />
+        <View style={[styles.track, { width: `${share * 100}%`, backgroundColor: c.dark ? rib.config.tint : rib.config.accent }]} />
       </View>
     </View>
   );

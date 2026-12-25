@@ -8,11 +8,8 @@ import Svg, { Path } from 'react-native-svg';
 import { ApiError, message } from '../../lib/api';
 import { Entrance, EntranceGroup, useCloseSheet, useTransition } from '../../motion';
 import { Text } from '../../text';
-import { space, type, useTheme, white } from '../../theme';
+import { space, type, useTheme } from '../../theme';
 import { Action, Copy, DetailSheet, IconButton, Notice } from '../../ui';
-import { Rings } from '../../rings';
-import { parcelTones } from '../../verticals';
-import { Barcode, code39 } from '../customer-home/home/barcode';
 import type { Portal } from '../customer-home/interactor';
 
 function encodePass(payload?: string) {
@@ -38,24 +35,10 @@ function encodePass(payload?: string) {
 function PassCode({ code }: { code: string }) {
   const c = useTheme();
   return <Text accessibilityLabel={'ID code ' + code}
-    style={[type.mono, { color: c.ink, fontSize: 26, letterSpacing: 3, textAlign: 'center' }]}>{code}</Text>;
+    style={[type.mono, { color: c.ink, fontSize: 26, fontWeight: '600', letterSpacing: 3, textAlign: 'center' }]}>{code}</Text>;
 }
 
-/** The customer number as a counter barcode, standing in the rings. Always black on white: scanners can't read it the other way round. */
-function CounterBarcode({ code }: { code: string }) {
-  const c = useTheme();
-  return <View style={{ gap: space.md }}>
-    <Text accessibilityRole="header" style={[type.title, { color: c.ink, textAlign: 'center' }]}>{'Scan me\nat the counter'}</Text>
-    <Text style={[type.text, { color: c.muted, textAlign: 'center' }]}>Staff scan this to find you</Text>
-    <Rings height={236}><View style={{ width: 300, gap: space.md, padding: space.lg, borderRadius: 24, borderWidth: 1.5, borderColor: c.ink, backgroundColor: white }}>
-      <Barcode text={code} color={parcelTones.ink} height={96} />
-      <Text style={[type.mono, { fontSize: 20, lineHeight: 26, letterSpacing: 2, color: parcelTones.ink, textAlign: 'center' }]}>{code}</Text>
-    </View></Rings>
-  </View>;
-}
-
-type PassProps = { rib: Portal; code?: string | null; figures?: { label: string; value: string }[]; close: () => void };
-function PassContent({ rib, code, figures = [], close }: PassProps) {
+function PassContent({ rib, code, close }: { rib: Portal; code?: string | null; close: () => void }) {
   const c = useTheme();
   const client = useQueryClient();
   const insets = useSafeAreaInsets();
@@ -122,35 +105,27 @@ function PassContent({ rib, code, figures = [], close }: PassProps) {
   const countdown = response ? Math.max(0, Math.min(1, (response.refreshAt - now) / (response.refreshAt - response.startedAt))) : 0;
   const progress = useTransition(countdown, false);
   const qrSize = Math.max(0, Math.min(260, width - insets.left - insets.right - space.section * 2));
-  const barcode = rib.config.barcode && !!code && !!code39(code);
+  const accent = c.dark ? rib.config.tint : rib.config.accent;
 
   return <View style={{ flex: 1, backgroundColor: c.page, paddingLeft: insets.left, paddingRight: insets.right }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.xl }}>
-      <Text style={{ flex: 1, fontSize: 15, lineHeight: 20, color: c.muted }}>{rib.profile.business}</Text>
-      <IconButton label="Close my pass" onPress={dismiss}><X size={22} color={c.ink} strokeWidth={1.5} /></IconButton>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg }}>
+      <Text accessibilityRole="header" style={[c.heading, { flex: 1, color: c.ink }]}>My pass</Text>
+      <IconButton label="Close my pass" onPress={dismiss}><X size={20} color={c.ink} /></IconButton>
     </View>
-    <ScrollView contentContainerStyle={{ padding: space.xl, paddingBottom: insets.bottom + space.xl, gap: space.xl }}>
-      {barcode ? <CounterBarcode code={code} /> : <Text accessibilityRole="header" style={[type.title, { color: c.ink, textAlign: 'center' }]}>My pass</Text>}
-      {figures.length ? <View style={{ flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.line, paddingVertical: space.lg }}>
-        {figures.map(({ label, value }) => <View key={label} accessible style={{ flex: 1, alignItems: 'center', gap: space.xs }}>
-          <Text style={[type.label, { color: c.muted }]}>{label}</Text>
-          <Text style={[type.mono, { fontSize: 26, lineHeight: 32, letterSpacing: -0.6, color: c.ink }]}>{value}</Text>
-        </View>)}
-      </View> : null}
-      {barcode ? <Copy heading>Your QR pass</Copy> : null}
+    <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: insets.bottom + space.xl, gap: space.lg }}>
       <EntranceGroup><Entrance>
         {unavailable && !isFetching ? <View style={{ gap: space.md }}>
           <Notice text="Your pass isn't available yet. Show your ID code at the desk." />
           {code ? <PassCode code={code} /> : null}
         </View> : showPass && qr ? <View style={{ alignItems: 'center', gap: space.md }}>
           <View accessible accessibilityRole="image" accessibilityLabel="QR pass"
-            style={{ borderRadius: c.cardRadius, backgroundColor: white, overflow: 'hidden' }}>
+            style={{ borderRadius: c.cardRadius, backgroundColor: '#ffffff', overflow: 'hidden' }}>
             <Svg width={qrSize} height={qrSize} viewBox={`0 0 ${qr.size} ${qr.size}`}>
-              <Path d={qr.path} fill={parcelTones.ink} />
+              <Path d={qr.path} fill="#16181d" />
             </Svg>
           </View>
           <View style={{ width: qrSize, height: 4, backgroundColor: c.line, borderRadius: 2, overflow: 'hidden' }}>
-            <Animated.View style={{ height: 4, width: Animated.multiply(progress, qrSize), backgroundColor: c.ink }} />
+            <Animated.View style={{ height: 4, width: Animated.multiply(progress, qrSize), backgroundColor: accent }} />
           </View>
         </View> : issue && !isFetching ? <View style={{ gap: space.md }}>
           <Notice text={issue} />
@@ -169,6 +144,6 @@ function PassContent({ rib, code, figures = [], close }: PassProps) {
   </View>;
 }
 
-export function CustomerPassSheet(props: PassProps) {
+export function CustomerPassSheet(props: { rib: Portal; code?: string | null; close: () => void }) {
   return <DetailSheet close={props.close}><PassContent {...props} /></DetailSheet>;
 }

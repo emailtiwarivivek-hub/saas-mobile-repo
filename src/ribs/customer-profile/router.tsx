@@ -63,8 +63,8 @@ export function CustomerProfileRouter({ rib, busy, figures, orderHistory, classN
   const tile = { iconBg: c.chip, iconColor: c.chipInk };
   return <>
     <Entrance><View style={styles.identity}>
-      <View accessible={false} style={[styles.avatar, { backgroundColor: c.primary, borderRadius: 36 }]}>
-        <Text style={[type.heading, { color: c.ctaInk }]}>{initials || '·'}</Text>
+      <View accessible={false} style={[styles.avatar, { backgroundColor: c.primary, borderRadius: c.buttonRadius }]}>
+        <Text style={[type.title, { color: c.ctaInk }]}>{initials || '·'}</Text>
       </View>
       <View style={styles.identityText}>
         <Text accessibilityRole="header" style={[styles.name, { color: c.ink }]}>{name}</Text>

@@ -29,7 +29,7 @@ export function MyWorkouts({ rib, home }: { rib: Portal; home: Home }) {
   const c = useTheme();
   const today = rib.clock().day;
   const streak = visitStreak(home.visits_by_week, today);
-  const accent = c.accent;
+  const accent = c.dark ? rib.config.tint : rib.config.accent;
   const streakLabel = streak ? `${streak}-week streak` : home.visits_by_week?.length ? 'No current streak' : 'No streak data yet';
   return <>
     <Entrance><Card>

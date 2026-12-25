@@ -1,17 +1,18 @@
 import type { ComponentType } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { Check, ChevronRight, CircleAlert, X } from 'lucide-react-native';
+import { Check, CircleAlert, X } from 'lucide-react-native';
 import { SolidBox, SolidChat, SolidFood, SolidReceipt, SolidTruck } from '../../../solid-icons';
 import type { Home } from '../../../lib/portal';
 import { Text } from '../../../text';
-import { useTheme } from '../../../theme';
+import { inkOn, useTheme } from '../../../theme';
 import { Pressable } from '../../../ui';
-import { parcelTones, statusFill } from '../../../verticals';
+import { parcelTones, pastels, statusFill } from '../../../verticals';
+import Svg, { Ellipse } from 'react-native-svg';
 import { shipmentLabel, type Portal } from '../interactor';
 
 export type Shipment = NonNullable<Home['shipments']>[number];
 type Status = { status: string };
-export type ParcelIcon = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+export type ParcelIcon = ComponentType<{ size?: number; color?: string }>;
 type StatusInfo = { label: string; icon: ParcelIcon; progress?: number; update?: string };
 
 const statuses = new Map<string, StatusInfo>([
@@ -100,6 +101,8 @@ export function StatusPill({ status, variant }: { status: string; variant?: 'out
   const c = useTheme();
   const { icon: Icon, label } = statusInfo({ status });
   const fill = statusFill(statusOf({ status }));
+  // On a white deck card an outline vanished, so the outline variant is the filled status
+  // colour too (dark ink on it reads in both modes); unknown statuses get the pale chip.
   const ink = fill ? parcelTones.ink : c.ink;
   return <View style={[parcelStyles.pill, {
     backgroundColor: fill ?? c.chip,
@@ -111,27 +114,57 @@ export function StatusPill({ status, variant }: { status: string; variant?: 'out
 }
 
 export type ParcelTile = { label: string; detail?: string; icon: ParcelIcon; onPress: () => void; loading?: boolean };
-/** Shortcuts as plain rows: line icon, name, the one fact worth knowing, chevron. */
+const tileTones = ['#ff6b3d', '#858df5', '#ffb36b', '#212121'];
+const tileInks = ['#111111', '#ffffff', '#111111', '#ffffff'];
+/** Shortcut tiles as flat colour cards (reference subject cards): icon top-left, bold label
+ *  bottom-left with an optional real detail line under it, organic blob intruding from the
+ *  top-right corner. A lone tile (or the odd last tile of the 2-up grid) spans the full
+ *  width as a wide horizontal tile instead of leaving an empty half beside it. */
 export function ParcelTiles({ items }: { items: ParcelTile[] }) {
   const c = useTheme();
-  return <View>
-    {items.map(({ label, detail, icon: Icon, onPress, loading }, i) => (
-      <Pressable key={label} accessibilityRole="button" accessibilityLabel={detail ? label + ', ' + detail : label}
-        accessibilityState={{ busy: loading, disabled: loading }} disabled={loading} onPress={onPress}
-        style={[parcelStyles.shortcut, { borderTopColor: c.line, borderTopWidth: i ? 1 : 0 }]}>
-        <View style={[parcelStyles.disc, { width: 40, height: 40, backgroundColor: c.tint }]}><Icon size={20} color={c.accent} /></View>
-        <Text style={{ flexGrow: 1, flexShrink: detail ? 0 : 1, maxWidth: detail ? '64%' : undefined, fontSize: 17, lineHeight: 22, color: c.ink }}>{label}</Text>
-        {detail ? <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 15, lineHeight: 20, color: c.muted }}>{detail}</Text> : null}
-        {loading ? <ActivityIndicator color={c.ink} /> : <ChevronRight size={16} color={c.muted} strokeWidth={1.5} />}
-      </Pressable>
-    ))}
+  const tones = c.dark ? pastels.dark.fill : tileTones;
+  const inks = c.dark ? pastels.dark.ink : tileInks;
+  return <View style={parcelStyles.tiles}>
+    {items.map(({ label, detail, icon: Icon, onPress, loading }, i) => {
+      const tone = tones[i % tones.length];
+      const ink = inks[i % inks.length];
+      // The detail is small text, so in light mode it takes the fill's contrasting ink
+      // (white on periwinkle only reads at the label's bold size); dark inks already contrast.
+      const detailInk = c.dark ? ink : inkOn(tone);
+      const wide = items.length % 2 === 1 && i === items.length - 1;
+      return <Pressable key={label} accessibilityRole="button" accessibilityLabel={detail ? label + ', ' + detail : label}
+        accessibilityState={{ busy: loading, disabled: loading }}
+        disabled={loading} onPress={onPress}
+        containerStyle={[parcelStyles.tileSlot, wide && parcelStyles.tileSlotWide]}
+        style={[parcelStyles.tile, wide && parcelStyles.tileWide, { backgroundColor: tone }]}>
+        <Svg pointerEvents="none" accessible={false} style={{ position: 'absolute', right: -26, top: -26 }} width={96} height={96} viewBox="0 0 96 96">
+          <Ellipse cx={72} cy={30} rx={46} ry={40} fill="#ffffff" opacity={0.22} />
+        </Svg>
+        {loading
+          ? <View style={{ height: 28, justifyContent: 'center' }}><ActivityIndicator color={ink} /></View>
+          : <Icon size={28} color={ink} />}
+        <View style={{ gap: 2, flexShrink: 1, minWidth: 0, alignSelf: wide ? 'center' : 'stretch' }}>
+          <Text numberOfLines={2} style={{ fontSize: wide ? 17 : 16, lineHeight: 21, fontWeight: '700', color: ink }}>{label}</Text>
+          {detail ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 16, fontWeight: '600', color: detailInk }}>{detail}</Text> : null}
+        </View>
+      </Pressable>;
+    })}
   </View>;
 }
 
 export const parcelStyles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  disc: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  // The icon square: pale-blue fill (set by callers from c.chip) with a 10px corner, never a disc.
+  disc: { width: 44, height: 44, borderRadius: 14, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   pill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', minHeight: 32,
     paddingHorizontal: 12, paddingVertical: 4, gap: 6, borderRadius: 999, maxWidth: '100%' },
-  shortcut: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 8 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  tileSlot: { flexGrow: 1, flexBasis: '45%', minWidth: 0 },
+  // Full-width slot for a lone/odd-last tile.
+  tileSlotWide: { flexBasis: '100%' },
+  // flexGrow, not flex: Pressable forwards it to the slot, where flex: 1 resets the slot's basis on web and squeezes every tile into one row.
+  tile: { flexGrow: 1, flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between',
+    padding: 16, gap: 10, minHeight: 88, borderRadius: 17, borderCurve: 'continuous', overflow: 'hidden' },
+  // Wide tile: icon left, label/detail beside it, vertically centred — no empty half.
+  tileWide: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 14, minHeight: 76 },
 });

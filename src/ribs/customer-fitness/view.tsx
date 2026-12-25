@@ -28,7 +28,7 @@ export function FitnessField({ label, accessibilityLabel, ...props }: TextInputP
     <Text style={[type.label, { color: c.muted }]}>{label}</Text>
     <TextInput {...props} accessibilityLabel={accessibilityLabel ?? label}
       style={[type.text, { minHeight: 48, color: c.ink, backgroundColor: c.paper, borderWidth: 1,
-        borderColor: c.line, borderRadius: 16, paddingHorizontal: space.md, paddingVertical: space.sm }]} />
+        borderColor: c.line, borderRadius: c.buttonRadius, paddingHorizontal: space.md, paddingVertical: space.sm }]} />
   </View>;
 }
 

@@ -20,6 +20,7 @@ import { type Portal } from '../interactor';
 import { lessonsOn, shortDay, total } from './shared';
 import { SoftBarChart, TrendAreaChart } from './chart';
 import { BusinessArt } from './art';
+import { CounterPass } from './barcode';
 import { PayDue, payable } from './pay';
 import { Deck, DeckPill, type DeckCard } from './deck';
 
@@ -91,7 +92,7 @@ export function TimetableRouter({ rib, home, day = null }: { rib: Portal; home: 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayStrip}>
           {days.map((d) => {
             const isSelected = d.weekday === active.weekday;
-            const fg = isSelected ? c.ctaInk : c.ink;
+            const fg = isSelected ? '#111111' : c.ink;
             const isToday = d.weekday === today;
             return (
               <View key={d.weekday} style={styles.daySlot}>
@@ -102,7 +103,7 @@ export function TimetableRouter({ rib, home, day = null }: { rib: Portal; home: 
                   accessibilityLabel={`${d.name}${isToday ? ', today' : ''}, ${d.lessons.length} ${d.lessons.length === 1 ? 'lesson' : 'lessons'}`}
                   onPress={() => setPicked(d.weekday)}
                   style={[styles.dayCell, {
-                    backgroundColor: isSelected ? c.cta : d.lessons.length ? c.chip : c.paper, borderWidth: isSelected || d.lessons.length ? 0 : 1,
+                    backgroundColor: isSelected ? '#ff6b3d' : d.lessons.length ? c.chip : c.paper, borderWidth: isSelected || d.lessons.length ? 0 : 1,
                     borderColor: isSelected || isToday ? c.primary : c.line,
                   }]}
                 >
@@ -458,7 +459,7 @@ export function SchoolHome({ rib, home, timetable, fees, openPass }: {
           <Text accessibilityRole="header" style={[c.heading, { color: c.ink }]}>Next lessons</Text>
           <SectionLink label="Full timetable" onPress={() => timetable()} />
         </View>
-        {cards.length ? <Deck noun="lesson" cards={cards} /> :
+        {cards.length ? <Deck layout={rib.config.layout} noun="lesson" cards={cards} /> :
           <Card style={styles.inline}>
             <BusinessArt layout={rib.config.layout} width={96} />
             <View style={styles.body}>
@@ -467,6 +468,7 @@ export function SchoolHome({ rib, home, timetable, fees, openPass }: {
             </View>
           </Card>}
       </Entrance>
+      <CounterPass code={home.personal_info?.code} open={openPass} />
       <Figures items={[
         { label: 'Attendance', icon: SolidCalendar,
           value: recorded > 0 && attendance ? <CountUp amount={attendance.pct} format={percent} /> : '—',
@@ -494,11 +496,11 @@ export function SchoolHome({ rib, home, timetable, fees, openPass }: {
                 const isToday = i + 1 === today;
                 return (
                   <View key={name} accessible={false} style={[styles.weekCell, {
-                    backgroundColor: isToday ? c.cta : count ? c.chip : c.paper, borderWidth: isToday || count ? 0 : 1,
+                    backgroundColor: isToday ? '#ff6b3d' : count ? c.chip : c.paper, borderWidth: isToday || count ? 0 : 1,
                     borderColor: isToday ? c.primary : count ? c.chipInk : c.line,
                   }]}>
-                    <Text style={[type.caption, { color: isToday ? c.ctaInk : c.muted, fontWeight: '600' }]}>{name.slice(0, 3)}</Text>
-                    <Text style={[type.text, type.mono, { color: isToday ? c.ctaInk : count ? c.ink : c.subtle, fontWeight: '600' }]}>{count}</Text>
+                    <Text style={[type.caption, { color: isToday ? '#111111' : c.muted, fontWeight: '600' }]}>{name.slice(0, 3)}</Text>
+                    <Text style={[type.text, type.mono, { color: isToday ? '#111111' : count ? c.ink : c.subtle, fontWeight: '600' }]}>{count}</Text>
                   </View>
                 );
               })}

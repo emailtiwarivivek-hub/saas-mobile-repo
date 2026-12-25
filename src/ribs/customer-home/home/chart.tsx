@@ -1,12 +1,12 @@
 /** Charts on Home and detail screens: soft bar charts, trend area charts, and donut progress rings. */
-import { useId, useState, type ReactNode } from 'react';
+import { useContext, useId, useState, type ReactNode } from 'react';
 import { Animated, Pressable as NativePressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import { Text } from '../../../text';
 import type { Home } from '../../../lib/portal';
 import { Entrance, useTransition } from '../../../motion';
 import { Card, changeTrend, HeroFigure, PeriodPill, Pressable, Segmented, TrendArrow } from '../../../ui';
-import { hiddenFigure, space, type, useBalanceHidden, useTheme } from '../../../theme';
+import { BusinessStyle, hiddenFigure, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import type { Portal } from '../interactor';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -14,6 +14,10 @@ const monthName = (ym: string) => MONTHS[Number(ym.slice(5, 7)) - 1];
 const dayMonth = (d: string) => Number(d.slice(8, 10)) + ' ' + MONTHS[Number(d.slice(5, 7)) - 1];
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+/** Deep graph colours (black/navy) vanish on black dark cards; lift them to white/periwinkle there. */
+const graphColor = (color: string, dark: boolean) =>
+  dark && color === '#212121' ? '#ffffff' : dark && color === '#252b7a' ? '#858df5' : color;
 
 const chartStyles = StyleSheet.create({
   header: {
@@ -195,6 +199,7 @@ export function SoftBarChart({
   formatChange = String,
 }: SoftBarChartProps) {
   const c = useTheme();
+  const config = useContext(BusinessStyle);
   const [picked, setPicked] = useState(() => selectedIndex ?? Math.max(0, bars.length - 1));
   const [prevSelected, setPrevSelected] = useState(selectedIndex);
   if (selectedIndex !== prevSelected) {
@@ -212,8 +217,12 @@ export function SoftBarChart({
   // Headroom above the tallest bar so one big day never fills the card edge to edge.
   const max = scaleMax ?? Math.max(1, ...bars.map((b) => Math.max(0, b.value))) * 1.18;
   const height = (value: number) => Math.max(0, Math.min(92, (value / max) * 92));
-  const color = accent ?? c.accent;
-  const barOpacity = (selected: boolean) => selected ? 1 : c.dark ? 0.35 : 0.2;
+  const color = graphColor(accent ?? config?.graph ?? c.primary, c.dark);
+  // Reference fills: charcoal bars, the selected/today bar coral. Where the business
+  // graph colour is not coral it carries the bars and selection is full strength.
+  const coralGraph = color === '#ff6b3d';
+  const barColor = (selected: boolean) => coralGraph ? (selected ? '#ff6b3d' : c.primary) : color;
+  const barOpacity = (selected: boolean) => coralGraph || selected ? 1 : c.dark ? 0.45 : 0.4;
 
   const shownFigure = activeBar.figure !== undefined ? activeBar.figure : figure;
   const shownCaption = activeBar.caption ?? activeBar.hint ?? caption;
@@ -269,13 +278,13 @@ export function SoftBarChart({
                         {
                           height: targetHeight,
                           transform: [{ scaleY: rise }],
-                          backgroundColor: color,
+                          backgroundColor: barColor(isSelected),
                           opacity: barOpacity(isSelected),
                         },
                       ]}
                     />
                   ) : (
-                    <View style={[chartStyles.zeroTick, { backgroundColor: isSelected ? color : c.line }]} />
+                    <View style={[chartStyles.zeroTick, { backgroundColor: isSelected ? barColor(true) : c.dark ? '#404040' : '#cfcfcf' }]} />
                   )}
                   {b.threshold !== undefined ? (
                     <View pointerEvents="none" aria-hidden style={[chartStyles.barFill, { position: 'absolute', bottom: Math.max(0, height(b.threshold) - 0.5) }]}>
@@ -366,6 +375,7 @@ export function TrendAreaChart({
   followSelection = true,
 }: TrendAreaChartProps) {
   const c = useTheme();
+  const config = useContext(BusinessStyle);
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState<number | null>(() => points.length ? points.length - 1 : null);
   const fade = useTransition(1, true, 0);
@@ -373,7 +383,7 @@ export function TrendAreaChart({
 
   if (!points.length) return null;
 
-  const color = accent ?? c.accent;
+  const color = graphColor(accent ?? config?.graph ?? c.primary, c.dark);
   const padTop = 14;
   const padBottom = 10;
   const plotHeight = Math.max(48, height - padTop - padBottom);
@@ -527,9 +537,10 @@ export function DonutRing({
   accessibilityLabel,
 }: DonutRingProps) {
   const c = useTheme();
+  const config = useContext(BusinessStyle);
   const clamped = Math.min(1, Math.max(0, Number.isFinite(progress) ? progress : 0));
   const animated = useTransition(clamped, false, 0);
-  const color = accent ?? c.accent;
+  const color = graphColor(accent ?? config?.graph ?? c.primary, c.dark);
   const r = (diameter - strokeWidth) / 2;
   const center = diameter / 2;
   const circumference = 2 * Math.PI * r;

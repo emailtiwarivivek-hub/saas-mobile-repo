@@ -50,9 +50,9 @@ export function CounterPass({ code, open }: { code?: string | null; open: () => 
   const scannable = !!code && !!code39(code);
   return <Entrance><Pressable accessibilityRole="button" accessibilityLabel={['Show my pass', code && 'customer number ' + code].filter(Boolean).join(', ')}
     onPress={open} style={styles.pass}>
-    {scannable ? <View style={[styles.barcode, { borderColor: c.ink }]}><Barcode text={code} color={parcelTones.ink} height={52} /></View> : null}
+    {scannable ? <View style={styles.barcode}><Barcode text={code} color={parcelTones.ink} height={52} /></View> : null}
     <View style={[parcelStyles.row, { justifyContent: 'center' }]}>
-      <Text style={{ color: c.ink, fontSize: 15, lineHeight: 20, textAlign: 'center' }}>
+      <Text style={{ color: c.ink, fontSize: 13, lineHeight: 18, textAlign: 'center' }}>
         {scannable ? code + '. Scan me at the counter' : 'Show my pass at the counter'}
       </Text>
       <ChevronRight size={16} color={c.ink} />
@@ -62,5 +62,5 @@ export function CounterPass({ code, open }: { code?: string | null; open: () => 
 
 const styles = StyleSheet.create({
   pass: { gap: 8, paddingVertical: 16 },
-  barcode: { backgroundColor: white, borderRadius: 24, borderWidth: 1.5, borderCurve: 'continuous', paddingVertical: 12, paddingHorizontal: 8 },
+  barcode: { backgroundColor: white, borderRadius: 14, borderCurve: 'continuous', paddingVertical: 12, paddingHorizontal: 8 },
 });

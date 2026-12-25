@@ -16,6 +16,7 @@ import { type Portal } from '../interactor';
 import { DonutRing, SoftBarChart } from './chart';
 import { dayDiff, groupByDay } from './shared';
 import { BusinessArt } from './art';
+import { CounterPass } from './barcode';
 import { Deck, DeckPill, type DeckCard } from './deck';
 
 type HospitalBill = NonNullable<Home['bills']>[number];
@@ -236,7 +237,7 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
       <RequestActions rib={rib} />
       <Entrance>
         <Text accessibilityRole="header" style={[c.heading, { color: c.ink, marginBottom: space.sm }]}>Next doses</Text>
-        {cards.length ? <Deck noun="card" cards={cards} /> :
+        {cards.length ? <Deck layout={rib.config.layout} noun="card" cards={cards} /> :
           <Card style={styles.row}>
             <BusinessArt layout={rib.config.layout} width={96} />
             <View style={styles.body}>
@@ -245,6 +246,7 @@ export function HospitalHome({ rib, home, openPass }: { rib: Portal; home: Home;
             </View>
           </Card>}
       </Entrance>
+      <CounterPass code={home.personal_info?.code} open={openPass} />
       {hasCare ?
         <Figures items={[
           { label: 'Doses today', value: `${elapsed}/${doses.length}`, caption: 'Scheduled times passed',

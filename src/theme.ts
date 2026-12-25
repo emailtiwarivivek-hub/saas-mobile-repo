@@ -3,10 +3,10 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform, useColorScheme, type TextStyle, type ViewStyle } from 'react-native';
 import type { VerticalConfig } from './verticals';
 
-/** The customer's appearance choice; 'system' follows the phone. Saved on the device; light until they choose. */
+/** The customer's appearance choice; 'system' follows the phone. Saved on the device; dark until they choose. */
 export type ThemeMode = 'system' | 'light' | 'dark';
 const modeKey = 'blade.theme';
-let mode: ThemeMode = 'light';
+let mode: ThemeMode = 'dark';
 let modeTouched = false;
 const listeners = new Set<() => void>();
 const publish = (next: ThemeMode) => { mode = next; listeners.forEach(l => l()); };
@@ -45,7 +45,7 @@ export async function restoreThemeMode() {
   try {
     const saved = Platform.OS === 'web' ? localStorage.getItem(modeKey) : await SecureStore.getItemAsync(modeKey);
     if (!modeTouched && (saved === 'system' || saved === 'light' || saved === 'dark')) publish(saved);
-  } catch { /* Keep the light appearance. */ }
+  } catch { /* Keep the dark appearance. */ }
 }
 export function setThemeMode(next: ThemeMode) {
   modeTouched = true;
@@ -59,12 +59,17 @@ export function setThemeMode(next: ThemeMode) {
   void SecureStore.setItemAsync(modeKey, next).catch(() => undefined);
 }
 
-// Words, buttons and surfaces are black and white, like the Razorbill website. Colour comes from the 3D objects,
-// each business's `accent` and `tint`, and the status fills. `tile`/`chip` is the one soft grey, for quiet buttons.
-// Surfaces are separated by a hairline and spacing: no shadows, no gradients.
-const light = { dark: false, page: '#ffffff', paper: '#ffffff', tile: '#f5f5f5', chip: '#f5f5f5', chipInk: '#0a0a0a', ink: '#0a0a0a', muted: '#5f5f5f', subtle: '#6b6b6b', line: '#e4e4e4', focus: '#0a0a0a', cta: '#0a0a0a', ctaInk: '#ffffff', success: '#137a50', danger: '#c93a22' };
-const dark = { dark: true, page: '#0a0a0a', paper: '#0a0a0a', tile: '#1a1a1a', chip: '#1a1a1a', chipInk: '#ffffff', ink: '#ffffff', muted: '#a8a8a8', subtle: '#9a9a9a', line: '#2a2a2a', focus: '#ffffff', cta: '#ffffff', ctaInk: '#0a0a0a', success: '#55c48d', danger: '#ff8a70' };
+// Reference system (Schedule Management Platform): white cards (`paper`) on a white page in
+// light mode — separated only by a 1px pale-grey hairline (`edge`/`line`) and spacing, never
+// grey fills and never shadows. Charcoal primary and hero, coral selection accent, near-black
+// ink. `tile`/`chip` is the stronger pale-grey icon square/pill that sits on a white card.
+// Dark mode is Spotify-like black: near-black page, black/charcoal cards separated by tone
+// step and a dark hairline, white ink, muted grey secondary, white primary and coral accents, no shadows.
+const light = { dark: false, page: '#ffffff', paper: '#ffffff', tile: '#f2f2f2', chip: '#f2f2f2', chipInk: '#111111', ink: '#111111', muted: '#5a5a5a', subtle: '#636363', line: '#e4e4e4', focus: '#ff6b3d', cta: '#212121', ctaInk: '#ffffff', success: '#178a5b', danger: '#c93a22' };
+const dark = { dark: true, page: '#181818', paper: '#282828', tile: '#363636', chip: '#363636', chipInk: '#ffffff', ink: '#ffffff', muted: '#b3b3b3', subtle: '#a7a7a7', line: '#404040', focus: '#ff8a5c', cta: '#ffffff', ctaInk: '#111111', success: '#55c48d', danger: '#ff8a70' };
 export const white = '#ffffff';
+/** White fill used for the selected segment/chip on dark business screens, with navy ink. */
+export const labelledTabColors = { fill: '#ffffff', ink: '#111111', inactive: white };
 export const BusinessStyle = createContext<VerticalConfig | null>(null);
 /** True inside a business's dark focal band: text and lines switch to the band's ink. */
 export const OnBand = createContext(false);
@@ -81,18 +86,15 @@ export function useTheme() {
     flat: !!design,
     page: design ? base.dark ? design.darkPage : design.page : base.page,
     paper: design ? base.dark ? design.darkSurface : design.surface : base.paper,
-    /** The business's colour; warm orange where there is no business yet. */
-    accent: (design?.accent ?? ['#b8431a', '#ff9a70'])[base.dark ? 1 : 0],
-    tint: (design?.tint ?? ['#ffe3d6', '#3a1f14'])[base.dark ? 1 : 0],
     cardRadius: design?.radius ?? radius,
-    buttonRadius: design?.buttonRadius ?? 26,
+    buttonRadius: design?.buttonRadius ?? 12,
     display: design?.display,
     heading: { ...type.heading, ...design?.heading } as TextStyle,
     bodySize: design?.bodySize ?? 16,
     // On dark pages a black primary would vanish, so it becomes the page ink.
-    primary: base.ink,
+    primary: base.dark ? '#ffffff' : '#212121',
     onBand,
-    /** 1px hairline, no shadow. */
+    /** 1px hairline, no shadow: pale-grey on white (light), dark charcoal on black cards (dark). */
     edge: { borderWidth: 1, borderColor: base.line } as ViewStyle,
   };
   if (!onBand || !design) return theme;
@@ -126,15 +128,15 @@ export function isDark(hex: string) {
 }
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, section: 48 };
 export const size = { control: 48, mark: 36, form: 440, page: 680 };
-export const radius = 20;
+export const radius = 17;
 // No shadows anywhere: white surfaces are separated by a pale-grey hairline and spacing.
 export const shadow = {} as const;
 export const type = {
-  title: { fontSize: 38, lineHeight: 41, fontWeight: '400', letterSpacing: -1.1 },
-  brand: { fontSize: 22, lineHeight: 28, fontWeight: '500', letterSpacing: -0.4 },
-  heading: { fontSize: 22, lineHeight: 28, fontWeight: '500', letterSpacing: -0.4 },
+  title: { fontSize: 34, lineHeight: 40, fontWeight: '700', letterSpacing: -0.8 },
+  brand: { fontSize: 28, lineHeight: 36, fontWeight: '700', letterSpacing: -0.6 },
+  heading: { fontSize: 21, lineHeight: 27, fontWeight: '700', letterSpacing: -0.3 },
   text: { fontSize: 16, lineHeight: 24 },
-  label: { fontSize: 14, lineHeight: 19, fontWeight: '500' },
-  caption: { fontSize: 13, lineHeight: 17 },
+  label: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
+  caption: { fontSize: 12, lineHeight: 16 },
   mono: { fontVariant: ['tabular-nums'] as ['tabular-nums'] },
 } as const;

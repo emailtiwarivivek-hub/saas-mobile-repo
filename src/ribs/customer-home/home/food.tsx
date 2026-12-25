@@ -1,7 +1,7 @@
 /** Café, restaurant and hotel: Home and the Profile figures. */
 import { CountUp, Entrance, EntranceGroup, RefreshRow } from '../../../motion';
 import { createElement, useCallback, useState } from 'react';
-import { Check, ChevronRight, Coffee, Eye, EyeOff, Wifi } from 'lucide-react-native';
+import { Check, ChevronRight, Coffee, Eye, EyeOff, Star, Wifi } from 'lucide-react-native';
 import { FlatList, StyleSheet, View, type ListRenderItem } from 'react-native';
 import { message } from '../../../lib/api';
 import type { Home, Menu, OrderSummary, StayCharge } from '../../../lib/portal';
@@ -16,6 +16,8 @@ import type { Item } from '../../customer-menu/interactor';
 import { iconFor } from '../../customer-menu/router';
 import { statusFill } from '../../../verticals';
 import { openOrder, shipmentLabel, type Portal } from '../interactor';
+import { BusinessArt } from './art';
+import { CounterPass } from './barcode';
 import { Deck, DeckPill, type DeckCard } from './deck';
 import { StatusPill, type ParcelIcon } from './parcels';
 import { dayDiff, bounded, groupByDay } from './shared';
@@ -263,7 +265,7 @@ function VenueGuide({ outlet }: { outlet?: Menu['outlets'][number] }) {
                   onPress={() => setSelectedPageId(key)}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44, paddingVertical: space.sm }}
                 >
-                  <View style={[styles.squareTile, { backgroundColor: c.tile }]}>
+                  <View style={[styles.squareTile, { backgroundColor: c.tile, ...c.edge }]}>
                     {createElement(guideIconFor(title), { size: 20, color: c.primary })}
                   </View>
                   <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '500', color: c.ink }}>
@@ -345,13 +347,13 @@ function OrderAgain({ rib, items, reorder }: { rib: Portal; items: Item[]; reord
                 onPress={() => reorder(item)}
                 style={styles.ledgerRow}
               >
-                <View style={[styles.squareTile, { backgroundColor: c.tint }]}>
-                  {createElement(iconFor(item.category + ' ' + item.name), { size: 20, color: c.accent })}
+                <View style={[styles.squareTile, { backgroundColor: c.tile, ...c.edge }]}>
+                  {createElement(iconFor(item.category + ' ' + item.name), { size: 20, color: c.primary })}
                 </View>
                 <Text numberOfLines={2} style={[type.label, styles.ledgerName, { color: c.ink }]}>{item.name}</Text>
                 <Leader />
                 <Text numberOfLines={1} style={[type.label, type.mono, { fontWeight: '600', color: c.ink }]}>{rib.money(item.price)}</Text>
-                <Text style={[type.label, { color: c.muted }]}>{item.groups.length ? 'Choose' : 'Add'}</Text>
+                <Text style={[type.label, { fontWeight: '600', color: c.primary }]}>{item.groups.length ? 'Choose' : 'ADD'}</Text>
               </Pressable>
             </View>
           ))}
@@ -453,7 +455,7 @@ function StayKeyCard({ rib, stay, hidden, open }: { rib: Portal; stay: Stay; hid
             </View>
           </View>
           <View style={styles.keyRoomRow}>
-            <View style={[styles.squareTile, { backgroundColor: c.tile }]}>
+            <View style={[styles.squareTile, { backgroundColor: c.tile, ...c.edge }]}>
               <SolidBed size={20} color={c.primary} />
             </View>
             <View style={styles.fill}>
@@ -524,7 +526,10 @@ export function FoodHome({
   const balance = home.wallet_balance;
   const figure = balance ?? home.spend_by_month?.find(entry => entry.month === month)?.amount;
   const points = home.points_balance;
-    const cards: DeckCard[] = live.slice(0, 3).map(order => {
+  const pointsLabel = points == null ? undefined : hidden ? hiddenFigure : points + ' pts';
+  const payment = outlet ? outlet.payment_mode === 'account' ? 'Charged to account' : 'Pay at counter' : undefined;
+  const hasWalletCard = !hotel && (live.length > 0 || figure != null || points != null);
+  const cards: DeckCard[] = live.slice(0, 3).map(order => {
     const status = shipmentLabel(order.status);
     const placed = parseTimestamp(order.created_at);
     const at = placed === null ? undefined : rib.clock(placed);
@@ -544,43 +549,42 @@ export function FoodHome({
     };
   });
   cards.push(...upcoming.map(s => stayCard(rib, s, 'Upcoming')));
+  if (hasWalletCard) cards.push({
+    id: 'wallet',
+    title: balance == null ? 'Spending this month' : 'Wallet balance',
+    icon: SolidWallet,
+    status: pointsLabel,
+    pill: pointsLabel ? <DeckPill label={pointsLabel} /> : undefined,
+    stops: [
+      { caption: payment, place: figure == null ? '—' : hidden ? hiddenFigure : rib.shortMoney(figure) },
+      { caption: 'Loyalty points', place: pointsLabel ?? '—' },
+    ],
+    plain: true,
+    open: walletActivity,
+  });
   // Several outlets are the shelves; with one outlet its categories are.
   const shelves = outlets.length > 1
     ? outlets.map(o => ({ key: o.outlet_id, label: o.outlet, icon: o.outlet + ' ' + (o.items[0]?.category ?? ''), count: o.items.length, press: () => shopOutlet(o.outlet_id) }))
     : [...new Set(outlet?.items.map(i => i.category))].map(x => ({ key: x, label: x, icon: x, count: outlet?.items.filter(i => i.category === x).length ?? 0, press: () => shopCategory(x) }));
   const restaurant = rib.profile.vertical === 'restaurant';
   const cafeteria = rib.profile.vertical === 'cafeteria';
-  const orderLabel = hotel ? 'Room service' : 'Order food';
+  const orderLabel = hotel ? 'Room service' : restaurant ? 'Order from menu' : 'Order food';
+  // Real secondary data for the shortcut tiles: the selected outlet and whether it is
+  // open, and the wallet balance/points (masked whole when balances are hidden).
   const orderDetail = outlet ? outlet.outlet + ' · ' + (outlet.open ? 'Open' : 'Closed') : undefined;
+  const walletDetail = hidden
+    ? balance != null || points != null ? hiddenFigure : undefined
+    : [balance != null ? rib.shortMoney(balance) : null, pointsLabel].filter(Boolean).join(' · ') || undefined;
   const requestActions = (
-    <RequestActions rib={rib} first={hotel ? [
+    <RequestActions rib={rib} first={[
       { label: orderLabel, detail: orderDetail, icon: SolidFood, onPress: orderFood },
       ...(stay ? [{ label: 'Towels & cleaning', icon: SolidBed, onPress: () => setStaySheet('housekeeping') }] : []),
-    ] : [
-      { label: 'Wallet activity', icon: SolidWallet, onPress: walletActivity },
-      { label: 'Past orders', detail: ordersThisMonth(rib, orders) + ' this month', icon: SolidReceipt, onPress: orderHistory },
+      ...(hotel ? [] : [{ label: 'Wallet activity', detail: walletDetail, icon: SolidWallet, onPress: walletActivity }]),
     ]} />
   );
-  // What the customer came for: money to spend, then the two things they do with it.
-  const lead = hotel ? null : (
-    <Entrance><View style={{ gap: space.xl }}>
-      {figure == null && points == null ? null : <View style={{ alignItems: 'center' }}>
-        <View style={styles.row}>
-          <View style={{ width: 44 }} />
-          <HeroFigure size={44} hidden={hidden} value={rib.money(figure ?? 0)} accessibilityLabel={hidden ? undefined : rib.money(figure ?? 0)} />
-          <BalanceEye hidden={hidden} />
-        </View>
-        <Text style={[type.text, { color: c.muted, textAlign: 'center' }]}>
-          {[balance != null ? 'in your wallet' : 'spent this month', points != null && (hidden ? hiddenFigure : points) + ' points'].filter(Boolean).join(', and ')}
-        </Text>
-      </View>}
-      <View style={[styles.row, { gap: space.md }]}>
-        <View style={{ flex: 1 }}><Action primary label={orderLabel} onPress={orderFood} /></View>
-        <View style={{ flex: 1 }}><Action label="Show pass" onPress={openPass} /></View>
-      </View>
-    </View></Entrance>
-  );
-  // A restaurant puts table booking first; a café puts ordering again and its categories first.
+  // A restaurant leads with its table booking, right after live orders/shortcuts and
+  // before the pass, figures and spending; a café keeps booking below the figures and
+  // instead leads with order-ahead (order again + categories) after the pass.
   const tableBookings = !hotel && rib.profile.vertical !== 'hotel' ? <TableBookings rib={rib} home={home} /> : null;
   const orderAgain = <OrderAgain rib={rib} items={favorites} reorder={reorder} />;
   const shelvesSection = shelves.length ? <Entrance><View style={styles.section}><Copy heading>{hotel ? 'Room service categories' : 'Shop by category'}</Copy>
@@ -589,45 +593,46 @@ export function FoodHome({
         <View key={shelf.key} style={styles.shelf}><Pressable accessibilityRole="button"
           accessibilityLabel={'Shop ' + shelf.label + ', ' + shelf.count + (shelf.count === 1 ? ' item' : ' items')} onPress={shelf.press}
           style={[styles.shelfCard, { borderRadius: c.cardRadius, backgroundColor: c.paper, ...c.edge }]}>
-          <View style={[styles.squareTile, { backgroundColor: c.tint }]}>
-            {createElement(iconFor(shelf.icon), { size: 22, color: c.accent })}
+          <View style={[styles.squareTile, { backgroundColor: c.tile, ...c.edge }]}>
+            {createElement(iconFor(shelf.icon), { size: 22, color: c.primary })}
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text numberOfLines={2} style={{ fontSize: 16, lineHeight: 20, fontWeight: '500', color: c.ink }}>{shelf.label}</Text>
-            <Text style={[type.mono, { fontSize: 14, lineHeight: 18, color: c.muted }]}>{shelf.count} {shelf.count === 1 ? 'item' : 'items'}</Text>
+            <Text numberOfLines={2} style={{ fontSize: 14, lineHeight: 18, fontWeight: '600', color: c.ink }}>{shelf.label}</Text>
+            <Text style={[type.mono, { fontSize: 12, lineHeight: 16, color: c.muted }]}>{shelf.count} {shelf.count === 1 ? 'item' : 'items'}</Text>
           </View>
         </Pressable></View>
       ))}
     </View>
   </View></Entrance> : null;
   // The stay key card already leads for a current stay, so an empty deck adds nothing then.
-  const deckSection = !cards.length && (!hotel || stay) ? null : (
+  const deckSection = hotel && stay && !cards.length ? null : (
     <Entrance>
       <View style={[styles.row, { minHeight: 44, marginBottom: space.sm }]}>
         <Text accessibilityRole="header" style={[c.heading, styles.fill, { color: c.ink }]}>
-          {live.length ? `Active orders (${live.length})` : stay ? 'Upcoming stay' : 'My stay'}
+          {live.length ? `Active orders (${live.length})` : hotel ? stay ? 'Upcoming stay' : 'My stay' : 'My wallet'}
         </Text>
         {live.length ? <SectionLink label="View all" onPress={orderHistory} /> : null}
-        {hotel && !stay && live.length > 0 ? <BalanceEye hidden={hidden} /> : null}
+        {!stay && (!hotel || live.length > 0) ? <BalanceEye hidden={hidden} /> : null}
       </View>
-      {cards.length ? <Deck noun={hotel ? 'stay or order' : 'order'} cards={cards} /> : (
+      {cards.length ? <Deck layout={rib.config.layout} noun={hotel ? 'stay or order' : 'order or wallet card'} cards={cards} /> : (
         <Card style={styles.row}>
+          <BusinessArt layout={rib.config.layout} width={96} />
           <View style={styles.fill}>
-            <Copy heading>No stay or order in progress</Copy>
-            <Copy muted>{outlet?.outlet || rib.profile.business}</Copy>
+            <Copy heading>{hotel ? 'No stay or order in progress' : 'Spending this month'}</Copy>
+            <Copy muted>{hotel ? outlet?.outlet || rib.profile.business : 'No wallet activity yet.'}</Copy>
           </View>
         </Card>
       )}
     </Entrance>
   );
-  // A live order (or the stay) comes before the shortcuts.
+  // Gallery order: a live order (or the stay key card) leads; shortcuts follow. Otherwise shortcuts lead as before.
   const leadsWithStatus = live.length > 0 || !!stay;
   return (
     <>
       {stay ? <StayKeyCard rib={rib} stay={stay} hidden={hidden} open={viewCharges} /> : null}
-      {lead}
       {leadsWithStatus ? <>{deckSection}{requestActions}</> : <>{requestActions}{deckSection}</>}
       {restaurant ? tableBookings : null}
+      <CounterPass code={home.personal_info?.code} open={openPass} />
       {cafeteria ? <>{orderAgain}{shelvesSection}</> : null}
       {hotel ? stay && (
         <>
@@ -647,7 +652,13 @@ export function FoodHome({
         </>
       ) : (
         <>
-          {mealPlan ? <Figures items={[{ label: 'Meals today', value: home.plan_meals?.length ?? 0, icon: SolidFood }]} /> : null}
+          {!hasWalletCard && payment ? <Entrance><Card><Copy muted>{payment}</Copy></Card></Entrance> : null}
+          <Figures items={[
+            mealPlan ? { label: 'Meals today', value: home.plan_meals?.length ?? 0, icon: SolidFood }
+              : { label: 'Orders this month', value: ordersThisMonth(rib, orders), open: orderHistory },
+            { label: 'Loyalty points', value: points == null ? '—' : hidden ? hiddenFigure : points, icon: Star,
+              open: () => setActivity('points') },
+          ]} />
           {restaurant ? null : tableBookings}
           <HomeSpending rib={rib} home={home} orders={orders} outlet={outlet} reorder={reorder} />
           {activity ? <WalletActivitySheet rib={rib} home={home} orders={orders} initialTab={activity} close={() => setActivity(null)} /> : null}
@@ -678,11 +689,10 @@ const styles = StyleSheet.create({
   keyPill: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, minHeight: 32, paddingHorizontal: space.md, borderWidth: 0, borderRadius: 999 },
   keyDot: { width: 8, height: 8, borderRadius: 4 },
   keyRoomRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  keyRoom: { fontSize: 44, lineHeight: 48, letterSpacing: -1.3 },
+  keyRoom: { fontSize: 40, lineHeight: 44, fontWeight: '600', letterSpacing: -0.8 },
   keyLedger: { gap: space.xs, borderTopWidth: 1, borderStyle: 'dashed', paddingTop: space.md },
   keyLedgerRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 28 },
-  // Two across, or one on a very narrow phone so names never break mid-word.
-  shelf: { flexBasis: 160, flexGrow: 1 },
+  shelf: { flexBasis: '45%', flexGrow: 1 },
   shelfCard: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 72, padding: space.md, borderCurve: 'continuous' },
-  squareTile: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  squareTile: { width: 44, height: 44, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
 });

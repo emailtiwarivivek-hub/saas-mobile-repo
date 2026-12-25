@@ -106,7 +106,7 @@ function deckStops(shipment: Shipment, rib: Portal, today: string) {
 }
 
 function ParcelDeck({ shipments, rib, today, open }: { shipments: Shipment[]; rib: Portal; today: string; open: (number: number) => void }) {
-  return <Deck noun="parcel" cards={shipments.map(shipment => ({
+  return <Deck layout="logistics" noun="parcel" cards={shipments.map(shipment => ({
     id: String(shipment.number), revision: shipment, icon: SolidBox, title: '#' + shipment.number, label: `Parcel #${shipment.number}`,
     pill: <StatusPill status={shipment.status} variant="outline" />, status: statusInfo(shipment).label,
     stops: deckStops(shipment, rib, today), open: () => open(shipment.number),
@@ -143,7 +143,7 @@ export function ShipmentsHome({ rib, home, openParcel, showParcels, openPass, co
       <RefreshRow revision={active[0]}>
         <ParcelCard shipment={active[0]} rib={rib} today={today} open={openParcel} lead />
       </RefreshRow>
-      {active.length > 1 ? <View style={{ marginTop: 16 }}><ParcelDeck shipments={active.slice(1)} rib={rib} today={today} open={openParcel} /></View> : null}
+      {active.length > 1 ? <ParcelDeck shipments={active.slice(1)} rib={rib} today={today} open={openParcel} /> : null}
     </Entrance> : shipments.length ? <Entrance>
       <Card style={parcelStyles.row}>
         <BusinessArt layout="logistics" width={96} />
@@ -163,7 +163,7 @@ export function ShipmentsHome({ rib, home, openParcel, showParcels, openPass, co
 }
 
 /** Left to right, like the pictures: booked dot, green line, ring where the parcel is now, dashes to the last dot.
- *  Without a known position (returned, cancelled, not tracked yet) only black dots and dashes. */
+ *  Without a known position (returned, cancelled, not tracked yet) only charcoal dots and dashes. */
 function RouteLine({ shipment, lead = false }: { shipment: Shipment; lead?: boolean }) {
   const c = useTheme();
   const { progress } = statusInfo(shipment);
@@ -203,13 +203,13 @@ function ParcelCard({ shipment, rib, today, open, lead = false }: { shipment: Sh
     accessibilityLabel={[`Parcel #${shipment.number}`, label, about, from && 'from ' + from, destination && 'to ' + destination, booked && 'booked ' + booked, date && dateLabel + ' ' + date].filter(Boolean).join(', ')}
     onPress={() => open(shipment.number)}>
     <Card style={{ gap: 0 }}>
-      <View style={[parcelStyles.row, { gap: 12, flexWrap: 'wrap' }]}>
+      <View style={[parcelStyles.row, { gap: 12 }]}>
         <View style={[styles.tile, { backgroundColor: c.chip, borderColor: c.line }]}><SolidBox size={22} color={c.chipInk} /></View>
-        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 100 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={[styles.number, { color: c.ink }]}>#{shipment.number}</Text>
-          {about ? <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 18, color: c.muted }}>{about}</Text> : null}
+          {about ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: c.muted }}>{about}</Text> : null}
         </View>
-        <View style={{ flexShrink: 0 }}><StatusPill status={shipment.status} /></View>
+        <View style={{ flexShrink: 0, maxWidth: '56%' }}><StatusPill status={shipment.status} /></View>
       </View>
       <View style={[styles.ends, { marginTop: lead ? 24 : 20 }]}>
         <Text numberOfLines={1} style={[styles.place, lead && styles.placeLead, { color: c.ink }]}>{from}</Text>
@@ -410,12 +410,12 @@ export function ShipmentDetail({ shipment, rib, close, deliveryChange }: {
 
 const styles = StyleSheet.create({
   stack: { gap: 8 },
-  search: { minHeight: 58, borderRadius: 29, borderWidth: 1, borderCurve: 'continuous', paddingLeft: 16, paddingRight: 7 },
-  back: { width: 52, height: 52, borderRadius: 26, borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
-  searchButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  search: { minHeight: 58, borderRadius: 12, borderWidth: 1, borderCurve: 'continuous', paddingLeft: 16, paddingRight: 7 },
+  back: { width: 52, height: 52, borderRadius: 12, borderCurve: 'continuous', borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
+  searchButton: { width: 44, height: 44, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   wrap: { flexWrap: 'wrap' },
   viewAll: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
-  tile: { width: 44, height: 44, borderRadius: 22, borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
+  tile: { width: 44, height: 44, borderRadius: 12, borderCurve: 'continuous', borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
   number: { fontSize: 17, lineHeight: 22, fontWeight: '600', fontVariant: ['tabular-nums'] },
   ends: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   place: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '500' },

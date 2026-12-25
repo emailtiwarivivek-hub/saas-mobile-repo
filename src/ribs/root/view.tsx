@@ -8,9 +8,9 @@ const allEdges = ['top', 'right', 'bottom', 'left'] as const;
 const bottomSideEdges = ['right', 'bottom', 'left'] as const;
 const noEdges = [] as const;
 
-export function RootView({ children, ownEdges, ownTop }: { children: ReactNode; ownEdges: boolean; ownTop: boolean }) {
+export function RootView({ children, darkPanel, darkTop = false }: { children: ReactNode; darkPanel: boolean; darkTop?: boolean }) {
   const c = useTheme();
-  return <SafeAreaView edges={ownEdges ? noEdges : ownTop ? bottomSideEdges : allEdges} style={{ flex: 1, backgroundColor: c.page }}>
-    <StatusBar style={c.dark ? 'light' : 'dark'} />{children}<ToastHost />
+  return <SafeAreaView edges={darkPanel ? noEdges : darkTop ? bottomSideEdges : allEdges} style={{ flex: 1, backgroundColor: darkPanel ? (c.dark ? '#181818' : '#212121') : c.page }}>
+    {!darkPanel && !darkTop && <StatusBar style={c.dark ? 'light' : 'dark'} />}{children}<ToastHost />
   </SafeAreaView>;
 }
