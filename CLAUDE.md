@@ -30,28 +30,17 @@ Run lint and typecheck before declaring any task done.
 
 Expo ships breaking changes every SDK release; APIs from training data are likely renamed, moved or removed. Before writing code that touches an Expo, EAS or React Native API: read the major version of `expo` in `package.json`, fetch the matching versioned docs (`https://docs.expo.dev/versions/v<major>.0.0/`), and use https://docs.expo.dev/llms.txt as the index. Never answer Expo questions from memory.
 
-## Design rules (reference system)
+## Design rules
 
-Full detail in `DESIGN.md`. The visual system follows the owner's reference (Figma "Schedule Management
-Platform"): friendly playful flat design, white space, soft geometry, organic blobs, no gradients or shadows; grey hairlines only.
+Full detail in `DESIGN.md`. The look follows the Razorbill website: black on white, a 3D object standing in rings of water.
 
-- **One typeface:** Poppins everywhere, extra-bold tight headings, tabular figures. Never set `fontFamily` or
+- **One typeface:** Familjen Grotesk, light and large, 600 at most, tabular figures. Never set `fontFamily` or
   import `Text`/`TextInput` from react-native; use `src/text.tsx`.
 - **Tokens, not hard-coded values:** colours, radii and type come from `src/theme.ts` and `src/verticals.ts`.
-- **Colour:** charcoal (`#212121`, white text) primary, charcoal (`#212121`) hero/header, coral (`#ff6b3d`,
-  near-black text) selection/active, flat coral/periwinkle/amber/charcoal shortcut cards, white cards
-  on a white background in light mode (never grey or tinted; grey is muted text only), stronger pale-grey
-  tiles/chips, near-black ink. Dark mode is Spotify-like black: dark-grey page (`#181818`), the look the app starts in,
-  black/charcoal cards (`#282828`), white ink, muted grey secondary, white primary buttons and coral accents, black
-  header and tab bar. A lone/odd-last shortcut tile spans full width as a wide horizontal tile.
-  No gradients.
-- **Radius:** sheets 28, cards 17, buttons 14, chips 12, icon buttons 14; pills only for status badges/nav dot.
-- **Flat:** no shadows anywhere; white cards separate from the white background by a 1px pale-grey hairline and spacing; organic blob corners on colour cards.
-- **Contrast:** muted/subtle pass AA; dark text on coral/amber fills, white on charcoal/navy.
-- **Home:** charcoal illustrated header (black in dark mode; greeting, 3D object, blobs) with sheet overlapping; charcoal live-status
-  card; bold section headings with grey subtitles; per-industry signature layouts (see DESIGN.md).
-- **Schedule screens:** big date numeral, week strip with coral selected day, time column + card rows,
-  active filled charcoal, upcoming white with grey hairline. Bottom nav: active coral + dot, small labels kept.
+- **Colour:** words, buttons and surfaces are black and white. Each business has one colour (`c.accent`, `c.tint`) for the water,
+  the open tab, icons and charts. No gradients, no shadows; hairlines and spacing separate things.
+- **Shape:** pills for buttons and choices, circles for icons, 20 px cards, 24 px page padding.
+- **Barcode:** only courier, cafés and restaurants.
 - **Check light and dark** for every change. Every submit gets a loading state and a success moment.
   Use `Pressable` from `src/ui.tsx`, `VerticalMark` in customer headers, `EmptyState` with the vertical
   illustration. Touch targets at least 44 px. Respect reduced motion. `Pressable` forwards slot-layout

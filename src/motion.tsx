@@ -131,7 +131,7 @@ export function RefreshRow({ revision, children }: { revision: unknown; children
   useLayoutEffect(() => { wasRefreshing.current = refreshing; }, [refreshing]);
   useEffect(() => () => opacity.stopAnimation(), [opacity]);
   return <View>{children}<Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, {
-    borderRadius: c.cardRadius, backgroundColor: c.dark ? '#fff' : '#212121', opacity,
+    borderRadius: c.cardRadius, backgroundColor: c.ink, opacity,
   }]} /></View>;
 }
 
@@ -198,7 +198,7 @@ export function Sheet({ children, dismiss, fit = false }: { children: ReactNode;
     onPanResponderRelease: (_, g) => { if (g.dy > 64 || g.vy > 0.8) close(); else if (reduced) y.setValue(0); else animate(y, 0, 160); },
     onPanResponderTerminate: () => animate(y, 0, reduced ? 0 : 160),
   });
-  return <Animated.View style={{ flex: fit ? undefined : 1, backgroundColor: c.flat ? c.page : c.paper, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden', transform: [{ translateY: y }] }}>
+  return <Animated.View style={{ flex: fit ? undefined : 1, backgroundColor: c.flat ? c.page : c.paper, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderWidth: c.dark ? 1 : 0, borderBottomWidth: 0, borderColor: c.line, overflow: 'hidden', transform: [{ translateY: y }] }}>
     <View {...pan.panHandlers} style={{ alignItems: 'center' }}>
       {dismiss ? <Animated.View style={{ width: '100%', transform: [{ scale: handle.scale }] }}><Pressable onPressIn={() => handle.press(true)} onPressOut={() => handle.press(false)} accessibilityRole="button" accessibilityLabel="Dismiss sheet" onPress={close}
         style={{ height: 44, width: '100%', alignItems: 'center', justifyContent: 'center' }}>

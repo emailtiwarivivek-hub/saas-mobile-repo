@@ -38,15 +38,15 @@ export function CustomerCodeView({ email, code, error, pending, resendAt, enter,
       {Array.from({ length: 6 }, (_, i) => {
         const active = focused && i === code.length;
         return <View key={i} accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
-          style={{ flex: 1, height: 60, borderRadius: c.buttonRadius, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.paper, borderWidth: active || error ? 2 : 1, borderColor: error ? c.danger : active ? c.focus : code[i] ? c.subtle : c.line }}>
-          <Text style={{ fontSize: 24, lineHeight: 30, fontWeight: '600', fontVariant: ['tabular-nums'], color: c.ink }}>{code[i]}</Text></View>;
+          style={{ flex: 1, height: 60, borderRadius: 16, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.paper, borderWidth: active || error ? 2 : 1, borderColor: error ? c.danger : active ? c.focus : code[i] ? c.subtle : c.line }}>
+          <Text style={{ fontSize: 26, lineHeight: 32, fontVariant: ['tabular-nums'], color: c.ink }}>{code[i]}</Text></View>;
       })}
       <TextInput accessibilityLabel="Six-digit verification code" autoFocus autoComplete="one-time-code" textContentType="oneTimeCode" keyboardType="number-pad" value={code} onChangeText={enter}
         editable={!busy} selectTextOnFocus caretHidden onFocus={() => focus(true)} onBlur={() => focus(false)} style={[StyleSheet.absoluteFill, { opacity: 0.02, color: c.paper }]}/>
     </Animated.View></Entrance>
     <Notice text={error} tone="danger" />
-    <Entrance><Action primary large loading={busy} disabled={seconds > 0}
+    <Entrance><Action primary loading={busy} disabled={seconds > 0}
       label={pending === 'verify' ? 'Checking code' : pending === 'resend' ? 'Sending a new code' : seconds > 0 ? 'Resend code in ' + seconds + 's' : 'Resend code'} onPress={resend} /></Entrance>
-    <Action large label="Use a different email" onPress={close}/>
+    <Action label="Use a different email" onPress={close}/>
   </EntranceGroup></AuthLayout>;
 }

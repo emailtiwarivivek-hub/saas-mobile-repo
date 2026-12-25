@@ -6,8 +6,9 @@ export const tabLabel = (tab: Tab) => (tab === 'Orders' ? 'History' : tab);
 export type Layout = 'food' | 'gym' | 'school' | 'hotel' | 'hospital' | 'logistics' | 'empty';
 type Design = {
   name: string;
-  accent: string;
-  tint: string;
+  /** The business's own colour: [light mode, dark mode]. `accent` is strong enough for small text, `tint` is a soft fill behind it. */
+  accent: [string, string];
+  tint: [string, string];
   page: string;
   darkPage: string;
   /** Header background in light mode: the pale page itself (dark mode uses darkPage). */
@@ -29,8 +30,6 @@ type Design = {
   /** Primary action colour inside this business. */
   primary: string;
   art: string;
-  /** Bars and lines in graphs; readable on light and dark cards. */
-  graph: string;
   /** Refresh Home this often (ms) while it is open, for things that change on their own. */
   refreshMs?: number;
   /** Home shows times that move (next class, next dose), so redraw it every minute. */
@@ -39,83 +38,60 @@ type Design = {
   palette: Record<'light' | 'dark', Partial<Record<'tile' | 'ink' | 'muted' | 'subtle' | 'line' | 'cta' | 'ctaInk', string>>>;
   hideBalancePreference?: boolean;
 };
+/** Businesses whose counter staff scan the customer number as a barcode. The others use the QR pass or the number itself. */
+const barcodeBusinesses = ['cafeteria', 'restaurant', 'logistics'];
 // Every business shares this look (DESIGN.md); each adds its own colours, icon and settings.
 // Shared screens read these settings; they never check which business it is.
-// Reference chrome: white cards (`surface`) on a white page in light mode, separated by a 1px
-// pale-grey hairline and spacing — never grey fills, never shadows. Charcoal primary and hero
-// (topBar), coral selection accent, near-black ink. Dark mode is Spotify-like black: near-black
-// page, black/charcoal cards, white ink, muted grey secondary, white primary and coral accents (white-on-white
-// is the light-mode spec). Status colours encode meaning.
+// Words and buttons are black and white (theme.ts); each business adds one colour of its own below.
 const look = {
-  page: '#ffffff', darkPage: '#181818', topBar: '#212121', surface: '#ffffff', darkSurface: '#282828',
-  radius: 17, buttonRadius: 14,
-  palette: {
-    light: { tile: '#f2f2f2', ink: '#111111', muted: '#5a5a5a', subtle: '#636363', line: '#e4e4e4', cta: '#212121', ctaInk: '#ffffff' },
-    dark: { tile: '#363636', ink: '#ffffff', muted: '#b3b3b3', subtle: '#a7a7a7', line: '#404040', cta: '#ffffff', ctaInk: '#111111' },
-  },
-  display: { fontWeight: '700', letterSpacing: -0.4 },
-  heading: { fontSize: 18, lineHeight: 25, fontWeight: '700', letterSpacing: -0.2 },
-  bodySize: 15, accent: '#ff6b3d', primary: '#212121', band: '#212121', bandInk: '#ffffff',
+  page: '#ffffff', darkPage: '#0a0a0a', topBar: '#ffffff', surface: '#ffffff', darkSurface: '#0a0a0a',
+  radius: 20, buttonRadius: 26,
+  palette: { light: {}, dark: {} },
+  display: { fontWeight: '400', letterSpacing: -1 },
+  heading: { fontSize: 20, lineHeight: 26, fontWeight: '500', letterSpacing: -0.3 },
+  bodySize: 16, primary: '#0a0a0a', band: '#0a0a0a', bandInk: '#ffffff',
 } satisfies Partial<Design>;
 const designs: Record<Layout, Design> = {
   food: {
-    ...look, name: 'Food', tint: '#ff6b3d', graph: '#ff6b3d',
+    ...look, name: 'Food', accent: ['#b8431a', '#ff9a70'], tint: ['#ffe3d6', '#3a1f14'],
     art: 'M4 25h38 M8 23a15 15 0 0 1 30 0 M21 6h5 M11 31h24',
   },
   hotel: {
-    ...look, name: 'Hotel', tint: '#858df5', graph: '#212121',
+    ...look, name: 'Hotel', accent: ['#8a6100', '#f0c352'], tint: ['#fbeecb', '#33280d'],
     art: 'M6 9h32v22H6z M6 15h32 M13 24h9', liveClock: true,
   },
   gym: {
-    ...look, name: 'Gym', tint: '#ffb36b', graph: '#ff6b3d',
+    ...look, name: 'Gym', accent: ['#1f5fd0', '#8db4ff'], tint: ['#dfe9ff', '#14233f'],
     art: 'M6 15v12 M11 10v22 M11 21h23 M34 10v22 M39 15v12', liveClock: true,
   },
   school: {
-    ...look, name: 'School', tint: '#858df5', graph: '#252b7a',
+    ...look, name: 'School', accent: ['#5a45c4', '#b3a6ff'], tint: ['#e8e4ff', '#241d45'],
     art: 'M3 17l19-9 19 9-19 9z M10 21v8q12 9 24 0v-8 M40 18v12', liveClock: true,
   },
   hospital: {
-    ...look, name: 'Hospital', tint: '#858df5', graph: '#212121',
+    ...look, name: 'Hospital', accent: ['#0f7a5a', '#62d3ab'], tint: ['#d5f3e7', '#0e2f25'],
     art: 'M18 7h9v9h9v9h-9v9h-9v-9H9v-9h9z', liveClock: true,
   },
   logistics: {
-    ...look, name: 'Courier', tint: '#ffb36b', graph: '#858df5',
+    ...look, name: 'Courier', accent: ['#0b7285', '#6fd0e0'], tint: ['#d6f1f5', '#0d2c33'],
     art: 'M7 31h10q7 0 7-8t7-8h5 M6 27v8 M36 11v8', refreshMs: 30000, hideBalancePreference: true,
   },
   empty: {
-    ...look, name: 'Profile', tint: '#f2f2f2', graph: '#212121',
+    ...look, name: 'Profile', accent: ['#0a0a0a', '#ffffff'], tint: ['#f5f5f5', '#1a1a1a'],
     art: 'M8 20h28', hideBalancePreference: true,
   },
 };
-/** Flat reference colours for tiles/cards: coral, periwinkle, amber, charcoal, navy, peach (deep tints in dark). */
-export const pastels = {
-  light: { fill: ['#ff6b3d', '#858df5', '#ffb36b', '#212121', '#252b7a', '#ffd9c2'], ink: ['#111111', '#ffffff', '#111111', '#ffffff', '#ffffff', '#7a3b16'] },
-  dark: { fill: ['#8a3b22', '#3a3f7d', '#7a521f', '#404040', '#2a2f5e', '#6b4630'], ink: ['#ffd9cc', '#d6daff', '#ffe3b3', '#ffffff', '#d6daff', '#ffe0c7'] },
+/** Fills for a status pill or a scanned code; text on them is always `ink`. */
+export const parcelTones = { waiting: '#ffe08a', moving: '#c5d8ff', near: '#bdeed6', wrong: '#ffc9bd', ink: '#0a0a0a' } as const;
+const statusTones: Record<string, keyof typeof parcelTones> = {
+  placed: 'waiting', booked: 'waiting', open: 'waiting',
+  preparing: 'moving', picked_up: 'moving', in_transit: 'moving',
+  ready: 'near', out_for_delivery: 'near', delivered: 'near', resolved: 'near',
+  cancelled: 'wrong', failed: 'wrong', overdue: 'wrong',
 };
-/** Status colours and the courier's palette; text on them is always `ink`. */
-export const parcelTones = {
-  yellow: '#ffb36b', violet: '#858df5', coral: '#ff6b3d', mint: '#a9e8c6', green: '#55c48d', ink: '#111111',
-} as const;
-/** One colour per status everywhere: yellow waiting, violet under way, mint nearly there, green done, coral went wrong. */
-const statusTones: Record<string, Exclude<keyof typeof parcelTones, 'ink'>> = {
-  placed: 'yellow', booked: 'yellow', open: 'yellow',
-  preparing: 'violet', picked_up: 'violet', in_transit: 'violet',
-  ready: 'mint', out_for_delivery: 'mint',
-  delivered: 'green', resolved: 'green',
-  cancelled: 'coral', failed: 'coral', overdue: 'coral',
-};
+/** Yellow waiting, blue under way, green ready or done, red went wrong. Always with the word, never colour alone. */
 export const statusFill = (status: string): string | undefined =>
   Object.hasOwn(statusTones, status) ? parcelTones[statusTones[status]] : undefined;
-/** Live-status card fills, in order: charcoal leads (reference lesson card), then flat coral/periwinkle/amber. */
-export const deckTones: Record<Layout, string[]> = {
-  logistics: ['#212121', '#ffb36b', '#858df5'],
-  food: ['#212121', '#ff6b3d', '#858df5'],
-  hotel: ['#212121', '#858df5', '#ffb36b'],
-  gym: ['#212121', '#ffb36b', '#ff6b3d'],
-  school: ['#212121', '#858df5', '#ffb36b'],
-  hospital: ['#212121', '#858df5', '#ffb36b'],
-  empty: ['#212121'],
-};
 const kinds: Record<string, { kinds: string[]; layout: Layout }> = {
   cafeteria: { kinds: ['guest', 'employee', 'resident', 'customer'], layout: 'food' },
   restaurant: { kinds: ['guest', 'employee', 'resident', 'customer'], layout: 'food' },
@@ -150,6 +126,7 @@ export function verticalConfig(vertical: string, kind?: string) {
           : design.name,
     layout,
     tabs,
+    barcode: barcodeBusinesses.includes(vertical),
   };
 }
 export type VerticalConfig = ReturnType<typeof verticalConfig>;

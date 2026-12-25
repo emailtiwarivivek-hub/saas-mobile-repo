@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, BackHandler, View } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../text';
 import { useQuery } from '@tanstack/react-query';
 import { QrCode } from 'lucide-react-native';
 import { Action, BadgeIconButton, EmptyState, Pressable, SuccessMoment, Card, Copy, ListPage, Notice, PillTabBar, Skeleton } from '../../ui';
 import { SolidBell } from '../../solid-icons';
-import { BusinessStyle, hiddenFigure, space, useBalanceHidden, useTheme } from '../../theme';
+import { BusinessStyle, hiddenFigure, space, type, useBalanceHidden, useTheme } from '../../theme';
 import { EntranceGroup, Entrance, TabContent } from '../../motion';
 import { message } from '../../lib/api';
 import type { OrderSummary } from '../../lib/portal';
@@ -24,7 +23,7 @@ import { CustomerPassSheet } from '../customer-pass/router';
 import { CustomerClassesRouter } from '../customer-classes/router';
 import { NoticesCard } from '../customer-notices/view';
 import { BusinessArt } from './home/art';
-import Svg, { Circle, Ellipse } from 'react-native-svg';
+import { Rings } from '../../rings';
 import { ReminderSync } from '../customer-reminders/sync';
 import type { buildCustomerHome } from './builder';
 import { openOrder, ordersOf, shipmentLabel } from './interactor';
@@ -335,31 +334,26 @@ export function CustomerHomeRouter({
   const firstName = profile.name.trim().split(/\s+/).filter(Boolean)[0] ?? '';
   const hour = Number(rib.clock().time.slice(0, 2));
   const greetingWord = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-  // Split greeting and name onto their own lines so the name gets the full
-  // title-column width instead of sharing a line (and truncating) after
-  // "Good evening,". A long name may wrap to one further line (3 total).
   const greeting = firstName ? greetingWord + ',\n' + firstName : greetingWord;
   const isHome = tab === 'Home';
   const initials = profile.name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]!.toUpperCase()).join('') || '·';
   const errors = error && (
-    <View style={{ paddingHorizontal: 16 }}>
+    <View style={{ paddingHorizontal: 24, gap: space.sm }}>
       <Notice text={message(error)} />
       <Action label="Retry" loading={refreshing} onPress={refresh} />
     </View>
   );
   const avatar = (
     <Pressable accessibilityRole="button" accessibilityLabel="Profile" onPress={() => select('Profile')}
-      style={{ width: 44, height: 44, borderRadius: 14, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ff6b3d' }}>
-      <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '700', color: '#111111' }}>{initials}</Text>
+      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.cta }}>
+      <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '500', color: c.ctaInk }}>{initials}</Text>
     </Pressable>
   );
   const headerButtons = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, zIndex: 2 }}>
-      {config.layout !== 'empty' ? <BadgeIconButton outlined dark icon={QrCode} accessibilityLabel="My pass"
+    <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: -space.sm }}>
+      {config.layout !== 'empty' ? <BadgeIconButton icon={QrCode} accessibilityLabel="My pass"
         onPress={() => setPassOpen(true)} /> : null}
       <BadgeIconButton
-        outlined
-        dark
         icon={SolidBell}
         badge={notifications.unread}
         accessibilityLabel={notifications.unread ? 'Notifications, unread updates' : 'Notifications'}
@@ -367,69 +361,22 @@ export function CustomerHomeRouter({
       />
     </View>
   );
-  const business = profile.business ? (
-    <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: c.dark ? '#b3b3b3' : '#d4d4d4' }}>{profile.business}</Text>
-  ) : null;
   return (
     <BusinessStyle.Provider value={config}>
       <ReminderSync rib={rib} home={data} />
       <View style={{ flex: 1, backgroundColor: c.dark ? config.darkPage : config.page }}>
-        <StatusBar style="light" />
-        {/* Every tab: charcoal illustrated header (black in dark mode, Spotify-like),
-            page-colour sheet overlapping
-            it by 28. Home is taller (utility row, then full-width greeting and
-            the business object); other tabs are one compact row, blobs only.
-            paddingBottom always exceeds the 28 overlap, so the sheet covers
-            only empty charcoal and never clips title, buttons or first content
-            (ListPage/Order/Parcels keep their own top padding inside it). */}
-        <View
-          style={{
-            paddingTop: insets.top + space.md,
-            paddingBottom: isHome ? 44 : 40,
-            paddingHorizontal: 20,
-            backgroundColor: c.dark ? '#181818' : '#212121',
-            overflow: 'hidden',
-          }}
-        >
-          <Svg pointerEvents="none" accessible={false} style={{ position: 'absolute', right: -30, top: -20 }} width={230} height={isHome ? 190 : 130} viewBox={isHome ? '0 0 230 190' : '0 0 230 130'}>
-            <Ellipse cx={165} cy={isHome ? 55 : 35} rx={95} ry={70} fill={c.dark ? '#222222' : '#2c2c2c'} />
-            <Circle cx={205} cy={isHome ? 130 : 95} r={42} fill="#ffffff" opacity={c.dark ? 0.08 : 0.12} />
-            {isHome ? <Ellipse cx={40} cy={165} rx={70} ry={34} fill={c.dark ? '#222222' : '#2c2c2c'} opacity={0.7} /> : null}
-          </Svg>
-          {isHome ? <>
-            {/* Object sits wholly in the charcoal, above the sheet edge (sheet top
-                is 28 above the header's bottom edge, object base 34 above it),
-                below the pass/bell row, beside the greeting. The greeting
-                column reserves its width via paddingRight. */}
-            <View pointerEvents="none" accessible={false} style={{ position: 'absolute', right: 14, bottom: 34 }}>
-              <BusinessArt layout={config.layout} width={72} />
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              {avatar}
-              {headerButtons}
-            </View>
-            <View style={{ marginTop: space.md, minHeight: 78, paddingRight: 78, gap: 2 }}>
-              <Text accessibilityRole="header" numberOfLines={3}
-                style={{ fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3, color: '#ffffff' }}>{greeting}</Text>
-              {business}
-            </View>
-          </> : (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-              {avatar}
-              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Text accessibilityRole="header" numberOfLines={1}
-                  style={{ fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3, color: '#ffffff' }}>{tabLabel(tab)}</Text>
-                {business}
-              </View>
-              {headerButtons}
-            </View>
-          )}
+        <View style={{ paddingTop: insets.top + space.md, paddingBottom: space.sm, paddingHorizontal: 24, gap: space.lg }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            {avatar}
+            <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, lineHeight: 20, color: c.muted }}>{profile.business}</Text>
+            {headerButtons}
+          </View>
+          {isHome || tab === 'Order' ? null : <Text accessibilityRole="header" style={[type.title, { color: c.ink }]}>{tabLabel(tab)}</Text>}
         </View>
-        <View style={{ flex: 1, marginTop: -28, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden',
-          backgroundColor: c.dark ? config.darkPage : config.page }}>
+        <View style={{ flex: 1 }}>
           <TabContent active={tab}>
             {tab === 'Order' && menu.data ? (
-              <View style={{ flex: 1, paddingTop: space.md }}>
+              <View style={{ flex: 1 }}>
                 {errors}
                 <EntranceGroup>{body}</EntranceGroup>
               </View>
@@ -439,7 +386,11 @@ export function CustomerHomeRouter({
             ) : (
               <ListPage refresh={refresh} refreshing={refreshing}>
                 {errors}
-                {tab === 'Home' && receipt !== null ? <SuccessMoment title={'Order #' + receipt + ' placed'} detail="We will show its progress here" accent={c.dark ? config.tint : config.accent} done={() => setReceipt(null)} /> :
+                {isHome ? <View>
+                  <Text accessibilityRole="header" style={[type.title, { color: c.ink, textAlign: 'center' }]}>{greeting}</Text>
+                  <Rings><BusinessArt layout={config.layout} width={168} /></Rings>
+                </View> : null}
+                {tab === 'Home' && receipt !== null ? <SuccessMoment title={'Order #' + receipt + ' placed'} detail="We will show its progress here" accent={c.accent} done={() => setReceipt(null)} /> :
                 <EntranceGroup key={data ? 'content' : 'loading'}>
                 {tab === 'Home' && pendingCard}
                 {body}
@@ -450,7 +401,10 @@ export function CustomerHomeRouter({
           </TabContent>
           <PillTabBar tabs={config.tabs} active={tab} select={next => { setLessonDay(null); select(next); }} />
         </View>
-        {passOpen ? <CustomerPassSheet rib={rib} code={data?.personal_info?.code} close={() => setPassOpen(false)} /> : null}
+        {passOpen ? <CustomerPassSheet rib={rib} code={data?.personal_info?.code} figures={!config.barcode ? undefined : [
+          ...(data?.wallet_balance != null ? [{ label: 'Wallet', value: hidden ? hiddenFigure : rib.money(data.wallet_balance) }] : []),
+          ...(data?.points_balance != null ? [{ label: 'Points', value: hidden ? hiddenFigure : String(data.points_balance) }] : []),
+        ]} close={() => setPassOpen(false)} /> : null}
         {notificationsTab !== null ? <CustomerNotificationsSheet rib={rib} tab={notificationsTab} change={selectNotifications}
           close={() => selectNotifications(null)} notifications={notifications} refreshHome={home.refetch}
           openParcel={config.tabs.includes('Parcels') ? followParcel : undefined}

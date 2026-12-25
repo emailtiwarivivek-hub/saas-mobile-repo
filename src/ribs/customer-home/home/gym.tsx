@@ -17,7 +17,6 @@ import type { Portal } from '../interactor';
 import { dayDiff, bounded, groupByDay, shortDay, total } from './shared';
 import { SoftBarChart } from './chart';
 import { BusinessArt } from './art';
-import { CounterPass } from './barcode';
 import { PayDue, payable } from './pay';
 import { Deck, DeckPill, type DeckCard } from './deck';
 
@@ -135,7 +134,7 @@ function WeekStrip({ rib, weeks, days, today, checkInCount, hasCheckIns }: {
           return (
             <View key={cell.day} accessible accessibilityLabel={label}
               style={[styles.cell, {
-                backgroundColor: cell.isToday ? '#ff6b3d' : visited ? c.chip : c.paper, borderWidth: cell.isToday || visited ? 0 : 1,
+                backgroundColor: cell.isToday ? c.cta : visited ? c.chip : c.paper, borderWidth: cell.isToday || visited ? 0 : 1,
                 borderColor: cell.isToday ? c.primary : visited ? c.chipInk : c.line,
               }]}>
               <Text style={[type.caption, { color: cell.isToday ? fg : c.muted, fontWeight: '600' }]}>{cell.label}</Text>
@@ -248,7 +247,7 @@ export function GymHome({ rib, home, classes, refresh, openPass }: {
           : membership ? membership.plan_name : undefined }]} />
       <Entrance>
         <Text accessibilityRole="header" style={[c.heading, { color: c.ink, marginBottom: space.sm }]}>My membership</Text>
-        {cards.length ? <Deck layout={rib.config.layout} noun="card" cards={cards} /> :
+        {cards.length ? <Deck noun="card" cards={cards} /> :
           <Card style={styles.row}>
             <BusinessArt layout={rib.config.layout} width={96} />
             <View style={styles.body}>
@@ -261,7 +260,6 @@ export function GymHome({ rib, home, classes, refresh, openPass }: {
         <WeekStrip rib={rib} weeks={home.visits_by_week} days={visitCounts} today={today}
           checkInCount={home.checkins?.length ?? 0} hasCheckIns={home.checkins !== undefined} />
       ) : null}
-      <CounterPass code={home.personal_info?.code} open={openPass} />
       <Figures items={[
         { label: 'Visits', caption: fourWeeks?.length ? 'Last 4 weeks' : 'Latest check-ins', icon: SolidDumbbell,
           value: <CountUp amount={visitCount} format={(count) => visitsLabel(Math.round(count))} />, a11yValue: visitsLabel(visitCount),

@@ -63,7 +63,7 @@ export function WorkoutHistory({ rib, home, today, fitness, close }: {
 }) {
   const client = useQueryClient();
   const c = useTheme();
-  const accent = c.dark ? rib.config.tint : rib.config.accent;
+  const accent = c.accent;
   const [tab, setTab] = useState<Tab>('workouts');
   const [target, setTarget] = useState<DeleteTarget | null>(null);
   const [weightInput, setWeightInput] = useState('');

@@ -33,7 +33,7 @@ function Choices({ label, items, selected, select, disabled }: {
         const active = item.value === selected;
         return <Pressable key={item.value} accessibilityRole="button" accessibilityState={{ selected: active, disabled }}
           disabled={disabled} onPress={() => select(item.value)}
-          style={[styles.chip, { borderRadius: 8, borderColor: active ? c.cta : c.line, backgroundColor: active ? c.cta : c.paper }]}>
+          style={[styles.chip, { backgroundColor: active ? c.cta : c.tile }]}>
           <Text style={[type.label, type.mono, { fontWeight: active ? '600' : '500', color: active ? c.ctaInk : c.ink }]}>{item.label}</Text>
         </Pressable>;
       })}
@@ -117,7 +117,7 @@ function BookingSheet({ rib, sites, close, save }: {
           <Text style={[type.label, { color: c.ink }]}>Note (optional)</Text>
           <TextInput accessibilityLabel="Note (optional)" value={note} onChangeText={setNote} editable={!pending}
             multiline maxLength={300} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-            style={[type.text, styles.note, { color: c.ink, backgroundColor: c.paper, borderColor: focused ? c.focus : c.line, borderRadius: c.buttonRadius }]} />
+            style={[type.text, styles.note, { color: c.ink, backgroundColor: c.paper, borderColor: focused ? c.focus : c.line, borderRadius: 16 }]} />
         </View>
         <Notice text={validation || (booking.error ? message(booking.error) : '')} />
         <Action primary label="Book table" onPress={submit} disabled={!time || !times.includes(time)} loading={pending} />
@@ -200,11 +200,11 @@ export function TableBookings({ rib, home }: { rib: Portal; home: Home }) {
 const styles = StyleSheet.create({
   field: { gap: space.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
-  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md, paddingVertical: space.sm, borderWidth: 1 },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: 22 },
   note: { minHeight: 80, padding: space.md, borderWidth: 1, borderCurve: 'continuous', textAlignVertical: 'top' },
-  stepper: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.md, minHeight: 56, paddingHorizontal: space.sm, borderWidth: 1, borderRadius: 12, borderCurve: 'continuous' },
+  stepper: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.md, minHeight: 56, paddingHorizontal: space.sm, borderWidth: 1, borderRadius: 28 },
   guests: { minWidth: 32, textAlign: 'center', fontSize: 18, lineHeight: 24, fontWeight: '600' },
   bookingRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   bookingBody: { flex: 1, gap: 2 },
-  squareTile: { width: 44, height: 44, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  squareTile: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

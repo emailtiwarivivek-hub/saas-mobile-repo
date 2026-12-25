@@ -1,11 +1,11 @@
 import { Entrance, EntranceGroup, Refreshing, RefreshRow, useBump, useTransition } from '../../motion';
 import { createElement, memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Animated, FlatList, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, FlatList, Platform, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { Text, TextInput } from '../../text';
 import {
-  Beef, CakeSlice, ChevronRight, Coffee, Cookie, Croissant, CupSoda, Drumstick, Egg, Fish, Heart, IceCreamCone, LayoutGrid,
-  Leaf, Percent, Pizza, Salad, Sandwich, Soup, Star, Tag, Wine,
+  Beef, CakeSlice, Coffee, Cookie, Croissant, CupSoda, Drumstick, Egg, Fish, Heart, IceCreamCone,
+  Leaf, Percent, Pizza, Salad, Sandwich, Soup, Tag, Wine,
 } from 'lucide-react-native';
 import { AddStepper, Checkbox, EmptyState, Pressable, Action, Card, Chip, Copy, DetailSheet, FilterChip, HeroFigure, ListPage, Notice, SearchField } from '../../ui';
 import { space, type, useTheme } from '../../theme';
@@ -29,7 +29,6 @@ const sameOptionIds = (a: readonly string[], b: readonly string[]) => {
 const wrap = { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } as const;
 const rowStyle = { flexDirection: 'row', alignItems: 'center', gap: 8 } as const;
 const productKey = (item: Item) => item.id;
-const productGap = () => <View style={{ height: space.sm }} />;
 
 /** Gallery ledger leader: dotted rule running from a name to its price. It is always the part that
  *  gives way when a row is tight — a price next to it never shrinks or ellipsizes. */
@@ -39,20 +38,13 @@ function Leader() {
 }
 
 const menuStyles = StyleSheet.create({
-  grid: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: 20 },
-  gridHeader: { gap: 10, marginBottom: 2 },
-  gridRow: { gap: space.sm },
-  product: { padding: space.sm, gap: space.sm },
-  productBody: { gap: space.xs },
-  productArt: { borderRadius: 8, borderCurve: 'continuous', overflow: 'hidden' },
-  // Stacked, not one row: in the two-column grid beside the sidebar a card is only ~135px wide
-  // (~119px inside its padding), and a full price plus the 64px stepper cannot share that row —
-  // the price used to ellipsize ("₹18…"). Price row first, ADD row under it, so the price is
-  // always shown in full at its tabular size.
-  productFooter: { gap: space.xs },
-  productPriceRow: { gap: space.xs },
-  productActionRow: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' },
-  favouritePosition: { position: 'absolute', top: space.xs, right: space.xs },
+  grid: { paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: 20 },
+  // Rows that scroll sideways run to the screen edge.
+  strip: { marginHorizontal: -space.xl, flexGrow: 0 },
+  stripContent: { paddingHorizontal: space.xl, gap: space.sm },
+  gridHeader: { gap: space.lg, marginBottom: space.xs },
+  product: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 84, paddingVertical: space.md, borderBottomWidth: 1 },
+  productText: { flex: 1, gap: 2 },
   sheetContent: { gap: space.md },
   cartLines: { gap: 0 },
   cartFooter: {
@@ -76,18 +68,17 @@ export const iconFor = (text: string): ParcelIcon => categoryIcons.find(([patter
 function ItemArt({ item, size, height }: { item: Item; size: number; height: number }) {
   const c = useTheme();
   return (
-    <View style={{ height, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
-      {createElement(iconFor(item.category + ' ' + item.name), { size, color: c.primary })}
+    <View style={{ height, borderRadius: 16, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tint }}>
+      {createElement(iconFor(item.category + ' ' + item.name), { size, color: c.accent, strokeWidth: 1.25 })}
     </View>
   );
 }
 
-const ProductCard = memo(function ProductCard({
-  i, column, price, qty, inPeriod, periodName, orderable, canAdd, isFav, orderedBefore,
+const ProductRow = memo(function ProductRow({
+  i, price, qty, inPeriod, periodName, orderable, canAdd, isFav, orderedBefore,
   tag, savedOptionNames, usual, usualIds, outletId, open, add, remove, favourite,
 }: {
   i: Item;
-  column: number;
   price: string;
   qty: number;
   inPeriod: boolean;
@@ -107,116 +98,48 @@ const ProductCard = memo(function ProductCard({
   favourite: (outletId: string, item: Item) => void;
 }) {
   const c = useTheme();
-  const accentInk = c.primary;
+  const about = savedOptionNames || (typeof i.rating === 'number' ? i.rating.toFixed(1) + ' ★ (' + i.reviews + ')'
+    : i.groups.length ? 'Customisable' : i.tags.map(tagLabel).join(', ') || i.category);
   return (
     <Entrance>
       <RefreshRow revision={i}>
-        <View style={{ width: column }}>
-          <Card style={menuStyles.product}>
-            <View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  i.name +
-                  ', ' +
-                  price +
-                  (typeof i.rating === 'number'
-                    ? ', rated ' + i.rating.toFixed(1) + ' from ' + i.reviews + (i.reviews === 1 ? ' review' : ' reviews')
-                    : '') +
-                  (!inPeriod
-                    ? periodName
-                      ? ', available at ' + periodName
-                      : ', not served right now'
-                    : !orderable
-                      ? ', unavailable'
-                      : '') +
-                  (orderedBefore ? ', ordered before' : i.popular && orderable ? ', bestseller' : '')
-                }
-                disabled={!canAdd}
-                accessibilityState={{ disabled: !canAdd }}
-                onPress={() => open(i)}
-                style={menuStyles.productBody}
-              >
-                <View style={[menuStyles.productArt, { opacity: orderable ? 1 : 0.5 }]}>
-                  <ItemArt item={i} size={Math.round(column * 0.34)} height={Math.round(column * 0.78)} />
-                  {tag ? (
-                    <View style={{ position: 'absolute', left: 0, top: 0, paddingHorizontal: 6, paddingVertical: 3, borderBottomRightRadius: space.sm, borderCurve: 'continuous',
-                      backgroundColor: orderable ? c.cta : c.ink }}>
-                      <Text style={{ fontSize: 9, fontWeight: '600', letterSpacing: 0.3, color: orderable ? c.ctaInk : c.paper }}>{tag}</Text>
-                    </View>
-                  ) : null}
-                </View>
-                <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink, opacity: inPeriod ? 1 : 0.55, minHeight: 34 }}>{i.name}</Text>
-                {savedOptionNames ? (
-                  <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: c.muted, opacity: inPeriod ? 1 : 0.65 }}>
-                    {savedOptionNames}
-                  </Text>
-                ) : typeof i.rating === 'number' ? (
-                  <View style={[rowStyle, { gap: 3, height: 16, opacity: inPeriod ? 1 : 0.65 }]}>
-                    <Star size={12} color={accentInk} fill={accentInk} strokeWidth={1.75} />
-                    <Text numberOfLines={1} style={[type.mono, { fontSize: 12, lineHeight: 16, color: c.muted }]}>
-                      {i.rating.toFixed(1) + ' (' + i.reviews + ')'}
-                    </Text>
-                  </View>
-                ) : (
-                  <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: c.muted, opacity: inPeriod ? 1 : 0.65 }}>
-                    {i.groups.length ? 'Customisable' : i.tags.map(tagLabel).join(' · ') || i.category}
-                  </Text>
-                )}
-              </Pressable>
-              <View style={menuStyles.favouritePosition}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={isFav ? 'Remove from usuals' : 'Save to usuals'}
-                  accessibilityState={{ selected: isFav }}
-                  hitSlop={8}
-                  onPress={() => favourite(outletId, i)}
-                  style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: 8, borderCurve: 'continuous',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: c.paper,
-                    borderWidth: 0,
-                    borderColor: c.line,
-                  }}
-                >
-                  <Heart
-                    size={15}
-                    color={isFav ? accentInk : c.muted}
-                    fill={isFav ? accentInk : 'none'}
-                    strokeWidth={2}
-                  />
-                </Pressable>
-              </View>
-            </View>
-            <View style={menuStyles.productFooter}>
-              <View style={[rowStyle, menuStyles.productPriceRow]}>
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    type.mono,
-                    { flexShrink: 0, fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink, opacity: inPeriod ? 1 : 0.55 },
-                  ]}
-                >
-                  {price}
-                </Text>
-                <Leader />
-              </View>
-              <View style={menuStyles.productActionRow}>
-                {inPeriod ? (
-                  <AddStepper small qty={qty} label={i.name} accent={c.cta} disabled={!canAdd}
-                    add={() => add(i, usualIds, usual)}
-                    remove={() => remove(i.id)} />
-                ) : (
-                  <Text numberOfLines={2} style={{ flex: 1, textAlign: 'right', fontSize: 11, lineHeight: 14, fontWeight: '600', color: c.muted }}>
-                    {periodName ? 'Available at ' + periodName : 'Not served now'}
-                  </Text>
-                )}
-              </View>
-            </View>
-          </Card>
+        <View style={[menuStyles.product, { borderColor: c.line }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              i.name + ', ' + price +
+              (typeof i.rating === 'number'
+                ? ', rated ' + i.rating.toFixed(1) + ' from ' + i.reviews + (i.reviews === 1 ? ' review' : ' reviews')
+                : '') +
+              (!inPeriod
+                ? periodName ? ', available at ' + periodName : ', not served right now'
+                : !orderable ? ', unavailable' : '') +
+              (orderedBefore ? ', ordered before' : i.popular && orderable ? ', bestseller' : '')
+            }
+            disabled={!canAdd}
+            accessibilityState={{ disabled: !canAdd }}
+            onPress={() => open(i)}
+            containerStyle={{ flex: 1 }}
+            style={[menuStyles.productText, { opacity: orderable ? 1 : 0.55 }]}
+          >
+            <Text numberOfLines={2} style={{ fontSize: 19, lineHeight: 24, letterSpacing: -0.2, color: c.ink }}>{i.name}</Text>
+            <Text numberOfLines={2} style={[type.mono, { fontSize: 15, lineHeight: 20, color: c.muted }]}>
+              <Text style={{ color: c.ink }}>{price}</Text>{' · ' + [about, tag].filter(Boolean).join(' · ')}
+            </Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={(isFav ? 'Remove from usuals: ' : 'Save to usuals: ') + i.name}
+            accessibilityState={{ selected: isFav }} hitSlop={4} onPress={() => favourite(outletId, i)}
+            style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Heart size={18} color={isFav ? c.ink : c.muted} fill={isFav ? c.ink : 'none'} strokeWidth={1.5} />
+          </Pressable>
+          {inPeriod ? (
+            <AddStepper small qty={qty} label={i.name} accent={c.cta} disabled={!canAdd}
+              add={() => add(i, usualIds, usual)} remove={() => remove(i.id)} />
+          ) : (
+            <Text style={[type.caption, { maxWidth: 92, textAlign: 'right', color: c.muted }]}>
+              {periodName ? 'Available at ' + periodName : 'Not served now'}
+            </Text>
+          )}
         </View>
       </RefreshRow>
     </Entrance>
@@ -292,10 +215,10 @@ function ItemSheet({
               style={{
                 width: 44,
                 height: 44,
-                borderRadius: 8, borderCurve: 'continuous',
+                borderRadius: 22,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: c.tile, ...c.edge,
+                backgroundColor: c.tile,
                 opacity: canToggleFav ? 1 : 0.45,
               }}
             >
@@ -395,7 +318,7 @@ function Field({
             backgroundColor: c.tile,
             minHeight: 48,
             padding: 12,
-            borderRadius: c.buttonRadius, borderCurve: 'continuous',
+            borderRadius: 16, borderCurve: 'continuous',
             borderWidth: 0.5,
             borderColor: focused ? c.focus : c.line,
           },
@@ -407,7 +330,7 @@ function Field({
 
 function BillRow({ label, value, strong, icon }: { label: string; value: string; strong?: boolean; icon?: ParcelIcon }) {
   const c = useTheme();
-  const style = strong ? { fontSize: 15, lineHeight: 20, fontWeight: '600' as const } : { fontSize: 13, lineHeight: 18 };
+  const style = strong ? { fontSize: 17, lineHeight: 22, fontWeight: '500' as const } : { fontSize: 15, lineHeight: 20 };
   return (
     <View style={[rowStyle, { minHeight: 28 }]}>
       {icon && createElement(icon, { size: 16, color: c.ink })}
@@ -434,6 +357,7 @@ function CartSheet({
 }) {
   const c = useTheme();
   const { cart, busy, error } = useStore(flow);
+  const narrow = useWindowDimensions().width < 360;
   const terms = outlet.pages.filter((p) => p.is_terms);
   const { subtotal, tax, total } = cartTotals(cart.lines);
   const shake = useBump(error, true);
@@ -447,7 +371,7 @@ function CartSheet({
               <Card style={menuStyles.cartLines}>
                 {/* Like a delivery app's cart: who it's from and how many items, then the lines. */}
                 <View style={[rowStyle, { gap: 12, paddingVertical: 6 }]}>
-                  <View style={{ width: 40, height: 40, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
+                  <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
                     <SolidFood size={20} color={c.primary} />
                   </View>
                   <View style={{ flex: 1 }}>
@@ -467,13 +391,13 @@ function CartSheet({
                     <Entrance key={line.item.id + '/' + line.ids.join(',')}>
                       {/* Like a delivery app's cart line: picture, name and options, then the stepper with the line price under it. */}
                       <View style={[rowStyle, { gap: 12, paddingVertical: 10, borderTopWidth: 1, borderColor: c.line }]}>
-                        <View style={{ width: 64, padding: space.xs, borderRadius: 8, borderCurve: 'continuous', backgroundColor: c.tile, ...c.edge }}><ItemArt item={line.item} size={24} height={56} /></View>
+                        {narrow ? null : <View style={{ width: 52 }}><ItemArt item={line.item} size={22} height={52} /></View>}
                         <View style={{ flex: 1, gap: 2 }}>
-                          <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink }}>{line.item.name}</Text>
+                          <Text numberOfLines={2} style={{ fontSize: 16, lineHeight: 21, color: c.ink }}>{line.item.name}</Text>
                           {/* Option names may truncate; the unit price may not, so it wraps instead. */}
-                          <Text numberOfLines={options ? 2 : undefined} style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>{options || rib.money(unit(line)) + ' each'}</Text>
+                          <Text numberOfLines={options ? 2 : undefined} style={{ fontSize: 14, lineHeight: 19, color: c.muted }}>{options || rib.money(unit(line)) + ' each'}</Text>
                           {/* No line limit: the total wraps in its flex column rather than ellipsizing beside the stepper. */}
-                          <Text style={[type.mono, { fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink }]}>{rib.money(lineTotal(line))}</Text>
+                          <Text style={[type.mono, { fontSize: 15, lineHeight: 20, fontWeight: '500', color: c.ink }]}>{rib.money(lineTotal(line))}</Text>
                         </View>
                         <AddStepper qty={line.qty} label={line.item.name} accent={c.cta} disabled={busy || line.qty >= 100}
                           add={() => flow.quantity(i, line.qty + 1)} remove={() => !busy && flow.quantity(i, line.qty - 1)} />
@@ -534,7 +458,7 @@ function CartSheet({
       </ListPage>
       {/* Next to the button, so a long cart can't hide why the order didn't go through. */}
       {!!error && (
-        <Animated.View style={{ transform: [{ scale: shake }], marginHorizontal: space.lg, marginBottom: space.sm, padding: space.md, borderRadius: 8, borderCurve: 'continuous', backgroundColor: c.tile, ...c.edge }}>
+        <Animated.View style={{ transform: [{ scale: shake }], marginHorizontal: space.lg, marginBottom: space.sm, padding: space.md, borderRadius: 16, borderCurve: 'continuous', backgroundColor: c.tile, ...c.edge }}>
           <Notice text={error} />
         </Animated.View>
       )}
@@ -552,33 +476,6 @@ function CartSheet({
       </View>
     </DetailSheet>
   );
-}
-
-type SideEntry = { label: string; icon: ParcelIcon; on: boolean; press: () => void };
-/** Outlets or categories down the left edge, like a quick-commerce listing: round picture, short label, a bar on the chosen one. */
-function Sidebar({ entries }: { entries: SideEntry[] }) {
-  const c = useTheme();
-  return (
-    <ScrollView style={{ width: 80, flexGrow: 0, backgroundColor: c.paper, borderRightWidth: StyleSheet.hairlineWidth, borderColor: c.line }} contentContainerStyle={{ paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
-      {entries.map(({ label, icon, on, press }) => {
-        return (
-          <Pressable key={label} accessibilityRole="tab" aria-selected={on} accessibilityState={{ selected: on }} accessibilityLabel={label}
-            onPress={press} style={{ alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 4 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, borderWidth: 0, borderColor: on ? c.primary : c.line }}>
-              {createElement(icon, { size: 22, color: on ? c.primary : c.muted })}
-            </View>
-            <Text numberOfLines={2} style={{ fontSize: 11, lineHeight: 14, textAlign: 'center', color: on ? c.ink : c.muted, fontWeight: on ? '600' : '500' }}>{label}</Text>
-            <RailMark on={on} accent={c.primary} />
-          </Pressable>
-        );
-      })}
-    </ScrollView>
-  );
-}
-function RailMark({ on, accent }: { on: boolean; accent: string }) {
-  const shown = useTransition(on ? 1 : 0);
-  return <Animated.View style={{ position: 'absolute', right: 0, top: 12, bottom: 12, width: 4, borderTopLeftRadius: 4, borderBottomLeftRadius: 4,
-    backgroundColor: accent, opacity: shown, transform: [{ scaleY: shown }] }} />;
 }
 
 type FilterMode = { kind: 'all' } | { kind: 'usuals' } | { kind: 'tag'; tag: string };
@@ -641,8 +538,7 @@ export function CustomerMenuRouter({
     [, setClockTick] = useState(0),
     [query, setQuery] = useState(''),
     [item, setItem] = useState<Item | null>(initialItem),
-    [cart, showCart] = useState(false),
-    [gridWidth, setGridWidth] = useState(0);
+    [cart, showCart] = useState(false);
   // The parent clears both requests, so the next visit opens on All.
   useEffect(() => { if (initialItem || initialCategory) consumeInitialItem(); }, [initialItem, initialCategory, consumeInitialItem]);
   useEffect(() => {
@@ -738,16 +634,9 @@ export function CustomerMenuRouter({
     setFavs(next);
     persistFavourites(personId, next);
   }, [favs, flow, personId]);
-  const column = Math.max(0, (gridWidth - 2 * space.lg - space.sm) / 2);
-  // Several outlets go down the sidebar (their categories become chips); one outlet lists its categories there.
+  // With several outlets the pills pick one, and its categories get a second row.
   const pickOutlet = menu.outlets.length > 1;
   const pickOutletAt = (id: string) => { flow.outlet(id); setCategory(null); setFilter({ kind: 'all' }); };
-  const side: SideEntry[] = pickOutlet
-    ? menu.outlets.map(o => ({ label: o.outlet, icon: iconFor(o.outlet + ' ' + (o.items[0]?.category ?? '')), on: o === outlet, press: () => pickOutletAt(o.outlet_id) }))
-    : categories.length > 1
-      ? [{ label: 'All', icon: LayoutGrid, on: !selected, press: () => setCategory(null) },
-        ...categories.map(x => ({ label: x, icon: iconFor(x), on: x === selected, press: () => setCategory(x) }))]
-      : [];
   const countOf = (id: string) => state.cart.lines.reduce((n, l) => (l.item.id === id ? n + l.qty : n), 0);
   const plainIndex = (id: string) => state.cart.lines.findIndex((l) => l.item.id === id && !l.ids.length);
   const removeItem = useCallback((id: string) => {
@@ -767,126 +656,48 @@ export function CustomerMenuRouter({
   }, [flow, selectItem]);
   return (
     <>
-      {outlet && (
-        <View style={{ borderBottomWidth: 1, borderColor: c.line }}>
-          <View style={{ paddingHorizontal: 12, paddingBottom: 8, gap: 8 }}>
-            <SearchField value={query} change={setQuery} label={'Search ' + outlet.outlet} />
-            {mealPeriod && (
-              <View
-                accessible
-                accessibilityLabel={mealPeriod.label}
-                style={{
-                  alignSelf: 'flex-start',
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 6,
-                  paddingHorizontal: 10,
-                  paddingVertical: 4,
-                  borderRadius: 8, borderCurve: 'continuous',
-                  backgroundColor: c.tile,
-                  borderWidth: mealPeriod.active ? 0 : 1,
-                  borderColor: c.line,
-                }}
-              >
-                <View
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: 3, borderCurve: 'continuous',
-                    backgroundColor: mealPeriod.active ? c.success : c.muted,
-                  }}
-                />
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    type.mono,
-                    {
-                      fontSize: 12,
-                      lineHeight: 16,
-                      fontWeight: '600',
-                      color: mealPeriod.active ? c.success : c.muted,
-                    },
-                  ]}
-                >
-                  {mealPeriod.label}
-                </Text>
-              </View>
-            )}
-          </View>
-          {!!outlet.banners.length && (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              accessibilityLabel="Offers"
-              style={{ flexGrow: 0 }}
-              contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 2, paddingBottom: 10, gap: 8 }}
-            >
-              {outlet.banners.map((b, n) => {
-                const offerLabel = [b.title, b.body].filter(Boolean).join('. ');
-                return (
-                  <View
-                    key={b.title + '|' + n}
-                    style={{
-                      width: 264,
-                      gap: 8,
-                      padding: 10,
-                      borderRadius: c.cardRadius, borderCurve: 'continuous',
-                      backgroundColor: c.paper, ...c.edge,
-                    }}
-                  >
-                    <View accessible accessibilityLabel={offerLabel} style={[rowStyle, { gap: 10 }]}>
-                      <View
-                        style={{
-                          width: 36,
-                          height: 36,
-                          borderRadius: 8, borderCurve: 'continuous',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: c.tile, ...c.edge,
-                        }}
-                      >
-                        <Tag size={16} color={c.primary} strokeWidth={2} />
-                      </View>
-                      <View style={{ flex: 1, gap: 2 }}>
-                        <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink }}>
-                          {b.title}
-                        </Text>
-                        {!!b.body && (
-                          <Text numberOfLines={2} style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>
-                            {b.body}
-                          </Text>
-                        )}
-                      </View>
-                    </View>
-                    {b.coupon_code ? <View style={{ alignSelf: 'flex-start' }}>
-                      <FilterChip outlined selected={state.cart.coupon === b.coupon_code}
-                        label={state.cart.coupon === b.coupon_code ? 'Code ' + b.coupon_code + ' added' : 'Use code ' + b.coupon_code}
-                        onPress={() => flow.change({ coupon: state.cart.coupon === b.coupon_code ? '' : b.coupon_code! })} />
-                    </View> : null}
-                  </View>
-                );
-              })}
-            </ScrollView>
-          )}
-        </View>
-      )}
-      <View style={{ flex: 1, flexDirection: 'row' }}>
-      {outlet && side.length > 0 && <Sidebar entries={side} />}
-      <View style={{ flex: 1, backgroundColor: c.page }} onLayout={event => setGridWidth(event.nativeEvent.layout.width)}>
-        <Refreshing.Provider value={refreshing}><EntranceGroup key={column ? 'menu' : 'layout'}>
+      <View style={{ flex: 1 }}>
+        <Refreshing.Provider value={refreshing}><EntranceGroup>
           <FlatList
             data={items}
-            numColumns={2}
             keyExtractor={productKey}
-            columnWrapperStyle={menuStyles.gridRow}
             contentContainerStyle={menuStyles.grid}
-            ItemSeparatorComponent={productGap}
             keyboardShouldPersistTaps="handled"
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.ink} />}
             ListHeaderComponent={outlet ? <View style={menuStyles.gridHeader}>
+              <Text accessibilityRole="header" style={[type.title, { color: c.ink }]}>What would you like?</Text>
+              <SearchField value={query} change={setQuery} label={'Search ' + outlet.outlet} />
               {header}
-              {pickOutlet && categories.length > 1 && (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {!!outlet.banners.length && (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Offers"
+                  style={menuStyles.strip} contentContainerStyle={menuStyles.stripContent}>
+                  {outlet.banners.map((b, n) => (
+                    <View key={b.title + '|' + n} style={{ width: 264, gap: space.sm, padding: space.lg, borderRadius: c.cardRadius, borderCurve: 'continuous', ...c.edge }}>
+                      <View accessible accessibilityLabel={[b.title, b.body].filter(Boolean).join('. ')} style={[rowStyle, { gap: space.md, alignItems: 'flex-start' }]}>
+                        <Tag size={20} color={c.ink} strokeWidth={1.5} />
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <Text numberOfLines={1} style={{ fontSize: 16, lineHeight: 21, fontWeight: '500', color: c.ink }}>{b.title}</Text>
+                          {!!b.body && <Text numberOfLines={2} style={[type.label, { fontWeight: '400', color: c.muted }]}>{b.body}</Text>}
+                        </View>
+                      </View>
+                      {b.coupon_code ? <View style={{ alignSelf: 'flex-start' }}>
+                        <FilterChip outlined selected={state.cart.coupon === b.coupon_code}
+                          label={state.cart.coupon === b.coupon_code ? 'Code ' + b.coupon_code + ' added' : 'Use code ' + b.coupon_code}
+                          onPress={() => flow.change({ coupon: state.cart.coupon === b.coupon_code ? '' : b.coupon_code! })} />
+                      </View> : null}
+                    </View>
+                  ))}
+                </ScrollView>
+              )}
+              {pickOutlet && (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Outlets" style={menuStyles.strip} contentContainerStyle={menuStyles.stripContent}>
+                  {menu.outlets.map((o) => (
+                    <FilterChip key={o.outlet_id} label={o.outlet} selected={o === outlet} onPress={() => pickOutletAt(o.outlet_id)} />
+                  ))}
+                </ScrollView>
+              )}
+              {categories.length > 1 && (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Categories" style={menuStyles.strip} contentContainerStyle={menuStyles.stripContent}>
                   {[null, ...categories].map((x) => (
                     <FilterChip key={x ?? 'All'} label={x ?? 'All'} selected={x === selected} onPress={() => setCategory(x)} />
                   ))}
@@ -897,7 +708,7 @@ export function CustomerMenuRouter({
                   horizontal
                   showsHorizontalScrollIndicator={false}
                   accessibilityLabel="Filter menu"
-                  contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
+                  style={menuStyles.strip} contentContainerStyle={menuStyles.stripContent}
                 >
                   <FilterChip
                     label="All"
@@ -923,15 +734,16 @@ export function CustomerMenuRouter({
               )}
               <Entrance>
                 <View style={{ gap: 2 }}>
-                  <Text numberOfLines={1} style={{ fontSize: 16, lineHeight: 20, fontWeight: '600', color: c.ink }}>
+                  <Text accessibilityRole="header" numberOfLines={1} style={[c.heading, { color: c.ink }]}>
                     {activeFilter.kind === 'usuals' ? 'Usuals' : selected ?? outlet.outlet}
                   </Text>
                   <View style={rowStyle}>
                     <View style={{ width: 8, height: 8, borderRadius: 4, borderCurve: 'continuous', backgroundColor: outlet.open ? c.success : c.muted }} />
-                    <Text numberOfLines={1} style={{ flex: 1, fontSize: 12, lineHeight: 16, color: c.muted }}>
+                    <Text numberOfLines={1} style={[type.label, { flex: 1, fontWeight: '400', color: c.muted }]}>
                       {selected && activeFilter.kind !== 'usuals' ? outlet.outlet + ' · ' : ''}{outlet.open ? 'Open' : 'Closed'} · {outlet.payment_mode === 'cash' ? 'Pay at the counter' : 'Charge to account'}
                     </Text>
                   </View>
+                  {mealPeriod ? <Text style={[type.label, { fontWeight: '400', color: mealPeriod.active ? c.success : c.muted }]}>{mealPeriod.label}</Text> : null}
                 </View>
               </Entrance>
             </View> : undefined}
@@ -940,7 +752,7 @@ export function CustomerMenuRouter({
                 <EmptyState text={needle ? 'Nothing matches “' + query.trim() + '”.' : 'Nothing matches this filter.'}
                   action={<Action label="Show everything" onPress={() => { setQuery(''); setCategory(null); setFilter({ kind: 'all' }); }} />} />}
             renderItem={({ item: i }) => {
-              if (!outlet || !column) return null;
+              if (!outlet) return null;
               const qty = countOf(i.id);
               const inPeriod = isItemInPeriod(i, mealPeriod);
               const periodName = !inPeriod ? itemMealPeriodName(i, outlet.periods, clock) : null;
@@ -959,16 +771,16 @@ export function CustomerMenuRouter({
                     : plainIndex(i.id) < 0;
               const canAdd = orderable && (!newLine || state.cart.lines.length < 50);
               const tag = !outlet.open
-                ? 'CLOSED'
+                ? 'Closed'
                 // Outside its hours a dish is also "unavailable" to the server: the card already says when it is served.
                 : !inPeriod
                   ? null
                   : !i.available
-                    ? 'UNAVAILABLE'
+                    ? 'Unavailable'
                     : buyAgain?.has(i.name)
-                      ? 'BUY AGAIN'
+                      ? 'Ordered before'
                       : i.popular
-                        ? 'BESTSELLER'
+                        ? 'Bestseller'
                         : null;
               const savedOptionNames =
                 activeFilter.kind === 'usuals' && usualIds && usualIds.length > 0
@@ -979,7 +791,7 @@ export function CustomerMenuRouter({
                       .join(', ')
                   : '';
               return (
-                <ProductCard i={i} column={column} price={rib.money(displayPrice)}
+                <ProductRow i={i} price={rib.money(displayPrice)}
                   qty={qty} inPeriod={inPeriod} periodName={periodName} orderable={orderable} canAdd={canAdd}
                   isFav={isFav} orderedBefore={!!buyAgain?.has(i.name)} tag={tag} savedOptionNames={savedOptionNames}
                   usual={usual} usualIds={usualIds}
@@ -990,71 +802,27 @@ export function CustomerMenuRouter({
           />
         </EntranceGroup></Refreshing.Provider>
       </View>
-      </View>
       {!item && !cart && state.error === quantityLimitError && <Notice text={state.error} />}
       {!!state.cart.lines.length && (
-        <Animated.View style={{ paddingHorizontal: 16, paddingTop: 4, opacity: cartVisibility, transform: [{
+        <Animated.View style={{ paddingHorizontal: 24, paddingVertical: space.sm, opacity: cartVisibility, transform: [{
           translateY: cartVisibility.interpolate({ inputRange: [0, 1], outputRange: [32, 0] }),
         }] }}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={'View cart, ' + itemCount + (itemCount === 1 ? ' item, ' : ' items, ') + rib.money(total) + (state.cart.coupon.trim() ? ' before offer' : '')}
             onPress={() => showCart(true)}
-            style={{
-              minHeight: 58,
-              borderRadius: c.cardRadius, borderCurve: 'continuous',
-              paddingHorizontal: 12,
-              paddingVertical: 8,
-              gap: 10,
-              backgroundColor: c.cta,
-              overflow: 'hidden',
-              flexDirection: 'row',
-              alignItems: 'center',
-            }}
+            style={{ minHeight: 60, borderRadius: 30, paddingHorizontal: space.xl, paddingVertical: space.sm, gap: space.md,
+              backgroundColor: c.cta, flexDirection: 'row', alignItems: 'center' }}
           >
-            {(() => {
-              const fg = c.ctaInk;
-              return (
-                <>
-                  <View
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: 8, borderCurve: 'continuous',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: fg + '2e',
-                    }}
-                  >
-                    <SolidFood size={18} color={fg} />
-                  </View>
-                  <Animated.View style={{ flex: 1, gap: 1, transform: [{ scale: cartScale }] }}>
-                    {/* No line limit: totals wrap beside "View cart" instead of ellipsizing. */}
-                    <Text style={[type.mono, { fontSize: 14, lineHeight: 18, fontWeight: '600', color: fg }]}>
-                      {itemCount} {itemCount === 1 ? 'item' : 'items'} · {rib.money(total)}
-                    </Text>
-                    <Text style={[type.mono, { fontSize: 11, lineHeight: 14, fontWeight: '500', color: fg, opacity: 0.88 }]}>
-                      {state.cart.coupon.trim() ? 'Before offer' : tax > 0 ? 'Incl. ' + rib.money(tax) + ' tax' : 'Tax ' + rib.money(0)}
-                    </Text>
-                  </Animated.View>
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 2,
-                      paddingLeft: 14,
-                      paddingRight: 10,
-                      paddingVertical: 8,
-                      borderRadius: 8, borderCurve: 'continuous',
-                      backgroundColor: fg,
-                    }}
-                  >
-                    <Text style={{ fontSize: 13, lineHeight: 16, fontWeight: '600', color: c.cta }}>View cart</Text>
-                    <ChevronRight size={15} color={c.cta} strokeWidth={2.5} />
-                  </View>
-                </>
-              );
-            })()}
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: '500', color: c.ctaInk }}>View cart, {itemCount} {itemCount === 1 ? 'item' : 'items'}</Text>
+              {state.cart.coupon.trim() || tax > 0 ? <Text style={[type.caption, type.mono, { color: c.ctaInk, opacity: 0.8 }]}>
+                {state.cart.coupon.trim() ? 'Before offer' : 'Includes ' + rib.money(tax) + ' tax'}
+              </Text> : null}
+            </View>
+            <Animated.View style={{ transform: [{ scale: cartScale }] }}>
+              <Text style={[type.mono, { fontSize: 17, lineHeight: 22, fontWeight: '500', color: c.ctaInk }]}>{rib.money(total)}</Text>
+            </Animated.View>
           </Pressable>
         </Animated.View>
       )}

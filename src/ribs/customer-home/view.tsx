@@ -55,7 +55,7 @@ export function Figures({ items }: { items: (Figure | false | undefined | null)[
   return <Entrance><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
     {figures.map(item => {
       const resolvedIcon = item.icon ?? icons[item.label] ?? SolidReceipt;
-      const chip = <View style={{ width: 28, height: 28, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.chip }}>
+      const chip = <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: c.chip }}>
         {isFigureIcon(resolvedIcon) ? createElement(resolvedIcon, { size: 15, color: c.chipInk }) : resolvedIcon}
       </View>;
       const onPress = item.open ?? (item.detail ? () => select(item.label) : undefined);
