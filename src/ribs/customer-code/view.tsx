@@ -3,7 +3,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../text';
 import { Action, Notice } from '../../ui';
 import { space, useTheme } from '../../theme';
-import { Check } from 'lucide-react-native';
+import { Check } from '../../icons';
 import { Entrance, EntranceGroup, useBump, useCloseSheet, useShake } from '../../motion';
 import { AuthLayout, introCopy } from '../logged-out/view';
 import type { PendingCodeOperation } from './interactor';

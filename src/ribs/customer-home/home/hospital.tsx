@@ -1,6 +1,6 @@
 /** Hospital: Home. */
 import { memo, useMemo, useRef, useState } from 'react';
-import { Check } from 'lucide-react-native';
+import { Check } from '../../../icons';
 import { Entrance, CountUp, RefreshRow } from '../../../motion';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../text';

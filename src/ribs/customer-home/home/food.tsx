@@ -1,7 +1,7 @@
 /** Café, restaurant and hotel: Home and the Profile figures. */
 import { CountUp, Entrance, EntranceGroup, RefreshRow } from '../../../motion';
 import { createElement, useCallback, useState } from 'react';
-import { Check, ChevronRight, Coffee, Eye, EyeOff, Star, Wifi } from 'lucide-react-native';
+import { Check, ChevronRight, Coffee, Eye, EyeOff, Star, Wifi } from '../../../icons';
 import { FlatList, StyleSheet, View, type ListRenderItem } from 'react-native';
 import { message } from '../../../lib/api';
 import type { Home, Menu, OrderSummary, StayCharge } from '../../../lib/portal';

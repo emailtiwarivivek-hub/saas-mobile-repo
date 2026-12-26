@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { X } from 'lucide-react-native';
+import { X } from '../../icons';
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

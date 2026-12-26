@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft } from 'lucide-react-native';
+import { ArrowLeft } from '../../icons';
 import { IconButton } from '../../ui';
 import { IntroType } from '../../text';
 import { size, space, useTheme } from '../../theme';

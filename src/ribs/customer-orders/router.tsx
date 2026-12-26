@@ -1,5 +1,5 @@
 import { createElement, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Star } from 'lucide-react-native';
+import { Check, Star } from '../../icons';
 import { SolidChat, SolidReceipt } from '../../solid-icons';
 import { statusFill } from '../../verticals';
 import { StatusPill } from '../customer-home/home/parcels';

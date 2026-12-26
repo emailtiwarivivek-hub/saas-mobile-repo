@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { ChevronRight, TriangleAlert } from 'lucide-react-native';
+import { ChevronRight, TriangleAlert } from '../../icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Notice } from '../../lib/portal';
 import { Entrance, EntranceGroup, RefreshRow } from '../../motion';

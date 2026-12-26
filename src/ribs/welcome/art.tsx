@@ -2,7 +2,7 @@
  *  The 3D business objects sit on the ticket like items on a receipt — no orbit, no pastel
  *  circles, no floating. The ticket carries the one signature move (the diagonal Blade cut,
  *  as on the deck focal card) and a perforated divider; everything else is flat and quiet. */
-import { QrCode } from 'lucide-react-native';
+import { QrCode } from '../../icons';
 import { useMemo, useState } from 'react';
 import { Animated, Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Art, type ArtName } from '../../art';

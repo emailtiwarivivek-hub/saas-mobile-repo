@@ -3,7 +3,7 @@ import { Entrance, EntranceGroup, Refreshing, RefreshRow } from './motion';
 import { Card, EmptyState, Pressable, VerticalMark } from './ui';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { Text } from './text';
-import { Check, ChevronRight } from 'lucide-react-native';
+import { Check, ChevronRight } from './icons';
 import { space, type, useTheme } from './theme';
 import { verticalConfig } from './verticals';
 

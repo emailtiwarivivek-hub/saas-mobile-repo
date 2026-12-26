@@ -3,7 +3,7 @@ import { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWi
 import * as SecureStore from 'expo-secure-store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BedDouble, CalendarDays, Check, ChevronRight, ClipboardList, Clock, Dumbbell, GraduationCap, MessageSquare, Package, Pill, ReceiptText, Stethoscope, Truck } from 'lucide-react-native';
+import { BedDouble, CalendarDays, Check, ChevronRight, ClipboardList, Clock, Dumbbell, GraduationCap, MessageSquare, Package, Pill, ReceiptText, Stethoscope, Truck } from '../../icons';
 import { message } from '../../lib/api';
 import type { HelpRequest, Home, RequestInput, Requests } from '../../lib/portal';
 import { Entrance, EntranceGroup, Refreshing, RefreshRow } from '../../motion';

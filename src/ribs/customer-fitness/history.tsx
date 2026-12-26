@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
-import { ChevronDown, ChevronUp } from 'lucide-react-native';
+import { ChevronDown, ChevronUp } from '../../icons';
 import { useMemo, useRef, useState } from 'react';
 import { FlatList, Keyboard, View } from 'react-native';
 import { message } from '../../lib/api';

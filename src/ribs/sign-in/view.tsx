@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Text, TextInput } from '../../text';
-import { Mail } from 'lucide-react-native';
+import { Mail } from '../../icons';
 import { Action, Notice } from '../../ui';
 import { space, type, useTheme } from '../../theme';
 import { Entrance, EntranceGroup } from '../../motion';

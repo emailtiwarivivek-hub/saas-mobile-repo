@@ -1,6 +1,6 @@
 /** The customer's account number as a real Code 39 barcode, which the desk's scanner types into its search box. */
 import { useMemo } from 'react';
-import { ChevronRight } from 'lucide-react-native';
+import { ChevronRight } from '../../../icons';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Entrance } from '../../../motion';

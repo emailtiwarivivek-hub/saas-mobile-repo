@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { Check, CircleAlert, X } from 'lucide-react-native';
+import { Check, CircleAlert, X } from '../../../icons';
 import { SolidBox, SolidChat, SolidFood, SolidReceipt, SolidTruck } from '../../../solid-icons';
 import type { Home } from '../../../lib/portal';
 import { Text } from '../../../text';

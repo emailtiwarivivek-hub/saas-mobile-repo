@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, ScrollView, Share, StyleSheet, View } from 'react-native';
-import { Check, Clock, MapPin, PackageCheck, Search, Share2, Truck } from 'lucide-react-native';
+import { Check, Clock, MapPin, PackageCheck, Search, Share2, Truck } from '../../../icons';
 import Svg, { Line } from 'react-native-svg';
 import type { Home } from '../../../lib/portal';
 import { openWebPage, webPageUrl } from '../../../lib/web';

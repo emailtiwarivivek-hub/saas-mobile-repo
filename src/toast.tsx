@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
 import { Text } from './text';
-import { Check, TriangleAlert } from 'lucide-react-native';
+import { Check, TriangleAlert } from './icons';
 import { nativeDriver, useReducedMotion } from './motion';
 import { useTheme } from './theme';
 

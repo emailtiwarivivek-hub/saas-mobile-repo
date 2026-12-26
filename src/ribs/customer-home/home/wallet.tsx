@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Star } from 'lucide-react-native';
+import { Star } from '../../../icons';
 import { SolidWallet } from '../../../solid-icons';
 import { FlatList, StyleSheet, View, type ListRenderItem } from 'react-native';
 import type { Home, OrderSummary } from '../../../lib/portal';

@@ -6,7 +6,7 @@ import { Text, TextInput } from '../../text';
 import {
   Beef, CakeSlice, ChevronRight, Coffee, Cookie, Croissant, CupSoda, Drumstick, Egg, Fish, Heart, IceCreamCone, LayoutGrid,
   Leaf, Percent, Pizza, Salad, Sandwich, Soup, Star, Tag, Wine,
-} from 'lucide-react-native';
+} from '../../icons';
 import { AddStepper, Checkbox, EmptyState, Pressable, Action, Card, Chip, Copy, DetailSheet, FilterChip, HeroFigure, ListPage, Notice, SearchField } from '../../ui';
 import { space, type, useTheme } from '../../theme';
 import type { Menu, PlaceOrderResponse } from '../../lib/portal';

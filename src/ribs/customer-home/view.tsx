@@ -1,6 +1,6 @@
 import { createElement, isValidElement, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { Activity, Star } from 'lucide-react-native';
+import { Activity, Star } from '../../icons';
 import { SolidBed, SolidCalendar, SolidFood, SolidPill, SolidReceipt, SolidWallet } from '../../solid-icons';
 import { Card, Copy, DetailSheet, ListPage, StatCard, type Trend } from '../../ui';
 import { space, useTheme } from '../../theme';

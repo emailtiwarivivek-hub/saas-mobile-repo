@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useMutation } from '@tanstack/react-query';
-import { Bed, Bell, Building2, EyeOff, Hash, LogOut, Mail, MessageSquare, Moon, Phone, ReceiptText, Repeat, Smartphone, Sun, UserRound, Utensils } from 'lucide-react-native';
+import { Bed, Bell, Building2, EyeOff, Hash, LogOut, Mail, MessageSquare, Moon, Phone, ReceiptText, Repeat, Smartphone, Sun, UserRound, Utensils } from '../../icons';
 import { message } from '../../lib/api';
 import type { Home } from '../../lib/portal';
 import { Entrance } from '../../motion';

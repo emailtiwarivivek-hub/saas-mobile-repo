@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Minus, Plus } from 'lucide-react-native';
+import { Minus, Plus } from '../../icons';
 import { SolidCalendar } from '../../solid-icons';
 import { message } from '../../lib/api';
 import type { Home, TableBooking, TableBookingInput } from '../../lib/portal';

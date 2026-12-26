@@ -1,6 +1,6 @@
 /** Gym: Home. */
 import { useRef, useState } from 'react';
-import { Activity, Check } from 'lucide-react-native';
+import { Activity, Check } from '../../../icons';
 import { StyleSheet, View } from 'react-native';
 import { CountUp, Entrance, RefreshRow } from '../../../motion';
 import type { Due, Home } from '../../../lib/portal';

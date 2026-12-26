@@ -1,7 +1,7 @@
 /** School: Home, timetable and fees. */
 import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight } from 'lucide-react-native';
+import { ChevronDown, ChevronRight } from '../../../icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Entrance, CountUp, RefreshRow } from '../../../motion';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
