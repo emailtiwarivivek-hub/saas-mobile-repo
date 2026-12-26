@@ -1,4 +1,4 @@
-import { createElement, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createElement, memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Star } from '../../icons';
 import { SolidChat, SolidReceipt } from '../../solid-icons';
 import { statusFill } from '../../verticals';
@@ -577,6 +577,10 @@ export function CustomerOrdersRouter({
   const undated = earlier.filter(({ day }) => !day);
   if (undated.length) groups.push({ day: '', items: undated });
   const live = matches.filter(({ order }) => openOrder(order));
+  // The first days fill the screen when the page opens, the rest are drawn right after. Whole days, so totals stay right.
+  const allDays = useDeferredValue(true, false);
+  let rows = 0;
+  const shownGroups = allDays ? groups : groups.filter(({ items }) => (rows += items.length) - items.length < 6);
 
   const reorderNumber = useCallback((number: number) => {
     const previous = orders.find((o) => o.number === number);
@@ -693,7 +697,7 @@ export function CustomerOrdersRouter({
               {recent ? <Text style={[type.label, { color: c.muted }]}>Latest orders</Text> : null}
             </View>
           </Entrance>
-          <View style={{ gap: space.md, paddingBottom: space.md }}>{groups.map(renderDay)}</View>
+          <View style={{ gap: space.md, paddingBottom: space.md }}>{shownGroups.map(renderDay)}</View>
         </>
       ) : live.length === 0 ? (
         <EmptyState text={orders.length ? 'No orders match your search and filters.' : 'Your orders will appear here.'}

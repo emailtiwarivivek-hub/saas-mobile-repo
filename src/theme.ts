@@ -73,12 +73,23 @@ export const labelledTabColors = { fill: '#ffffff', ink: '#111111', inactive: wh
 export const BusinessStyle = createContext<VerticalConfig | null>(null);
 /** True inside a business's dark focal band: text and lines switch to the band's ink. */
 export const OnBand = createContext(false);
+type Base = typeof light;
+/** One theme object per look, so the many parts that read it don't each build their own. */
+const themes = new WeakMap<Base, Map<VerticalConfig | null, { page: Theme; band: Theme }>>();
+type Theme = ReturnType<typeof buildTheme>;
 export function useTheme() {
   const system = useColorScheme();
   const chosen = useThemeMode();
   const base = (chosen === 'system' ? system : chosen) === 'dark' ? dark : light;
   const design = useContext(BusinessStyle);
   const onBand = useContext(OnBand);
+  let byDesign = themes.get(base);
+  if (!byDesign) themes.set(base, byDesign = new Map());
+  let pair = byDesign.get(design);
+  if (!pair) byDesign.set(design, pair = { page: buildTheme(base, design, false), band: buildTheme(base, design, true) });
+  return onBand ? pair.band : pair.page;
+}
+function buildTheme(base: Base, design: VerticalConfig | null, onBand: boolean) {
   const theme = {
     ...base,
     ...design?.palette?.[base.dark ? 'dark' : 'light'],

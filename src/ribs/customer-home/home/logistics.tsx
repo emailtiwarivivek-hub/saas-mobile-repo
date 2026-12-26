@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { memo, useDeferredValue, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { Check, Clock, MapPin, PackageCheck, Search, Share2, Truck } from '../../../icons';
 import Svg, { Line } from 'react-native-svg';
@@ -187,7 +187,7 @@ function RouteLine({ shipment, lead = false }: { shipment: Shipment; lead?: bool
   </View>;
 }
 
-function ParcelCard({ shipment, rib, today, open, lead = false }: { shipment: Shipment; rib: Portal; today: string; open: (number: number) => void; lead?: boolean }) {
+const ParcelCard = memo(function ParcelCard({ shipment, rib, today, open, lead = false }: { shipment: Shipment; rib: Portal; today: string; open: (number: number) => void; lead?: boolean }) {
   const c = useTheme();
   const { label } = statusInfo(shipment);
   const { receiver, destination, origin } = parcelPlaces(shipment);
@@ -228,7 +228,10 @@ function ParcelCard({ shipment, rib, today, open, lead = false }: { shipment: Sh
       </View>
     </Card>
   </Pressable>;
-}
+});
+
+/** More cards than any phone shows at once: drawn when Parcels opens, the rest right after. */
+const firstParcels = 6;
 
 export function ParcelsPage({ rib, home, filter, setFilter, openParcel, refresh, refreshing, errors }: {
   rib: Portal; home: Home; filter: ParcelFilter; setFilter: (filter: ParcelFilter) => void; openParcel: (number: number) => void;
@@ -239,9 +242,9 @@ export function ParcelsPage({ rib, home, filter, setFilter, openParcel, refresh,
   const today = rib.clock().day;
   const counts = parcelFilters.map(value => ({ value, count: shipments.filter(item => matchesFilter(item, value)).length }));
   const visibleFilter = filter === 'Returned' && !counts.find(item => item.value === 'Returned')?.count ? 'All' : filter;
+  const limit = useDeferredValue(Infinity, firstParcels);
   const groups = new Map<string, Shipment[]>();
-  for (const item of newestParcels(shipments)) {
-    if (!matchesFilter(item, visibleFilter)) continue;
+  for (const item of newestParcels(shipments).filter(item => matchesFilter(item, visibleFilter)).slice(0, limit)) {
     const at = timestampOf(item.created_at);
     const month = Number.isFinite(at) ? rib.clock(at).day.slice(0, 7) : '';
     const group = groups.get(month) ?? [];

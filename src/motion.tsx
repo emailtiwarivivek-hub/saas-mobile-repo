@@ -217,23 +217,26 @@ export function TabContent({ active, children }: { active: string; children: Rea
   const reduced = useReducedMotion();
   const progress = useRef(new Animated.Value(1)).current;
   const last = useRef({ key: active, children });
-  const [outgoing, setOutgoing] = useState<typeof last.current | null>(null);
+  // Each visit to a tab has its own number, so coming back during the fade opens it fresh, not the copy fading out.
+  const [visit, setVisit] = useState({ active, number: 0 });
+  const [outgoing, setOutgoing] = useState<{ number: number; children: ReactNode } | null>(null);
+  // Set while rendering, so the old tab stays mounted for its fade. Set from an effect, it was unmounted and built again.
+  if (visit.active !== active) {
+    setVisit({ active, number: visit.number + 1 });
+    setOutgoing(reduced === false ? { number: visit.number, children: last.current.children } : null);
+  } else if (outgoing && reduced !== false) setOutgoing(null);
   useLayoutEffect(() => {
     if (last.current.key !== active && reduced === false) {
-      setOutgoing(last.current);
       progress.setValue(0);
       animate(progress, 1, 160, () => setOutgoing(null));
-    } else if (reduced !== false) {
-      progress.setValue(1);
-      setOutgoing(null);
-    }
+    } else if (reduced !== false) progress.setValue(1);
     last.current = { key: active, children };
   }, [active, children, progress, reduced]);
   useEffect(() => () => progress.stopAnimation(), [progress]);
   return <View style={{ flex: 1 }}>
-    {outgoing && outgoing.key !== active && <Animated.View key={outgoing.key} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+    {outgoing && <Animated.View key={outgoing.number} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: Animated.subtract(1, progress) }]}>{outgoing.children}</Animated.View>}
-    <Animated.View key={active} style={{ flex: 1, opacity: progress }}>{children}</Animated.View>
+    <Animated.View key={visit.number} style={{ flex: 1, opacity: progress }}>{children}</Animated.View>
   </View>;
 }
 

@@ -1,5 +1,5 @@
 /** Gym: Home. */
-import { useRef, useState } from 'react';
+import { useDeferredValue, useRef, useState } from 'react';
 import { Activity, Check } from '../../../icons';
 import { StyleSheet, View } from 'react-native';
 import { CountUp, Entrance, RefreshRow } from '../../../motion';
@@ -239,6 +239,8 @@ export function GymHome({ rib, home, classes, refresh }: {
   const visits = checkIns.filter(({ day }) => day <= today && (!fourWeeks?.length || day >= fourWeeks[0].week)).flatMap(({ items }) => items);
   const visitCount = fourWeeks?.length ? fourWeeks.reduce((sum, week) => sum + week.visits, 0) : visits.length;
   const visitsLabel = (count: number) => String(fourWeeks?.length ? count : bounded(count, checkInLimit));
+  // Up to 20 check-ins far below the screen: drawn right after the rest of Home.
+  const showCheckIns = useDeferredValue(true, false);
   const hasActivity = home.checkins !== undefined || !!home.visits_by_week?.length;
   return (
     <>
@@ -280,7 +282,7 @@ export function GymHome({ rib, home, classes, refresh }: {
         revisions={dues}
         rows={dues.map((due) => <GymDueRow key={due.number} rib={rib} due={due} today={today} online={home.online_payment_available} />)}
       />
-      {checkIns.length ? (
+      {showCheckIns && checkIns.length ? (
         <Entrance>
           <View style={styles.stack}>
             <Copy heading>Recent check-ins</Copy>
