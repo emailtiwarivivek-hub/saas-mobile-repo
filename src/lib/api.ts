@@ -1,14 +1,20 @@
+import { ApiError } from './apiError';
+import { report } from './monitor';
 import { resolveOrigin } from './origin';
 import type { SessionStore } from './session';
 
-const origin = resolveOrigin(process.env.EXPO_PUBLIC_API_URL);
+export { ApiError };
 
-export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
-}
+const origin = resolveOrigin(process.env.EXPO_PUBLIC_API_URL);
+const reported = new WeakSet<object>();
 
 export function message(error: unknown) {
-  return error instanceof ApiError ? error.message : 'Blade couldn’t finish that. Please try again.';
+  if (error instanceof ApiError) return error.message;
+  if (error instanceof Object && !reported.has(error)) {
+    reported.add(error);
+    report(error);
+  }
+  return 'Blade couldn’t finish that. Please try again.';
 }
 
 export class ApiClient {

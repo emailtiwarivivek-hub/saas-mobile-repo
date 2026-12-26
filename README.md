@@ -13,6 +13,12 @@ EXPO_PUBLIC_WEB_URL=https://blade.example.com
 
 On the Android emulator with `--localhost` or offline, set `EXPO_PUBLIC_API_URL=http://10.0.2.2:3000` in `.env.local`. Tracking links use the web origin, which defaults to the API origin.
 
+## Crash reporting
+
+Set `EXPO_PUBLIC_SENTRY_DSN` in `.env.local` and restart Expo to enable Sentry. Leave it unset or empty to turn reporting off. Expo Go and web can report JavaScript errors. Crashes in native code require a real app build.
+
+For readable release traces, set `SENTRY_ORG`, `SENTRY_PROJECT` and the secret `SENTRY_AUTH_TOKEN` in the build environment so Sentry can upload source maps and debug symbols. Without the token the build skips the upload.
+
 ## Navigation
 
 ```text
