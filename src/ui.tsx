@@ -1,10 +1,10 @@
-import { createElement, isValidElement, memo, useContext, useLayoutEffect, useState, useEffect, useRef, type ComponentRef, type ComponentType, type ReactElement, type ReactNode } from 'react';
+import { createContext, createElement, isValidElement, memo, useContext, useLayoutEffect, useState, useEffect, useRef, type ComponentRef, type ComponentType, type ReactElement, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Platform, ScrollView, RefreshControl, StyleSheet, Image, Pressable as NativePressable, type PressableProps, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, TextInput, AnimatedText } from './text';
 import { ArrowDownRight, ArrowUpRight, Check, ChevronDown, ChevronRight, Minus, Plus, Search, Trash2, X, type LucideIcon } from './icons';
 import Svg, { Path } from 'react-native-svg';
-import { BusinessStyle, OnBand, inkOn, isDark, shadow, size, space, type, useTheme } from './theme';
+import { BusinessStyle, OnBand, inkOn, isDark, size, space, type, useTheme } from './theme';
 import { Entrance, Refreshing, useBump, useTransition, usePressScale, useShimmer, Sheet, SheetNavigation, animate, useReducedMotion, useCloseSheet } from './motion';
 import { parcelTones, tabLabel, type Tab } from './verticals';
 
@@ -72,6 +72,9 @@ export function Brand({ onPaper = false }: { onPaper?: boolean }) {
     <Text style={[type.brand, { color: onPaper ? c.ink : '#fff' }]}>Blade</Text></View>;
 }
 
+/** True inside a white card: rows then drop their own box, so a card never holds more cards. */
+export const InCard = createContext(false);
+
 /** A white content card on the off-white page: no visible edge, no shadow. `band` fills it with the header colour. */
 export function Card({ children, style, band = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; band?: boolean }) {
   const c = useTheme();
@@ -80,8 +83,8 @@ export function Card({ children, style, band = false }: { children: ReactNode; s
   const card = <View style={[{
     backgroundColor: focal ? config.band : c.paper, borderRadius: c.cardRadius, borderCurve: 'continuous',
     ...(focal ? null : { borderWidth: 1, borderColor: c.paper }),
-    overflow: focal ? 'hidden' : 'visible', padding: 18, gap: space.sm }, style]}>
-    {children}</View>;
+    overflow: focal ? 'hidden' : 'visible', padding: 18, gap: space.sm }, StyleSheet.flatten(style)]}>
+    <InCard.Provider value>{children}</InCard.Provider></View>;
   return band ? <OnBand.Provider value>{card}</OnBand.Provider> : card;
 }
 
@@ -201,7 +204,7 @@ export function BadgeIconButton({ icon: Icon, badge = false, onPress, accessibil
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress?: () => void }) {
   const c = useTheme();
   return <Pressable accessibilityRole={onPress ? 'button' : 'text'} aria-selected={selected} accessibilityState={{ selected }} onPress={onPress}
-    style={[center, { minHeight: 44, paddingHorizontal: 16, borderRadius: 12, borderCurve: 'continuous', backgroundColor: selected ? c.accent : c.paper, ...(selected ? null : c.edge) }]}>
+    style={[center, { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: selected ? c.accent : c.paper, ...(selected ? null : c.edge) }]}>
     <Text style={[type.label, { fontWeight: '600', color: selected ? c.accentInk : c.ink }]}>{label}</Text></Pressable>;
 }
 
@@ -234,27 +237,24 @@ export function SuccessMoment({ title, detail, accent, done }: { title: string; 
   </Card>;
 }
 
-/** Quick-commerce ADD button that turns into a − qty + stepper once the item is in the cart. */
-export function AddStepper({ qty, add, remove, label, accent, disabled = false, wide = false, small = false }: {
+/** Quick-commerce Add button that turns into a − qty + stepper once the item is in the cart. */
+export function AddStepper({ qty, add, remove, label, accent, disabled = false, wide = false }: {
   qty: number; add: () => void; remove: () => void; label: string; accent: string; disabled?: boolean; wide?: boolean;
-  /** A square "+" on a product picture that opens into a compact stepper. */
-  small?: boolean;
 }) {
-  const c = useTheme();
   const shown = useTransition(qty > 0 ? 1 : 0);
   const bump = useBump(qty, true);
   const { scale, press } = usePressScale();
   const fg = inkOn(accent);
   const hit = { top: 6, bottom: 6, left: 6, right: 6 };
   const handlers = { onPressIn: () => press(true), onPressOut: () => press(false) };
-  return <Animated.View style={{ height: wide ? 44 : small ? 34 : 36, width: wide ? 132 : small ? 64 : 88, borderRadius: 10, transform: [{ scale }], opacity: disabled && !qty ? 0.45 : 1 }}>
-    <Animated.View pointerEvents={qty > 0 ? 'none' : 'auto'} style={[small ? { position: 'absolute', top: 0, right: 0, bottom: 0, width: 56 } : StyleSheetFill, { opacity: Animated.subtract(1, shown) }]}>
+  return <Animated.View style={{ height: wide ? 48 : 36, width: wide ? 132 : 88, borderRadius: 999, transform: [{ scale }], opacity: disabled && !qty ? 0.45 : 1 }}>
+    <Animated.View pointerEvents={qty > 0 ? 'none' : 'auto'} style={[StyleSheetFill, { opacity: Animated.subtract(1, shown) }]}>
       <NativePressable {...handlers} hitSlop={hit} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Add ' + label} accessibilityState={{ disabled }} onPress={add}
-        style={[center, { flex: 1, borderRadius: 10, borderWidth: c.dark ? 0 : 1, backgroundColor: c.page, borderColor: accent }]}>
-        <Text style={{ color: c.dark ? c.ink : accent, fontSize: 13, fontWeight: '600', letterSpacing: 0.3 }}>ADD</Text>
+        style={[center, { flex: 1, borderRadius: 999, backgroundColor: accent }]}>
+        <Text style={{ color: fg, fontSize: 14, fontWeight: '600' }}>Add</Text>
       </NativePressable>
     </Animated.View>
-    <Animated.View pointerEvents={qty > 0 ? 'auto' : 'none'} style={[StyleSheetFill, row, { gap: 0, borderRadius: 10, backgroundColor: accent, opacity: shown,
+    <Animated.View pointerEvents={qty > 0 ? 'auto' : 'none'} style={[StyleSheetFill, row, { gap: 0, borderRadius: 999, backgroundColor: accent, opacity: shown,
       transform: [{ scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]}>
       <NativePressable {...handlers} hitSlop={hit} accessibilityRole="button" accessibilityLabel={(qty === 1 ? 'Remove ' : 'Remove one ') + label} onPress={remove} style={[center, { flex: 1, alignSelf: 'stretch' }]}>
         {qty === 1 ? <Trash2 size={15} color={fg} strokeWidth={2.5} /> : <Minus size={16} color={fg} strokeWidth={3} />}</NativePressable>
@@ -364,7 +364,7 @@ function SheetBody({children,close,locked,visible=true,onDismiss,sheetKey}:Detai
   const dismiss=useCloseSheet(close);
   return <Modal transparent visible={visible} onDismiss={onDismiss} animationType="none" onRequestClose={()=>{if(visible&&!locked)dismiss()}}>
     <View style={{flex:1,paddingTop:64,backgroundColor:'#0008'}}><View style={{flex:1,width:'100%',maxWidth:size.page,alignSelf:'center'}}>
-      <Sheet key={sheetKey} dismiss={locked?undefined:close} hasClose>{children}
+      <Sheet key={sheetKey} dismiss={locked?undefined:close} hasClose><InCard.Provider value={false}>{children}</InCard.Provider>
         <View style={{position:'absolute',top:space.xs,right:space.md}}><Pressable accessibilityRole="button" accessibilityLabel="Close" disabled={locked} onPress={dismiss} style={{...center,width:44,height:44,opacity:locked?0.5:1}}><X size={22} color={c.ink}/></Pressable></View>
       </Sheet></View></View>
   </Modal>;
@@ -492,35 +492,25 @@ const uiStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 44,
-    paddingHorizontal: space.sm,
+    paddingHorizontal: space.lg,
     gap: space.xs,
-    borderRadius: 12,
-    borderCurve: 'continuous',
+    borderRadius: 999,
   },
   filterChip: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 40,
-    paddingHorizontal: 14,
+    paddingHorizontal: space.lg,
     gap: 6,
-    borderRadius: 12,
-    borderCurve: 'continuous',
+    borderRadius: 999,
   },
   dateHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     gap: space.md,
     alignItems: 'center',
-    paddingHorizontal: space.xs,
-  },
-  dateCol: {
-    flex: 1,
-    gap: 2,
-  },
-  totalCol: {
-    alignItems: 'flex-end',
-    gap: 2,
+    minHeight: 28,
   },
   valuePill: {
     flexDirection: 'row',
@@ -540,7 +530,7 @@ const uiStyles = StyleSheet.create({
     borderRadius: 16,
     borderCurve: 'continuous',
   },
-  flatRow: { borderWidth: 0, borderRadius: 0, paddingHorizontal: 0 },
+  flatRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, paddingVertical: space.xs },
   ledgerBox: { flexDirection: 'column', alignItems: 'stretch', gap: 0, padding: 0 },
   ledgerFooter: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: space.sm, paddingHorizontal: space.sm, paddingBottom: space.sm },
   ledgerBody: {
@@ -555,8 +545,7 @@ const uiStyles = StyleSheet.create({
   ledgerChip: {
     paddingHorizontal: space.sm,
     paddingVertical: 2,
-    borderRadius: 8,
-    borderCurve: 'continuous',
+    borderRadius: 999,
   },
   settingRow: {
     flexDirection: 'row',
@@ -714,7 +703,6 @@ export function FilterChip({ label, outlined = false, detail, selected = false, 
       onPress={handlePress}
       style={({ pressed }) => [
         uiStyles.filterChip,
-        c.flat && { paddingHorizontal: 16 },
         minHeight ? { minHeight } : undefined,
         selected
           ? { backgroundColor: c.accent }
@@ -740,23 +728,17 @@ export type DateGroupCardProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** A Date / Total header above individually surfaced rows. */
-export function DateGroupCard({ date, total, dateLabel = 'Date', totalLabel = 'Total', children, style }: DateGroupCardProps) {
+/** One line, the date and its total, above individually surfaced rows. */
+export function DateGroupCard({ date, total, dateLabel, totalLabel = 'Total', children, style }: DateGroupCardProps) {
   const c = useTheme();
   const hasTotal = total !== undefined && total !== null && total !== '';
   return (
     <View style={[{ gap: space.sm }, style]}>
       <View style={uiStyles.dateHeader}>
-        <View style={uiStyles.dateCol}>
-          <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '500', color: c.muted }}>{dateLabel}</Text>
-          <Text accessibilityRole="header" style={{ fontSize: 16, lineHeight: 22, fontWeight: '600', color: c.ink }}>{date}</Text>
-        </View>
-        {hasTotal ? (
-          <View style={uiStyles.totalCol}>
-            <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '500', color: c.muted }}>{totalLabel}</Text>
-            <ValuePill><Text style={[type.mono, { fontSize: 14, fontWeight: '600', color: c.ink }]}>{total}</Text></ValuePill>
-          </View>
-        ) : null}
+        <Text accessibilityRole="header" style={[type.mono, { flexShrink: 1, fontSize: 15, lineHeight: 22, fontWeight: '600', color: c.ink }]}>
+          {dateLabel ? dateLabel + ' ' : ''}{date}
+        </Text>
+        {hasTotal ? <Text style={[type.label, type.mono, { color: c.muted }]}>{totalLabel} {total}</Text> : null}
       </View>
       {children}
     </View>
@@ -799,13 +781,14 @@ export const LedgerRow = memo(function LedgerRow({
   footer,
 }: LedgerRowProps) {
   const c = useTheme();
-  const box = [uiStyles.ledgerRow, { borderWidth: 0, backgroundColor: c.paper, ...c.edge }];
-  // With a footer the border moves to the outer box, so the row and its buttons share it without nesting buttons.
-  const surface = footer ? [uiStyles.ledgerRow, { borderWidth: 0 }] : box;
+  const inCard = useContext(InCard);
+  const box = inCard ? uiStyles.flatRow : [uiStyles.ledgerRow, { backgroundColor: c.paper }];
+  // With a footer the card moves to the outer box, so the row and its buttons share it without nesting buttons.
+  const surface = footer && !inCard ? uiStyles.ledgerRow : box;
   const withFooter = (node: ReactElement) => footer ? (
     <View style={[box, uiStyles.ledgerBox]}>
       {node}
-      <View style={uiStyles.ledgerFooter}>{footer}</View>
+      <View style={[uiStyles.ledgerFooter, inCard && { paddingHorizontal: 0 }]}>{footer}</View>
     </View>
   ) : node;
   const resolvedAmountColor = amountColor ?? (amountTone === 'positive' ? c.success : amountTone === 'negative' ? c.danger : c.ink);
@@ -862,7 +845,7 @@ export type InfoRowProps = {
 /** Personal or account detail row with a trailing value. */
 export function InfoRow({ label, subtitle, value, onPress, trailing, accessibilityLabel }: InfoRowProps) {
   const c = useTheme();
-  const surface = [uiStyles.ledgerRow, { backgroundColor: c.paper, borderColor: c.line }, !c.dark && shadow, c.flat && uiStyles.flatRow];
+  const surface = c.flat ? uiStyles.flatRow : [uiStyles.ledgerRow, { backgroundColor: c.paper }];
   const body = (
     <>
       <View style={uiStyles.ledgerBody}>

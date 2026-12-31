@@ -112,12 +112,6 @@ function BalanceEye({ hidden }: { hidden: boolean }) {
 
 const chargeKey = (charge: StayCharge) => String(charge.number);
 
-/** Gallery ledger leader: dotted rule running from a name to its figure. */
-function Leader() {
-  const c = useTheme();
-  return <View accessible={false} style={[styles.leader, { borderColor: c.line }]} />;
-}
-
 function StayChargesSheet({ rib, stay, charges, close }: {
   rib: Portal; stay: Stay; charges: StayCharge[]; close: () => void;
 }) {
@@ -332,9 +326,8 @@ function OrderAgain({ rib, items, reorder }: { rib: Portal; items: Item[]; reord
                 style={styles.ledgerRow}
               >
                 <Text numberOfLines={2} style={[type.label, styles.ledgerName, { color: c.ink }]}>{item.name}</Text>
-                <Leader />
                 <Text numberOfLines={1} style={[type.label, type.mono, { fontWeight: '600', color: c.ink }]}>{rib.money(item.price)}</Text>
-                <Text style={[type.label, { fontWeight: '600', color: c.primary }]}>{item.groups.length ? 'Choose' : 'ADD'}</Text>
+                <Text style={[type.label, { fontWeight: '600', color: c.primary }]}>{item.groups.length ? 'Choose' : 'Add'}</Text>
               </Pressable>
             </View>
           ))}
@@ -407,8 +400,7 @@ function StayKeyCard({ rib, stay, hidden, open }: { rib: Portal; stay: Stay; hid
   const bill = hidden ? hiddenFigure : rib.money(stay.bill);
   const ledger = (label: string, value: string, strong = false) => (
     <View style={styles.keyLedgerRow}>
-      <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>{label}</Text>
-      <Leader />
+      <Text style={[type.label, styles.fill, { fontWeight: '400', color: c.muted }]}>{label}</Text>
       <Text numberOfLines={1} style={[type.label, type.mono, { fontWeight: strong ? '600' : '500', color: c.ink }]}>{value}</Text>
     </View>
   );
@@ -424,18 +416,13 @@ function StayKeyCard({ rib, stay, hidden, open }: { rib: Portal; stay: Stay; hid
         onPress={open}
       >
         <Card style={styles.keyCard}>
-          {/* The Blade cut on the focal card, page-coloured so it reads in both modes. */}
-          <View pointerEvents="none" accessible={false} style={[styles.bladeCut, { backgroundColor: c.page }]} />
-          <View style={[styles.row, { justifyContent: 'flex-end' }]}>
-            <View style={[styles.keyPill, { borderColor: c.line }]}>
-              <View style={[styles.keyDot, { backgroundColor: c.success }]} />
-              <Text numberOfLines={1} style={[type.label, { fontWeight: '500', color: c.ink }]}>{countdown}</Text>
-            </View>
-          </View>
           <View style={styles.keyRoomRow}>
             <View style={styles.fill}>
               <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>{room ? 'Room' : 'Stay'}</Text>
               <Text numberOfLines={1} style={[type.mono, styles.keyRoom, { color: c.ink }]}>{room || 'Current stay'}</Text>
+            </View>
+            <View style={[styles.keyPill, { backgroundColor: c.soft }]}>
+              <Text numberOfLines={1} style={[type.label, { fontWeight: '600', color: c.primary }]}>{countdown}</Text>
             </View>
           </View>
           <View style={[styles.keyLedger, { borderTopColor: c.line }]}>
@@ -550,7 +537,7 @@ export function FoodHome({
       {shelves.map(shelf => (
         <View key={shelf.key} style={styles.shelf}><Pressable accessibilityRole="button"
           accessibilityLabel={'Shop ' + shelf.label + ', ' + shelf.count + (shelf.count === 1 ? ' item' : ' items')} onPress={shelf.press}
-          style={[styles.shelfCard, { borderRadius: c.cardRadius, backgroundColor: c.paper, ...c.edge }]}>
+          style={[styles.shelfCard, { borderRadius: c.cardRadius, backgroundColor: c.paper }]}>
           <View style={{ flex: 1, gap: 2 }}>
             <Text numberOfLines={2} style={{ fontSize: 14, lineHeight: 18, fontWeight: '600', color: c.ink }}>{shelf.label}</Text>
             <Text style={[type.mono, { fontSize: 12, lineHeight: 16, color: c.muted }]}>{shelf.count} {shelf.count === 1 ? 'item' : 'items'}</Text>
@@ -637,19 +624,16 @@ const styles = StyleSheet.create({
   section: { gap: space.md },
   list: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xl, gap: space.md },
   requestInput: { minHeight: 96, padding: space.md, textAlignVertical: 'top', borderCurve: 'continuous' },
-  leader: { flex: 1, minWidth: space.md, borderBottomWidth: 1, borderStyle: 'dotted', alignSelf: 'flex-end', marginBottom: 5 },
   ledgerCard: { gap: 0, paddingVertical: space.xs },
   ledgerRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingVertical: space.sm },
-  ledgerName: { flexShrink: 1, fontWeight: '600' },
+  ledgerName: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '600' },
   keyCard: { overflow: 'hidden', gap: space.md },
-  bladeCut: { position: 'absolute', top: -21, right: -21, width: 42, height: 42, transform: [{ rotate: '45deg' }] },
-  keyPill: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, minHeight: 32, paddingHorizontal: space.md, borderWidth: 0, borderRadius: 999 },
-  keyDot: { width: 8, height: 8, borderRadius: 4 },
-  keyRoomRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  keyPill: { justifyContent: 'center', flexShrink: 1, minHeight: 32, paddingHorizontal: space.md, borderRadius: 999 },
+  keyRoomRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   keyRoom: { fontSize: 40, lineHeight: 44, fontWeight: '600', letterSpacing: -0.8 },
-  keyLedger: { gap: space.xs, borderTopWidth: 1, borderStyle: 'dashed', paddingTop: space.md },
+  keyLedger: { gap: space.xs, borderTopWidth: 1, paddingTop: space.md },
   keyLedgerRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 28 },
-  shelf: { flexBasis: '45%', flexGrow: 1 },
+  shelf: { flexBasis: '45%', flexGrow: 1, maxWidth: '49%' },
   shelfCard: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 72, padding: space.md, borderCurve: 'continuous' },
   squareTile: { width: 44, height: 44, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
 });

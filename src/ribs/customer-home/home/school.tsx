@@ -1,5 +1,5 @@
 /** School: Home, timetable and fees. */
-import { useRef, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight } from '../../../icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,7 +10,7 @@ import { Text } from '../../../text';
 import { message } from '../../../lib/api';
 import type { Due, Home, Homework, Lesson } from '../../../lib/portal';
 import { buildReceiptHtml, sharedLabel, shareLabel, shareReceipt } from '../../../lib/receipt';
-import { Action, EmptyState, Pressable, Card, Checkbox, Copy, DetailSheet, HeroFigure, LedgerRow, ListPage, Notice, PeriodPill, SectionLink } from '../../../ui';
+import { Action, EmptyState, InCard, Pressable, Card, Checkbox, Copy, DetailSheet, HeroFigure, LedgerRow, ListPage, Notice, PeriodPill, SectionLink } from '../../../ui';
 import { hiddenFigure, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import { showToast } from '../../../toast';
 import { RequestActions } from '../../customer-notifications/router';
@@ -30,6 +30,7 @@ const lessonKey = (lesson: Lesson) => JSON.stringify([
 function LessonRow({ lesson, highlight }: { lesson: Lesson; highlight: boolean }) {
   const c = useTheme();
   const meta = [lesson.teacher, lesson.room].filter(Boolean).join(' · ');
+  const plain = useContext(InCard) && !highlight;
   return (
     <View
       accessible
@@ -37,8 +38,8 @@ function LessonRow({ lesson, highlight }: { lesson: Lesson; highlight: boolean }
         lesson.starts_at.slice(0, 5) + ' to ' + lesson.ends_at.slice(0, 5), meta || undefined].filter(Boolean).join(', ')}
       style={[styles.lesson, {
         backgroundColor: highlight ? c.cta : c.paper,
-        ...(highlight ? null : c.edge), borderRadius: c.cardRadius,
-      }]}
+        borderRadius: c.cardRadius,
+      }, plain && { paddingHorizontal: 0, minHeight: 44, paddingVertical: 0 }]}
     >
       <View style={styles.lessonTime}>
         <Text style={[type.mono, styles.lessonStart, { color: highlight ? c.ctaInk : c.ink }]}>

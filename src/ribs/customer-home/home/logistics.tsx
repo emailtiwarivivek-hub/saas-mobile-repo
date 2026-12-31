@@ -82,9 +82,9 @@ function ParcelSearch({ shipments, open }: { shipments: Shipment[]; open: (numbe
         placeholderTextColor={c.muted} value={value} onChangeText={next => { setValue(next); setError(''); }}
         autoCorrect={false} keyboardType="default" returnKeyType="search" submitBehavior="submit" onSubmitEditing={submit}
         style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 15, color: c.ink }} />
-      <Pressable accessibilityRole="button" accessibilityLabel="Search parcels" onPress={submit}
+      <Pressable accessibilityRole="button" accessibilityLabel="Track parcel" onPress={submit}
         style={[styles.searchButton, { backgroundColor: c.cta }]}>
-        <Search size={20} color={c.ctaInk} />
+        <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: c.ctaInk }}>Track</Text>
       </Pressable>
     </View>
     <Notice text={error} />
@@ -144,7 +144,7 @@ export function ShipmentsHome({ rib, home, openParcel, showParcels, openPass, co
       <RefreshRow revision={active[0]}>
         <ParcelCard shipment={active[0]} rib={rib} today={today} open={openParcel} lead />
       </RefreshRow>
-      {active.length > 1 ? <ParcelDeck shipments={active.slice(1)} rib={rib} today={today} open={openParcel} /> : null}
+      {active.length > 1 ? <View style={{ marginTop: 14 }}><ParcelDeck shipments={active.slice(1)} rib={rib} today={today} open={openParcel} /></View> : null}
     </Entrance> : shipments.length ? <Entrance>
       <Card style={parcelStyles.row}>
         <View style={{ flex: 1 }}><Copy heading>Nothing on the way</Copy><Copy muted>Parcels you book will show up here.</Copy></View>
@@ -207,8 +207,8 @@ const ParcelCard = memo(function ParcelCard({ shipment, rib, today, open, lead =
         <View style={{ flexShrink: 0, maxWidth: '56%' }}><StatusPill status={shipment.status} /></View>
       </View>
       <View style={[styles.ends, { marginTop: lead ? 24 : 20 }]}>
-        <Text numberOfLines={1} style={[styles.place, lead && styles.placeLead, { color: c.ink }]}>{from}</Text>
-        <Text numberOfLines={1} style={[styles.place, lead && styles.placeLead, { color: c.ink, textAlign: 'right' }]}>{destination}</Text>
+        <Text numberOfLines={2} style={[styles.place, lead && styles.placeLead, { color: c.ink }]}>{from}</Text>
+        <Text numberOfLines={2} style={[styles.place, lead && styles.placeLead, { color: c.ink, textAlign: 'right' }]}>{destination}</Text>
       </View>
       <RouteLine shipment={shipment} lead={lead} />
       <View style={styles.ends}>
@@ -374,8 +374,8 @@ export function ShipmentDetail({ shipment, rib, close, deliveryChange }: {
       </Card></Entrance>
       {origin || destination ? <Entrance><Card>
         <View style={styles.ends}>
-          <Text numberOfLines={1} style={[styles.place, styles.placeLead, { color: c.ink }]}>{origin}</Text>
-          <Text numberOfLines={1} style={[styles.place, styles.placeLead, { color: c.ink, textAlign: 'right' }]}>{destination}</Text>
+          <Text numberOfLines={2} style={[styles.place, styles.placeLead, { color: c.ink }]}>{origin}</Text>
+          <Text numberOfLines={2} style={[styles.place, styles.placeLead, { color: c.ink, textAlign: 'right' }]}>{destination}</Text>
         </View>
         <RouteLine shipment={shipment} lead />
       </Card></Entrance> : null}
@@ -399,15 +399,15 @@ export function ShipmentDetail({ shipment, rib, close, deliveryChange }: {
 
 const styles = StyleSheet.create({
   stack: { gap: 8 },
-  search: { minHeight: 58, borderRadius: 12, borderWidth: 1, borderCurve: 'continuous', paddingLeft: 16, paddingRight: 7 },
-  searchButton: { width: 44, height: 44, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  search: { minHeight: 56, borderRadius: 14, borderWidth: 1, borderCurve: 'continuous', paddingLeft: 16, paddingRight: 6 },
+  searchButton: { height: 44, paddingHorizontal: 16, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   wrap: { flexWrap: 'wrap' },
   viewAll: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
   tile: { width: 44, height: 44, borderRadius: 12, borderCurve: 'continuous', borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
   number: { fontSize: 17, lineHeight: 22, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  ends: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  ends: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
   place: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '500' },
-  placeLead: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
+  placeLead: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
   date: { fontSize: 14, lineHeight: 20, fontWeight: '500', fontVariant: ['tabular-nums'] },
   dateLabel: { fontSize: 12, lineHeight: 16 },
   route: { flexDirection: 'row', alignItems: 'center', height: 18, marginTop: 8, marginBottom: 12 },

@@ -60,7 +60,7 @@ export function CustomerProfileRouter({ rib, busy, figures, orderHistory, classN
   const initials = name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]!.toUpperCase()).join('');
   return <>
     <Entrance><View style={styles.identity}>
-      <View accessible={false} style={[styles.avatar, { backgroundColor: c.cta, borderRadius: c.buttonRadius }]}>
+      <View accessible={false} style={[styles.avatar, { backgroundColor: c.cta }]}>
         <Text style={[type.title, { color: c.ctaInk }]}>{initials || '·'}</Text>
       </View>
       <View style={styles.identityText}>
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   identity: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.sm },
   identityText: { flex: 1, gap: space.xs, alignItems: 'flex-start' },
   name: { fontSize: 24, lineHeight: 30, fontWeight: '600', letterSpacing: -0.4 },
-  avatar: { width: 72, height: 72, alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
+  avatar: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
   badge: { borderWidth: 0, borderRadius: 999, paddingHorizontal: space.sm, paddingVertical: 2 },
   logout: { paddingVertical: space.xs },
 });

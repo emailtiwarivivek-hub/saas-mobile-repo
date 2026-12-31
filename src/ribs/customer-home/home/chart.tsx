@@ -420,7 +420,6 @@ export function TrendAreaChart({
         {width > 0 ? (
           <>
             <Svg width={width} height={height}>
-              {[0, 0.5, 1].map(step => <Line key={step} x1={0} x2={width} y1={padTop + step * plotHeight} y2={padTop + step * plotHeight} stroke={c.line} strokeWidth={1} />)}
               {points.length > 1 ? <Path d={area} fill={color} fillOpacity={0.1} /> : null}
               {points.length > 1 ? (
                 <Path d={line} fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />

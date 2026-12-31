@@ -10,7 +10,7 @@ export function Section({ title, rows, revisions }: { title: ReactNode; revision
   if (!rows?.length) return null;
   return (
     <Entrance><View style={{ gap: space.sm }}>
-      <View style={{ paddingHorizontal: 2 }}><Copy heading>{title}</Copy></View>
+      <Copy heading>{title}</Copy>
       <Card style={{ gap: 0, paddingVertical: space.xs }}>
         {rows.map((child, i) => (
           <Entrance key={isValidElement(child) ? child.key ?? i : i}><RefreshRow revision={revisions?.[i]}>

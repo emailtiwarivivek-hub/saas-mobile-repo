@@ -41,7 +41,7 @@ Platform"): friendly playful flat design, white space, soft geometry, no gradien
 - **Colour:** indigo, blue, white and near-black, all in `src/theme.ts`: off-white page, white cards, indigo header (`c.header`), blue buttons
   (`c.cta`), links (`c.primary`) and selection (`c.accent`). The app starts light. Every surface is one flat colour: no gradients, streaks, glows or blobs.
 - **Icons:** Words only (owner, 31 Dec 2026): no 3D objects, business marks or decorative icons on tiles, cards, rows, dishes, status pills or tabs. Icons stay only on controls: search, back, close, bell, pass, eye, chevrons, plus/minus, tick boxes, hearts and stars.
-- **Radius:** sheets 28, cards 17, inputs 14, chips 12; buttons, header buttons, status badges and the bottom nav are fully round.
+- **Radius:** sheets 28, cards 17, inputs 14, day cells 12; buttons, chips, header buttons, status badges and the bottom nav are fully round.
 - **Flat:** no shadows anywhere; white cards separate from the white background by a 1px pale-blue hairline and spacing.
 - **Contrast:** muted/subtle pass AA; dark text on blue/amber fills, white on blue/navy.
 - **Home:** blue illustrated header with sheet overlapping; blue live-status

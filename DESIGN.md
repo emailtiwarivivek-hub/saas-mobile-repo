@@ -38,12 +38,12 @@ The **Icons**, **Colour**, **Home hero** and **Page and cards** rules below win 
   same blue header with the white sheet below it; vertical marks stroke their icon in a contrasting ink on
   the tint fill, never tint-on-tint.
 - **Page and cards:** colours are in `src/theme.ts` only. Off-white page, white cards with no visible edge and no shadow; dark mode is a
-  near-black page with dark cards. Radius: sheets 28 px, cards 17 px, inputs 14 px, chips 12 px; buttons, the period switch and header
-  buttons are fully round.
+  near-black page with dark cards. Radius: sheets 28 px, cards 17 px, inputs 14 px, day cells 12 px; buttons, filter chips, the period switch, status
+  labels and header buttons are fully round. A card never holds more cards: inside `Card`, `LedgerRow` drops its own box (`InCard` in `src/ui.tsx`).
 - **Home hero (owner, 31 Dec 2026, after a Dribbble expense tracker):** `Hero` in `customer-home/view.tsx`. The header colour carries the
   business name, one big centred number with faded decimals, one line of context and a strip of up to three facts; the page's rounded edge
   closes it. Real data only. Each fact opens what it counts. It replaces the figure cards on Home and scrolls away under the header row.
-- **Charts:** amounts over time are a thin blue line with a pale fill and three hairlines; counts per category stay bars.
+- **Charts:** amounts over time are a thin blue line with a pale fill and no horizontal lines (owner); counts per category stay bars.
 - **Tab bar:** a rounded white bar on the page colour, words only; the open tab is a solid blue pill (`c.cta`) with white text.
 - **Pressable slots:** the shared `Pressable` (`src/ui.tsx`) wraps the native pressable in an animated view
   for the press scale. Slot-layout styles in `style` — `flex`/`flexGrow`/`flexShrink`/`flexBasis`, `alignSelf`,
@@ -96,19 +96,17 @@ The **Icons**, **Colour**, **Home hero** and **Page and cards** rules below win 
 - **Café / restaurant Home:** live orders lead (live-status deck above the shortcut tiles when orders are open).
   They differ honestly: a café leads order-ahead ("Order food", Order again and Shop by category early), a
   restaurant leads with table booking ("Order from menu", Table bookings right after live orders/shortcuts).
-  "Order again" is ledger rows in one bordered card — name, dotted price leader, tabular price, blue ADD/Choose;
-  "Shop by category" tiles with pale-blue square icons and item counts. Table booking uses 8 px time chips,
+  "Order again" is ledger rows in one bordered card — name, tabular price, blue Add/Choose;
+  "Shop by category" tiles with item counts. Table booking uses 8 px time chips,
   selected blue.
-- **Hotel Home:** the stay key-style card first — room number big and tabular, checkout countdown pill, dashed
-  perforation, check-in/check-out/bill ledger rows; it opens stay charges. No digital-key claim without a real
+- **Hotel Home:** the stay key-style card first — room number big and tabular, checkout countdown pill, a
+  hairline, check-in/check-out/bill ledger rows; it opens stay charges. No digital-key claim without a real
   key API. Upcoming stays stay in the deck; then figures, folio spend and the venue guide.
-- **Order tab:** search box on top, then the outlet's offers (its banners) as a sideways strip of small cards; a
-  coupon offer has a dashed code pill and "Apply", which fills the cart's coupon and turns into a green "Applied"; a left sidebar of outlets (or categories with one outlet), round picture, label and a
-  blue rail on the chosen one; a white pane with category chips, the shelf name and a two-column grid of white product
-  cards (picture, name, one meta line, price with dotted leader to an outlined ADD; "BUY AGAIN" on dishes ordered before, else "BESTSELLER" on popular ones; a star rating with its review count
-  replaces the meta line when the dish has one).
-  ADD turns into − qty + in place (blue); customisable items open the item sheet first. A blue cart
-  bar slides up from the bottom once anything is in the cart.
+- **Order tab:** search box on top, then the outlet's offers (its banners); a lone offer fills the width, several scroll sideways. "Use code" puts the
+  coupon in the cart. A left sidebar lists outlets (or categories with one outlet) as words with a blue rail on the chosen one. Beside it, filter chips,
+  the shelf name and one dish per row: "Ordered before" or "Bestseller" in small blue words, name, one meta line (options, star rating with review count, or tags) and
+  price on the left; the heart and a solid blue "Add" on the right. Add turns into − qty + in place; customisable items open the item sheet first.
+  A blue cart bar slides up from the bottom once anything is in the cart.
 - **Cart sheet:** "Your order from …" with the item count, lines with a picture on a filled tile, price and stepper; fields;
   terms with a `Checkbox`; bill details with icons; a pay bar fixed at the bottom (total · TOTAL, "Place order ›").
 - **History:** live and delivered orders first, cancelled ones after. One card per order: business and outlet · number on the card band with the status and a round icon on
@@ -122,7 +120,7 @@ The **Icons**, **Colour**, **Home hero** and **Page and cards** rules below win 
   filled blue, visited days pale-blue with tabular counts; no invented streak). Classes are flat ledger
   rows: tabular time, duration, trainer/site, spots left, Book/Cancel/Full preserved. A booked class row is
   filled strong blue with white text throughout, like the reference's active lesson;
-  upcoming rows stay white with a pale-blue hairline. Day pickers are rounded day cells, selected blue, today ringed.
+  upcoming rows stay plain white. Day pickers are rounded day cells, selected blue, today ringed.
 - **School Home, Timetable, Fees:** next lessons deck, week-at-a-glance strip, timetable as a full-width time
   ledger (tabular time column, subject, teacher/room, next lesson filled blue with "Next" pill). Fees are
   a ticket card: big tabular total, perforated dashed divider, due ledger rows with pay/share, overdue pill.
@@ -130,10 +128,10 @@ The **Icons**, **Colour**, **Home hero** and **Page and cards** rules below win 
   prescriptions-and-refills ledger from real prescription end dates ("Ends in N days" pill at 7 days or fewer).
   No prescription-upload hero unless a real upload/request function exists.
 - **Timelines:** the dose schedule (hospital) is a line of nodes with muted past steps and an accent for the next dose.
-- **Courier:** Home leads with tracking search (white field with pale-blue hairline, square blue button), then the first
+- **Courier:** Home leads with tracking search (white field with pale-blue hairline, round blue "Track" button), then the first
   active parcel as a route card — origin to destination, green route line with a blue ring at the parcel, tabular booked/expected dates —
   with remaining active parcels in the deck. Parcel detail repeats the route card above the tracking timeline.
-- **Profile:** header with blue initials square, name and business, the figure tiles, then
+- **Profile:** header with blue initials circle, name and business, the figure tiles, then
   "Your information" rows (pale-blue square icon tile, label, chevron): Order history, Switch profile,
   Appearance, and Log out on its own.
 

@@ -99,8 +99,7 @@ function TrackingBar({ status }: { status: keyof typeof stageLabels }) {
 function Line({ name, value, strong, color }: { name: string; value: string; strong?: boolean; color?: string }) {
   const c = useTheme();
   return <View style={[row, { minHeight: 38, borderTopWidth: 1, borderColor: c.line }]}>
-    <Text style={[type.text, { flexShrink: 1, color: color ?? c.ink, fontWeight: strong ? '600' : '400', fontSize: strong ? 18 : 15 }]}>{name}</Text>
-    <View accessible={false} style={{ flex: 1, minWidth: space.sm, borderBottomWidth: 1, borderStyle: 'dotted', borderColor: c.line, alignSelf: 'flex-end', marginBottom: 10 }} />
+    <Text style={[type.text, { flex: 1, color: color ?? c.ink, fontWeight: strong ? '600' : '400', fontSize: strong ? 18 : 15 }]}>{name}</Text>
     <Text style={[type.text, type.mono, { color: color ?? c.ink, fontWeight: strong ? '600' : '500', fontSize: strong ? 18 : 15 }]}>{value}</Text>
   </View>;
 }
@@ -149,7 +148,7 @@ function Ticket({
           </View>
           {summary && <Text style={[type.text, type.mono, { color: cancelled ? c.muted : c.ink, textAlign: 'right' }]}>{total}</Text>}
         </View>
-        <View style={[row, { justifyContent: 'space-between', minHeight: 52, borderTopWidth: 1, borderColor: c.line }]}>
+        <View style={[row, { justifyContent: 'space-between', paddingVertical: space.md, borderTopWidth: 1, borderColor: c.line }]}>
           <View style={{ flex: 1, gap: 2 }}>
             <Text accessibilityLiveRegion="polite" style={[type.text, { color: c.ink, fontWeight: '600' }]}>{headlines[order.status]}</Text>
             {open && <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>{descriptions[order.status]}</Text>}

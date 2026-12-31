@@ -52,7 +52,7 @@ function BookedPill() {
 /** One class as a ledger row: tabular time column, name and trainer, spots or booked status.
  *  A booked class is the active row, so it takes the strong fill (`c.cta`: black, white in dark
  *  mode) with `c.ctaInk` text throughout — a pale tint washed out in
- *  light mode and left near-white dark-mode text unreadable. Upcoming rows stay white paper with a grey hairline.
+ *  light mode and left near-white dark-mode text unreadable. Upcoming rows stay plain white.
  *  Footer actions keep their paper fill (see Action), so they read on the blue in both modes. */
 function ClassLedgerRow({ item, booked, started, dateLabel, footer }: {
   item: GymClass; booked: boolean; started?: boolean; dateLabel?: string; footer?: ReactNode;
@@ -63,7 +63,7 @@ function ClassLedgerRow({ item, booked, started, dateLabel, footer }: {
   const ink = booked ? c.ctaInk : c.ink;
   const muted = booked ? c.ctaInk : c.muted;
   return (
-    <View style={[styles.ledger, { backgroundColor: booked ? c.cta : c.paper, borderRadius: c.cardRadius, ...(booked ? null : c.edge) }]}>
+    <View style={[styles.ledger, { backgroundColor: booked ? c.cta : c.paper, borderRadius: c.cardRadius }]}>
       <View style={styles.ledgerMain}>
         <View style={styles.timeCol}>
           <Text style={[type.mono, styles.time, { color: started && !booked ? c.muted : started ? c.ctaInk + 'e6' : ink }]}>{item.starts_at.slice(0, 5)}</Text>
