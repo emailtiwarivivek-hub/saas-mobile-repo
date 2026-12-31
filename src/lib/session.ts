@@ -25,7 +25,7 @@ export class SessionStore extends Store<Session> {
   async save(token: string) {
     const value = JSON.stringify({ token });
     if (Platform.OS === 'web') localStorage.setItem(key, value);
-    else await SecureStore.setItemAsync(key, value);
+    else await SecureStore.setItemAsync(key, value, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
     this.update({ token });
   }
 

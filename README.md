@@ -4,7 +4,7 @@ Blade mobile is the customer portal. Owners and staff use the Blade web app. Cus
 
 ## Run locally
 
-With project dependencies installed, run `npm start`. Press `w` for the web test target or open the app on a device. In development the app finds the server on the machine Expo runs on, port 3000, so no address needs setting and changing Wi-Fi needs no edit (restart Expo). Only when the server is somewhere else, set it without an `/api` suffix in `.env.local`, then restart Expo. A release build always needs both.
+With project dependencies installed, run `npm start`. Press `w` for the web test target or open the app on a device. In development the app finds the server on the machine Expo runs on, port 3000, so no address needs setting and changing Wi-Fi needs no edit (restart Expo). Only when the server is somewhere else, set it without an `/api` suffix in `.env.local`, then restart Expo. A release build always needs both, and both must be `https://`: any other address is ignored, so sign-in tokens never travel unencrypted.
 
 ```dotenv
 EXPO_PUBLIC_API_URL=https://blade.example.com

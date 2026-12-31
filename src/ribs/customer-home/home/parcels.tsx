@@ -1,35 +1,32 @@
 import type { ComponentType } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { Check, CircleAlert, X } from '../../../icons';
-import { SolidBox, SolidChat, SolidFood, SolidReceipt, SolidTruck } from '../../../solid-icons';
 import type { Home } from '../../../lib/portal';
 import { Text } from '../../../text';
-import { inkOn, useTheme } from '../../../theme';
+import { useTheme } from '../../../theme';
 import { Pressable } from '../../../ui';
-import { parcelTones, pastels, statusFill } from '../../../verticals';
-import Svg, { Ellipse } from 'react-native-svg';
+import { parcelTones, statusFill } from '../../../verticals';
 import { shipmentLabel, type Portal } from '../interactor';
 
 export type Shipment = NonNullable<Home['shipments']>[number];
 type Status = { status: string };
 export type ParcelIcon = ComponentType<{ size?: number; color?: string }>;
-type StatusInfo = { label: string; icon: ParcelIcon; progress?: number; update?: string };
+type StatusInfo = { label: string; progress?: number; update?: string };
 
 const statuses = new Map<string, StatusInfo>([
-  ['booked', { label: 'Booked', icon: SolidBox, progress: .1, update: 'We have your booking.' }],
-  ['assigned', { label: 'Driver assigned', icon: SolidTruck, update: 'A driver has been given this parcel.' }],
-  ['picked_up', { label: 'Picked up', icon: SolidTruck, progress: .3, update: 'Picked up and on its way to our hub.' }],
-  ['in_transit', { label: 'In transit', icon: SolidTruck, progress: .55, update: 'Moving through our delivery network.' }],
-  ['out_for_delivery', { label: 'Out for delivery', icon: SolidTruck, progress: .8, update: 'Left our hub for delivery.' }],
-  ['failed', { label: 'Delivery attempted', icon: CircleAlert, progress: .8, update: "We tried to deliver but couldn't." }],
-  ['delivered', { label: 'Delivered', icon: Check, progress: 1, update: 'Your parcel was delivered.' }],
-  ['returned', { label: 'Returned', icon: SolidBox, update: 'Returned to the sender.' }],
-  ['cancelled', { label: 'Cancelled', icon: X, update: 'This booking was cancelled.' }],
-  ['placed', { label: 'Placed', icon: SolidReceipt }],
-  ['preparing', { label: 'Preparing', icon: SolidFood }],
-  ['ready', { label: 'Ready', icon: Check }],
-  ['open', { label: 'Open', icon: SolidChat }],
-  ['resolved', { label: 'Resolved', icon: Check }],
+  ['booked', { label: 'Booked', progress: .1, update: 'We have your booking.' }],
+  ['assigned', { label: 'Driver assigned', update: 'A driver has been given this parcel.' }],
+  ['picked_up', { label: 'Picked up', progress: .3, update: 'Picked up and on its way to our hub.' }],
+  ['in_transit', { label: 'In transit', progress: .55, update: 'Moving through our delivery network.' }],
+  ['out_for_delivery', { label: 'Out for delivery', progress: .8, update: 'Left our hub for delivery.' }],
+  ['failed', { label: 'Delivery attempted', progress: .8, update: "We tried to deliver but couldn't." }],
+  ['delivered', { label: 'Delivered', progress: 1, update: 'Your parcel was delivered.' }],
+  ['returned', { label: 'Returned', update: 'Returned to the sender.' }],
+  ['cancelled', { label: 'Cancelled', update: 'This booking was cancelled.' }],
+  ['placed', { label: 'Placed' }],
+  ['preparing', { label: 'Preparing' }],
+  ['ready', { label: 'Ready' }],
+  ['open', { label: 'Open' }],
+  ['resolved', { label: 'Resolved' }],
 ]);
 
 export const emptyShipments: Shipment[] = [];
@@ -38,7 +35,7 @@ export type ParcelFilter = typeof parcelFilters[number];
 
 export const statusOf = (item: Status) => item.status.trim().toLowerCase().replace(/[- ]/g, '_');
 export const statusInfo = (item: Status): StatusInfo =>
-  statuses.get(statusOf(item)) ?? { label: shipmentLabel(statusOf(item)), icon: SolidBox };
+  statuses.get(statusOf(item)) ?? { label: shipmentLabel(statusOf(item)) };
 export const isActive = (item: Status) => !['delivered', 'returned', 'cancelled'].includes(statusOf(item));
 export const isLate = (item: Pick<Shipment, 'status' | 'due_on'>, today: string) =>
   isActive(item) && !!item.due_on && item.due_on < today;
@@ -99,7 +96,7 @@ export function parcelDate(rib: Portal, value?: string | null) {
 
 export function StatusPill({ status, variant }: { status: string; variant?: 'outline' }) {
   const c = useTheme();
-  const { icon: Icon, label } = statusInfo({ status });
+  const { label } = statusInfo({ status });
   const fill = statusFill(statusOf({ status }));
   // On a white deck card an outline vanished, so the outline variant is the filled status
   // colour too (dark ink on it reads in both modes); unknown statuses get the pale chip.
@@ -108,44 +105,30 @@ export function StatusPill({ status, variant }: { status: string; variant?: 'out
     backgroundColor: fill ?? c.chip,
     borderWidth: 0, borderColor: c.line,
   }]}>
-    <Icon size={17} color={ink} />
     <Text style={{ flexShrink: 1, color: ink, fontSize: 13, lineHeight: 18, fontWeight: '500' }}>{label}</Text>
   </View>;
 }
 
-export type ParcelTile = { label: string; detail?: string; icon: ParcelIcon; onPress: () => void; loading?: boolean };
-const tileTones = ['#ff6b3d', '#858df5', '#ffb36b', '#212121'];
-const tileInks = ['#111111', '#ffffff', '#111111', '#ffffff'];
-/** Shortcut tiles as flat colour cards (reference subject cards): icon top-left, bold label
- *  bottom-left with an optional real detail line under it, organic blob intruding from the
- *  top-right corner. A lone tile (or the odd last tile of the 2-up grid) spans the full
- *  width as a wide horizontal tile instead of leaving an empty half beside it. */
+export type ParcelTile = { label: string; detail?: string; onPress: () => void; loading?: boolean };
+/** Shortcut tiles: white cards, the first one highlighted in pale blue, with an optional real detail line.
+ *  A lone tile (or the odd last one) spans the full width. */
 export function ParcelTiles({ items }: { items: ParcelTile[] }) {
   const c = useTheme();
-  const tones = c.dark ? pastels.dark.fill : tileTones;
-  const inks = c.dark ? pastels.dark.ink : tileInks;
   return <View style={parcelStyles.tiles}>
-    {items.map(({ label, detail, icon: Icon, onPress, loading }, i) => {
-      const tone = tones[i % tones.length];
-      const ink = inks[i % inks.length];
-      // The detail is small text, so in light mode it takes the fill's contrasting ink
-      // (white on periwinkle only reads at the label's bold size); dark inks already contrast.
-      const detailInk = c.dark ? ink : inkOn(tone);
+    {items.map(({ label, detail, onPress, loading }, i) => {
+      const ink = i ? c.ink : c.primary;
       const wide = items.length % 2 === 1 && i === items.length - 1;
       return <Pressable key={label} accessibilityRole="button" accessibilityLabel={detail ? label + ', ' + detail : label}
         accessibilityState={{ busy: loading, disabled: loading }}
         disabled={loading} onPress={onPress}
         containerStyle={[parcelStyles.tileSlot, wide && parcelStyles.tileSlotWide]}
-        style={[parcelStyles.tile, wide && parcelStyles.tileWide, { backgroundColor: tone }]}>
-        <Svg pointerEvents="none" aria-hidden style={{ position: 'absolute', right: -26, top: -26 }} width={96} height={96} viewBox="0 0 96 96">
-          <Ellipse cx={72} cy={30} rx={46} ry={40} fill="#ffffff" opacity={0.22} />
-        </Svg>
+        style={[parcelStyles.tile, wide && parcelStyles.tileWide, { borderWidth: 1, backgroundColor: i ? c.paper : c.soft, borderColor: i ? c.paper : c.softLine }]}>
         {loading
           ? <View style={{ height: 28, justifyContent: 'center' }}><ActivityIndicator color={ink} /></View>
-          : <Icon size={28} color={ink} />}
+          : null}
         <View style={{ gap: 2, flexShrink: 1, minWidth: 0, alignSelf: wide ? 'center' : 'stretch' }}>
           <Text numberOfLines={2} style={{ fontSize: wide ? 17 : 16, lineHeight: 21, fontWeight: '700', color: ink }}>{label}</Text>
-          {detail ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 16, fontWeight: '600', color: detailInk }}>{detail}</Text> : null}
+          {detail ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 16, fontWeight: '500', color: c.muted }}>{detail}</Text> : null}
         </View>
       </Pressable>;
     })}
@@ -154,8 +137,6 @@ export function ParcelTiles({ items }: { items: ParcelTile[] }) {
 
 export const parcelStyles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  // The icon square: pale-blue fill (set by callers from c.chip) with a 10px corner, never a disc.
-  disc: { width: 44, height: 44, borderRadius: 14, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   pill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', minHeight: 32,
     paddingHorizontal: 12, paddingVertical: 4, gap: 6, borderRadius: 999, maxWidth: '100%' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
@@ -164,7 +145,7 @@ export const parcelStyles = StyleSheet.create({
   tileSlotWide: { flexBasis: '100%' },
   // flexGrow, not flex: Pressable forwards it to the slot, where flex: 1 resets the slot's basis on web and squeezes every tile into one row.
   tile: { flexGrow: 1, flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between',
-    padding: 16, gap: 10, minHeight: 88, borderRadius: 17, borderCurve: 'continuous', overflow: 'hidden' },
-  // Wide tile: icon left, label/detail beside it, vertically centred — no empty half.
+    padding: 16, gap: 10, minHeight: 76, borderRadius: 17, borderCurve: 'continuous', overflow: 'hidden' },
+  // Wide tile: label and detail vertically centred — no empty half.
   tileWide: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 14, minHeight: 76 },
 });

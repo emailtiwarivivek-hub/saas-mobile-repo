@@ -1,18 +1,13 @@
 import { Entrance, EntranceGroup, Refreshing, RefreshRow, useBump, useTransition } from '../../motion';
-import { createElement, memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Animated, FlatList, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { Text, TextInput } from '../../text';
-import {
-  Beef, CakeSlice, ChevronRight, Coffee, Cookie, Croissant, CupSoda, Drumstick, Egg, Fish, Heart, IceCreamCone, LayoutGrid,
-  Leaf, Percent, Pizza, Salad, Sandwich, Soup, Star, Tag, Wine,
-} from '../../icons';
+import { ChevronRight, Heart, Star } from '../../icons';
 import { AddStepper, Checkbox, EmptyState, Pressable, Action, Card, Chip, Copy, DetailSheet, FilterChip, HeroFigure, ListPage, Notice, SearchField } from '../../ui';
 import { space, type, useTheme } from '../../theme';
 import type { Menu, PlaceOrderResponse } from '../../lib/portal';
 import type { Portal } from '../customer-home/interactor';
-import { SolidFood, SolidReceipt } from '../../solid-icons';
-import type { ParcelIcon } from '../customer-home/home/parcels';
 import { useStore } from '../core';
 import {
   MenuInteractor, cartTotals, favouritesKey, isItemInPeriod, itemMealPeriodName, lineTotal, outletTags, parseFavourites,
@@ -44,7 +39,7 @@ const menuStyles = StyleSheet.create({
   gridRow: { gap: space.sm },
   product: { padding: space.sm, gap: space.sm },
   productBody: { gap: space.xs },
-  productArt: { borderRadius: 8, borderCurve: 'continuous', overflow: 'hidden' },
+  productTag: { height: 32 }, // the tag and the heart share this line
   // Stacked, not one row: in the two-column grid beside the sidebar a card is only ~135px wide
   // (~119px inside its padding), and a full price plus the 64px stepper cannot share that row —
   // the price used to ellipsize ("₹18…"). Price row first, ADD row under it, so the price is
@@ -61,26 +56,6 @@ const menuStyles = StyleSheet.create({
   },
   cartTotal: { flex: 1, minWidth: 112 },
 });
-
-const categoryIcons: [RegExp, ParcelIcon][] = [
-  [/^(north|south) indian/i, SolidFood],
-  [/coffee|tea|chai|brew|espresso|latte/i, Coffee], [/pizza/i, Pizza], [/salad|bowl|healthy/i, Salad],
-  [/cake|dessert|sweet|bakery|pastr/i, CakeSlice], [/soup/i, Soup], [/sandwich|burger|snack|wrap|roll/i, Sandwich],
-  [/drink|juice|beverage|shake|soda|cold|smoothie/i, CupSoda], [/ice ?cream|gelato/i, IceCreamCone],
-  [/breakfast|croissant|morning/i, Croissant], [/chicken|non.?veg|kebab/i, Drumstick], [/meat|beef|mutton|grill/i, Beef],
-  [/egg/i, Egg], [/fish|sea|prawn/i, Fish], [/cookie|biscuit/i, Cookie], [/wine|bar|beer|cocktail/i, Wine],
-  [/veg|green|thali|meal/i, Leaf],
-];
-export const iconFor = (text: string): ParcelIcon => categoryIcons.find(([pattern]) => pattern.test(text))?.[1] ?? SolidFood;
-
-function ItemArt({ item, size, height }: { item: Item; size: number; height: number }) {
-  const c = useTheme();
-  return (
-    <View style={{ height, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
-      {createElement(iconFor(item.category + ' ' + item.name), { size, color: c.primary })}
-    </View>
-  );
-}
 
 const ProductCard = memo(function ProductCard({
   i, column, price, qty, inPeriod, periodName, orderable, canAdd, isFav, orderedBefore,
@@ -137,10 +112,9 @@ const ProductCard = memo(function ProductCard({
                 onPress={() => open(i)}
                 style={menuStyles.productBody}
               >
-                <View style={[menuStyles.productArt, { opacity: orderable ? 1 : 0.5 }]}>
-                  <ItemArt item={i} size={Math.round(column * 0.34)} height={Math.round(column * 0.78)} />
+                <View style={[menuStyles.productTag, { opacity: orderable ? 1 : 0.5 }]}>
                   {tag ? (
-                    <View style={{ position: 'absolute', left: 0, top: 0, paddingHorizontal: 6, paddingVertical: 3, borderBottomRightRadius: space.sm, borderCurve: 'continuous',
+                    <View style={{ position: 'absolute', left: 0, top: 0, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, borderCurve: 'continuous',
                       backgroundColor: orderable ? c.cta : c.ink }}>
                       <Text style={{ fontSize: 9, fontWeight: '600', letterSpacing: 0.3, color: orderable ? c.ctaInk : c.paper }}>{tag}</Text>
                     </View>
@@ -271,7 +245,6 @@ function ItemSheet({
   return (
     <DetailSheet close={close}>
       <ListPage>
-        <ItemArt item={item} size={64} height={160} />
         <Card>
           <View style={[rowStyle, { justifyContent: 'space-between' }]}>
             <View style={{ flex: 1 }}>
@@ -405,12 +378,11 @@ function Field({
   );
 }
 
-function BillRow({ label, value, strong, icon }: { label: string; value: string; strong?: boolean; icon?: ParcelIcon }) {
+function BillRow({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   const c = useTheme();
   const style = strong ? { fontSize: 15, lineHeight: 20, fontWeight: '600' as const } : { fontSize: 13, lineHeight: 18 };
   return (
     <View style={[rowStyle, { minHeight: 28 }]}>
-      {icon && createElement(icon, { size: 16, color: c.ink })}
       {/* The label wraps and the leader collapses before the amount gives up any width. */}
       <Text style={[style, { flexShrink: 1, color: c.ink }]}>{label}</Text>
       <Leader />
@@ -447,9 +419,6 @@ function CartSheet({
               <Card style={menuStyles.cartLines}>
                 {/* Like a delivery app's cart: who it's from and how many items, then the lines. */}
                 <View style={[rowStyle, { gap: 12, paddingVertical: 6 }]}>
-                  <View style={{ width: 40, height: 40, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
-                    <SolidFood size={20} color={c.primary} />
-                  </View>
                   <View style={{ flex: 1 }}>
                     <Text numberOfLines={1} style={{ fontSize: 16, lineHeight: 21, fontWeight: '600', color: c.ink }}>Your order from {outlet.outlet}</Text>
                     <Text style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>
@@ -465,9 +434,8 @@ function CartSheet({
                     .join(', ');
                   return (
                     <Entrance key={line.item.id + '/' + line.ids.join(',')}>
-                      {/* Like a delivery app's cart line: picture, name and options, then the stepper with the line price under it. */}
+                      {/* Like a delivery app's cart line: name and options, then the stepper with the line price under it. */}
                       <View style={[rowStyle, { gap: 12, paddingVertical: 10, borderTopWidth: 1, borderColor: c.line }]}>
-                        <View style={{ width: 64, padding: space.xs, borderRadius: 8, borderCurve: 'continuous', backgroundColor: c.tile, ...c.edge }}><ItemArt item={line.item} size={24} height={56} /></View>
                         <View style={{ flex: 1, gap: 2 }}>
                           <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink }}>{line.item.name}</Text>
                           {/* Option names may truncate; the unit price may not, so it wraps instead. */}
@@ -524,8 +492,8 @@ function CartSheet({
             {terms.length > 0 && <Checkbox label="I agree to the terms above" checked={cart.agree} disabled={busy} change={(agree) => flow.change({ agree })} />}
             <Card style={{ gap: 4 }}>
               <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '600', color: c.ink, marginBottom: 2 }}>Bill details</Text>
-              <BillRow icon={SolidReceipt} label="Items total" value={rib.money(subtotal)} />
-              <BillRow icon={Percent} label="Tax" value={rib.money(tax)} />
+              <BillRow label="Items total" value={rib.money(subtotal)} />
+              <BillRow label="Tax" value={rib.money(tax)} />
               <BillRow strong label={cart.coupon.trim() ? 'Estimated total before offer' : 'Estimated total'} value={rib.money(total)} />
               {cart.coupon.trim() ? <Copy muted>We check the code when you place the order. Your order then shows the discount.</Copy> : null}
             </Card>
@@ -554,20 +522,17 @@ function CartSheet({
   );
 }
 
-type SideEntry = { label: string; icon: ParcelIcon; on: boolean; press: () => void };
-/** Outlets or categories down the left edge, like a quick-commerce listing: round picture, short label, a bar on the chosen one. */
+type SideEntry = { label: string; on: boolean; press: () => void };
+/** Outlets or categories down the left edge, like a quick-commerce listing: short label, a bar on the chosen one. */
 function Sidebar({ entries }: { entries: SideEntry[] }) {
   const c = useTheme();
   return (
     <ScrollView style={{ width: 80, flexGrow: 0, backgroundColor: c.paper, borderRightWidth: StyleSheet.hairlineWidth, borderColor: c.line }} contentContainerStyle={{ paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
-      {entries.map(({ label, icon, on, press }) => {
+      {entries.map(({ label, on, press }) => {
         return (
           <Pressable key={label} accessibilityRole="tab" aria-selected={on} accessibilityState={{ selected: on }} accessibilityLabel={label}
-            onPress={press} style={{ alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 4 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, borderWidth: 0, borderColor: on ? c.primary : c.line }}>
-              {createElement(icon, { size: 22, color: on ? c.primary : c.muted })}
-            </View>
-            <Text numberOfLines={2} style={{ fontSize: 11, lineHeight: 14, textAlign: 'center', color: on ? c.ink : c.muted, fontWeight: on ? '600' : '500' }}>{label}</Text>
+            onPress={press} style={{ alignItems: 'center', justifyContent: 'center', minHeight: 48, paddingVertical: 10, paddingHorizontal: 6 }}>
+            <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, textAlign: 'center', color: on ? c.ink : c.muted, fontWeight: on ? '600' : '500' }}>{label}</Text>
             <RailMark on={on} accent={c.primary} />
           </Pressable>
         );
@@ -743,10 +708,10 @@ export function CustomerMenuRouter({
   const pickOutlet = menu.outlets.length > 1;
   const pickOutletAt = (id: string) => { flow.outlet(id); setCategory(null); setFilter({ kind: 'all' }); };
   const side: SideEntry[] = pickOutlet
-    ? menu.outlets.map(o => ({ label: o.outlet, icon: iconFor(o.outlet + ' ' + (o.items[0]?.category ?? '')), on: o === outlet, press: () => pickOutletAt(o.outlet_id) }))
+    ? menu.outlets.map(o => ({ label: o.outlet, on: o === outlet, press: () => pickOutletAt(o.outlet_id) }))
     : categories.length > 1
-      ? [{ label: 'All', icon: LayoutGrid, on: !selected, press: () => setCategory(null) },
-        ...categories.map(x => ({ label: x, icon: iconFor(x), on: x === selected, press: () => setCategory(x) }))]
+      ? [{ label: 'All', on: !selected, press: () => setCategory(null) },
+        ...categories.map(x => ({ label: x, on: x === selected, press: () => setCategory(x) }))]
       : [];
   const countOf = (id: string) => state.cart.lines.reduce((n, l) => (l.item.id === id ? n + l.qty : n), 0);
   const plainIndex = (id: string) => state.cart.lines.findIndex((l) => l.item.id === id && !l.ids.length);
@@ -835,18 +800,6 @@ export function CustomerMenuRouter({
                     }}
                   >
                     <View accessible accessibilityLabel={offerLabel} style={[rowStyle, { gap: 10 }]}>
-                      <View
-                        style={{
-                          width: 36,
-                          height: 36,
-                          borderRadius: 8, borderCurve: 'continuous',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: c.tile, ...c.edge,
-                        }}
-                      >
-                        <Tag size={16} color={c.primary} strokeWidth={2} />
-                      </View>
                       <View style={{ flex: 1, gap: 2 }}>
                         <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: c.ink }}>
                           {b.title}
@@ -877,6 +830,8 @@ export function CustomerMenuRouter({
           <FlatList
             data={items}
             numColumns={2}
+            initialNumToRender={6}
+            windowSize={7}
             keyExtractor={productKey}
             columnWrapperStyle={menuStyles.gridRow}
             contentContainerStyle={menuStyles.grid}
@@ -1016,18 +971,6 @@ export function CustomerMenuRouter({
               const fg = c.ctaInk;
               return (
                 <>
-                  <View
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: 8, borderCurve: 'continuous',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: fg + '2e',
-                    }}
-                  >
-                    <SolidFood size={18} color={fg} />
-                  </View>
                   <Animated.View style={{ flex: 1, gap: 1, transform: [{ scale: cartScale }] }}>
                     {/* No line limit: totals wrap beside "View cart" instead of ellipsizing. */}
                     <Text style={[type.mono, { fontSize: 14, lineHeight: 18, fontWeight: '600', color: fg }]}>

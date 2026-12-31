@@ -1,21 +1,19 @@
 /** Hospital: Home. */
 import { memo, useMemo, useRef, useState } from 'react';
 import { Check } from '../../../icons';
-import { Entrance, CountUp, RefreshRow } from '../../../motion';
+import { Entrance, RefreshRow } from '../../../motion';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../text';
-import { SolidBed, SolidPill, SolidReceipt } from '../../../solid-icons';
 import type { Home } from '../../../lib/portal';
 import { buildReceiptHtml, pdfLabel, shareReceipt, type ReceiptLine } from '../../../lib/receipt';
 import { Action, Card, Copy, DateGroupCard, HeroFigure, LedgerRow, Notice } from '../../../ui';
 import { hiddenFigure, inkOn, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import { RequestActions } from '../../customer-notifications/router';
-import { Figures, Section } from '../view';
+import { Hero, Section } from '../view';
 import { reminderKind, useRemindersEnabled } from '../../customer-reminders/preferences';
 import { type Portal } from '../interactor';
-import { DonutRing, SoftBarChart } from './chart';
+import { SoftBarChart } from './chart';
 import { dayDiff, groupByDay } from './shared';
-import { BusinessArt } from './art';
 import { Deck, DeckPill, type DeckCard } from './deck';
 
 type HospitalBill = NonNullable<Home['bills']>[number];
@@ -64,7 +62,7 @@ const HospitalBillRow = memo(function HospitalBillRow({ rib, number, title, amou
 
   return (
     <View style={styles.billRow}>
-      <LedgerRow icon={<SolidReceipt size={18} color={c.chipInk} />} iconBg={c.chip}
+      <LedgerRow
         title={`#${number} · ${title}`} amount={hidden ? hiddenFigure : rib.money(amount)}
         meta={`Due ${hidden ? hiddenFigure : rib.money(due)} · ${dueOn}`}
         chip={overdue ? (
@@ -201,7 +199,6 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
     return {
       id: key + '/' + occurrence,
       title: p.medicine,
-      icon: SolidPill,
       pill: <DeckPill label={status} />,
       status,
       stops: [
@@ -216,7 +213,6 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
   if (a) cards.push({
     id: 'admission/' + a.id,
     title: a.ward || 'Current admission',
-    icon: SolidBed,
     pill: admissionStatus ? <DeckPill label={admissionStatus} /> : undefined,
     status: admissionStatus,
     stops: [
@@ -233,29 +229,26 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
   const showReminderHint = !noDoses && reminderKind(rib) && reminders === false;
   return (
     <>
+      <Hero place={rib.profile.business} note={doses.length ? 'Scheduled times passed' : undefined}
+        lead={{ label: 'Doses today', value: doses.length ? `${elapsed}/${doses.length}` : 'None',
+          detail: doses.length ? doses.map((d, i) => <Copy key={`${d.time}/${i}`}>{d.time} · {[d.p.medicine, doseMeta(d.p)].filter(Boolean).join(' · ')}</Copy>) : undefined }}
+        items={[
+          upcoming[0] && { label: 'Next dose', value: upcoming[0].time, caption: upcoming[0].day === clock.day ? 'Today' : 'Tomorrow' },
+          { label: 'Bill due', value: hidden ? hiddenFigure : rib.shortMoney(billDue), a11yValue: money(billDue), caption: 'At billing desk',
+            detail: home.bills?.length ? home.bills.map(b => <View key={b.number}>{billRow(rib, b, clock.day)}</View>) : undefined },
+          !!admissionStatus && { label: 'Admission', value: admissionStatus, caption: a?.ward || undefined },
+        ]} />
       <RequestActions rib={rib} />
       <Entrance>
         <Text accessibilityRole="header" style={[c.heading, { color: c.ink, marginBottom: space.sm }]}>Next doses</Text>
-        {cards.length ? <Deck layout={rib.config.layout} noun="card" cards={cards} /> :
+        {cards.length ? <Deck noun="card" cards={cards} /> :
           <Card style={styles.row}>
-            <BusinessArt layout={rib.config.layout} width={96} />
             <View style={styles.body}>
               <Copy heading>No upcoming doses</Copy>
               <Copy muted>{hasCare ? 'No doses scheduled for the rest of today or tomorrow.' : 'No care updates today.'}</Copy>
             </View>
           </Card>}
       </Entrance>
-      {hasCare ?
-        <Figures items={[
-          { label: 'Doses today', value: `${elapsed}/${doses.length}`, caption: 'Scheduled times passed',
-            icon: <DonutRing progress={doses.length ? elapsed / doses.length : 0} size={24} strokeWidth={3} />,
-            detail: doses.length ? doses.map((d, i) => <Copy key={`${d.time}/${i}`}>{d.time} · {[d.p.medicine, doseMeta(d.p)].filter(Boolean).join(' · ')}</Copy>) : undefined },
-          { label: 'Bill due', icon: SolidReceipt, value: hidden ? hiddenFigure : <CountUp amount={billDue} format={rib.shortMoney} />, a11yValue: money(billDue),
-            caption: 'Settle at billing desk', detail: home.bills?.length ? home.bills.map(b => (
-              <View key={b.number}>{billRow(rib, b, clock.day)}</View>
-            )) : undefined },
-        ]} />
-        : null}
       {(a && (admittedDay || noDoses)) || showReminderHint ? <Entrance><Card>
         {a && admittedDay ? <Copy muted>{admissionStatus} of admission · Since {rib.timestamp(a.started_at)}</Copy> : null}
         {a && noDoses ? <Copy muted>No upcoming doses scheduled.</Copy> : null}
@@ -419,7 +412,6 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
         revisions={tomorrowDoses.map(({ p, time }) => JSON.stringify([time, p]))}
         rows={tomorrowDoses.map(({ p, time }, index) => (
           <LedgerRow key={time + '/' + index}
-            icon={<SolidPill size={18} color={c.chipInk} />} iconBg={c.chip}
             title={p.medicine} meta={doseMeta(p) || undefined} amount={time} />
         ))}
       />
@@ -428,7 +420,6 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
         revisions={asNeeded}
         rows={asNeeded.map((p) => (
           <LedgerRow key={p.medicine + '/' + p.starts_on}
-            icon={<SolidPill size={18} color={c.chipInk} />} iconBg={c.chip}
             title={p.medicine} meta={doseMeta(p) || undefined}
             amount={rib.date(p.starts_on) + (p.ends_on ? ' – ' + rib.date(p.ends_on) : ' onward')} />
         ))}
@@ -445,7 +436,6 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
                 .filter(Boolean).join(' · ');
               return (
                 <LedgerRow key={p.medicine + '/' + p.starts_on + '/' + (p.ends_on ?? '')}
-                  icon={<SolidPill size={18} color={c.chipInk} />} iconBg={c.chip}
                   title={p.medicine} meta={meta}
                   chip={endingSoon ? (
                     <View style={[styles.pill, { backgroundColor: c.chip, borderColor: c.chipInk + '40' }]}>
@@ -474,7 +464,7 @@ export function HospitalHome({ rib, home }: { rib: Portal; home: Home }) {
           total={money(items.reduce((sum, charge) => sum + charge.amount, 0))}>
           {items.map(charge => <Entrance key={charge.number}>
             <RefreshRow revision={charge}>
-              <LedgerRow icon={<SolidReceipt size={18} color={c.chipInk} />} iconBg={c.chip} title={`Stay charge #${charge.number}`}
+              <LedgerRow title={`Stay charge #${charge.number}`}
                 meta={rib.timestamp(charge.created_at)} amount={money(charge.amount)} />
             </RefreshRow>
           </Entrance>)}

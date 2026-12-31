@@ -1,6 +1,5 @@
 /** Gym: Home. */
 import { useDeferredValue, useRef, useState } from 'react';
-import { Activity, Check } from '../../../icons';
 import { StyleSheet, View } from 'react-native';
 import { CountUp, Entrance, RefreshRow } from '../../../motion';
 import type { Due, Home } from '../../../lib/portal';
@@ -8,15 +7,13 @@ import { buildReceiptHtml, sharedLabel, shareLabel, shareReceipt } from '../../.
 import { Action, Card, Copy, DateGroupCard, EmptyState, LedgerRow, Notice } from '../../../ui';
 import { hiddenFigure, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import { Text } from '../../../text';
-import { SolidCalendar, SolidDumbbell, SolidWallet } from '../../../solid-icons';
 import { RequestActions } from '../../customer-notifications/router';
-import { Figures, Section } from '../view';
+import { Hero, Section } from '../view';
 import { byClassTime, CustomerClassesRouter, hasStarted } from '../../customer-classes/router';
 import { MyWorkouts } from '../../customer-fitness/router';
 import type { Portal } from '../interactor';
 import { dayDiff, bounded, dueText, groupByDay, shortDay, total } from './shared';
-import { SoftBarChart } from './chart';
-import { BusinessArt } from './art';
+import { SoftBarChart, TrendAreaChart } from './chart';
 import { PayDue, payable } from './pay';
 import { Deck, DeckPill, type DeckCard } from './deck';
 
@@ -134,7 +131,7 @@ function WeekStrip({ rib, weeks, days, today, checkInCount, hasCheckIns }: {
           return (
             <View key={cell.day} accessible accessibilityLabel={label}
               style={[styles.cell, {
-                backgroundColor: cell.isToday ? '#ff6b3d' : visited ? c.chip : c.paper, borderWidth: cell.isToday || visited ? 0 : 1,
+                backgroundColor: cell.isToday ? c.accent : visited ? c.chip : c.paper, borderWidth: cell.isToday || visited ? 0 : 1,
                 borderColor: cell.isToday ? c.primary : visited ? c.chipInk : c.line,
               }]}>
               <Text style={[type.caption, { color: cell.isToday ? fg : c.muted, fontWeight: '600' }]}>{cell.label}</Text>
@@ -172,12 +169,14 @@ function GymActivity({ rib, weeks, days, today, checkInCount }: {
   })) ?? [];
   const active = weekly.length ? period : activityPeriods[1];
   const selectedDay = Math.round((Date.parse(today) - monday) / dayMs);
+  if (active === activityPeriods[0]) return <TrendAreaChart key={active} title="Gym activity" points={weekly} formatValue={visitLabel}
+    period={active} periods={activityPeriods} onPeriod={setPeriod} />;
   return (
     <SoftBarChart
       key={active}
       title="Gym activity"
-      bars={active === activityPeriods[0] ? weekly : dailyBars}
-      selectedIndex={active === activityPeriods[1] ? selectedDay : undefined}
+      bars={dailyBars}
+      selectedIndex={selectedDay}
       period={active}
       periods={activityPeriods}
       onPeriod={weekly.length ? setPeriod : undefined}
@@ -199,7 +198,6 @@ export function GymHome({ rib, home, classes, refresh }: {
     .map(item => ({
       id: 'class/' + item.id,
       title: item.name,
-      icon: SolidCalendar,
       pill: <DeckPill label="Booked" />,
       status: 'Booked',
       stops: [
@@ -217,7 +215,6 @@ export function GymHome({ rib, home, classes, refresh }: {
     cards.unshift({
       id: 'membership/' + membership.starts_on,
       title: membership.plan_name,
-      icon: SolidDumbbell,
       pill: <DeckPill label={status} />,
       status,
       stops: [
@@ -244,14 +241,26 @@ export function GymHome({ rib, home, classes, refresh }: {
   const hasActivity = home.checkins !== undefined || !!home.visits_by_week?.length;
   return (
     <>
-      <RequestActions rib={rib} first={[{ label: 'Book a class', icon: SolidCalendar, onPress: classes,
+      <Hero place={rib.profile.business} note={fourWeeks?.length ? 'Last 4 weeks' : 'Latest check-ins'}
+        lead={{ label: 'Gym visits', value: visitsLabel(visitCount),
+          detail: visits.length ? <>
+            {visitCount > visits.length ? <Copy muted>Your latest {visits.length} check-ins</Copy> : null}
+            {visits.map((v) => <Copy key={v.id}>{[rib.timestamp(v.at), v.site].filter(Boolean).join(' · ')}</Copy>)}
+          </> : undefined }}
+        items={[
+          membership && { label: 'Days left', value: Math.max(0, dayDiff(membership.ends_on, today)), caption: membership.plan_name },
+          { label: 'Dues', value: hidden ? hiddenFigure : rib.shortMoney(owing), a11yValue: hidden ? hiddenFigure : rib.money(owing),
+            caption: owing === 0 ? 'All clear' : home.online_payment_available ? 'Pay online' : 'At the desk',
+            detail: dues.length ? <Section title="Outstanding" rows={dues.map((due) => <GymDueRow key={due.number} rib={rib} due={due} today={today} online={home.online_payment_available} />)} /> : undefined },
+          nextBooking && { label: 'Next class', value: nextBooking.starts_at.slice(0, 5), caption: nextBooking.name, open: classes },
+        ]} />
+      <RequestActions rib={rib} first={[{ label: 'Book a class', onPress: classes,
         detail: nextBooking ? 'Next: ' + nextBooking.name + ' · ' + rib.date(nextBooking.on_date) + ' ' + nextBooking.starts_at.slice(0, 5)
           : membership ? membership.plan_name : undefined }]} />
       <Entrance>
         <Text accessibilityRole="header" style={[c.heading, { color: c.ink, marginBottom: space.sm }]}>My membership</Text>
-        {cards.length ? <Deck layout={rib.config.layout} noun="card" cards={cards} /> :
+        {cards.length ? <Deck noun="card" cards={cards} /> :
           <Card style={styles.row}>
-            <BusinessArt layout={rib.config.layout} width={96} />
             <View style={styles.body}>
               <Copy heading>No membership</Copy>
               <Copy muted>No upcoming bookings.</Copy>
@@ -262,18 +271,6 @@ export function GymHome({ rib, home, classes, refresh }: {
         <WeekStrip rib={rib} weeks={home.visits_by_week} days={visitCounts} today={today}
           checkInCount={home.checkins?.length ?? 0} hasCheckIns={home.checkins !== undefined} />
       ) : null}
-      <Figures items={[
-        { label: 'Visits', caption: fourWeeks?.length ? 'Last 4 weeks' : 'Latest check-ins', icon: SolidDumbbell,
-          value: <CountUp amount={visitCount} format={(count) => visitsLabel(Math.round(count))} />, a11yValue: visitsLabel(visitCount),
-          detail: visits.length ? <>
-            {visitCount > visits.length ? <Copy muted>Your latest {visits.length} check-ins</Copy> : null}
-            {visits.map((v) => <Copy key={v.id}>{[rib.timestamp(v.at), v.site].filter(Boolean).join(' · ')}</Copy>)}
-          </> : undefined },
-        { label: 'Dues', value: hidden ? hiddenFigure : <CountUp amount={owing} format={rib.shortMoney} />, a11yValue: hidden ? hiddenFigure : rib.money(owing),
-          caption: owing === 0 ? 'All clear' : home.online_payment_available ? 'Pay online or at the desk' : 'Pay at front desk',
-          icon: owing === 0 ? <Check size={16} color={c.success} /> : SolidWallet,
-          detail: dues.length ? <Section title="Outstanding" rows={dues.map((due) => <GymDueRow key={due.number} rib={rib} due={due} today={today} online={home.online_payment_available} />)} /> : undefined },
-      ]} />
       {hasActivity ? <GymActivity rib={rib} weeks={home.visits_by_week} days={visitCounts} today={today} checkInCount={home.checkins?.length ?? 0} /> : null}
       <MyWorkouts rib={rib} home={home} />
       <CustomerClassesRouter rib={rib} home={home} refresh={refresh} preview open={classes} />
@@ -292,7 +289,7 @@ export function GymHome({ rib, home, classes, refresh }: {
                   {items.map((visit) => (
                     <Entrance key={visit.id}>
                       <RefreshRow revision={visit}>
-                        <LedgerRow icon={Activity} iconBg={c.chip} iconColor={c.chipInk} title={visit.site || 'Gym check-in'} meta={rib.clock(Date.parse(visit.at)).time} />
+                        <LedgerRow title={visit.site || 'Gym check-in'} meta={rib.clock(Date.parse(visit.at)).time} />
                       </RefreshRow>
                     </Entrance>
                   ))}

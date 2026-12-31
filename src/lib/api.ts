@@ -17,6 +17,9 @@ export function message(error: unknown) {
   return 'Blade couldn’t finish that. Please try again.';
 }
 
+const timeoutMs = 30000;
+const unreachable = () => new ApiError(0, 'Can’t reach Blade. Check your connection and try again.');
+
 export class ApiClient {
   constructor(private session: SessionStore) {}
 
@@ -26,23 +29,26 @@ export class ApiClient {
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (token) headers.Authorization = 'Bearer ' + token;
     if (method === 'POST') headers['Content-Type'] = 'application/json';
-    let response;
+    const timeout = new AbortController();
+    const timer = setTimeout(() => timeout.abort(), timeoutMs);
     try {
-      response = await fetch(origin + path, {
-        method, headers, credentials: 'omit',
+      const response = await fetch(origin + path, {
+        method, headers, credentials: 'omit', signal: timeout.signal,
         body: method === 'POST' ? JSON.stringify(body ?? {}) : undefined,
-      });
-    } catch {
-      throw new ApiError(0, 'Can’t reach Blade. Check your connection and try again.');
+      }).catch(() => { throw unreachable(); });
+      if (response.status === 401 && token && session.generation === this.session.snapshot().generation && token === this.session.snapshot().token) {
+        await this.session.clear();
+      }
+      if (!response.ok) {
+        const detail = await response.json().catch(() => null);
+        throw new ApiError(response.status, typeof detail?.error === 'string' ? detail.error : 'Request failed (' + response.status + '). Try again.');
+      }
+      if (response.status === 204) return undefined as T;
+      return await response.json();
+    } catch (e) {
+      throw timeout.signal.aborted ? unreachable() : e;
+    } finally {
+      clearTimeout(timer);
     }
-    if (response.status === 401 && token && session.generation === this.session.snapshot().generation && token === this.session.snapshot().token) {
-      await this.session.clear();
-    }
-    if (!response.ok) {
-      const detail = await response.json().catch(() => null);
-      throw new ApiError(response.status, typeof detail?.error === 'string' ? detail.error : 'Request failed (' + response.status + '). Try again.');
-    }
-    if (response.status === 204) return undefined as T;
-    return response.json();
   }
 }

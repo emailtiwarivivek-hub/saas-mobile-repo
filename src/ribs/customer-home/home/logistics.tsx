@@ -1,6 +1,6 @@
 import { memo, useDeferredValue, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, ScrollView, Share, StyleSheet, View } from 'react-native';
-import { Check, Clock, MapPin, PackageCheck, Search, Share2, Truck } from '../../../icons';
+import { Check, Clock, Search } from '../../../icons';
 import Svg, { Line } from 'react-native-svg';
 import type { Home } from '../../../lib/portal';
 import { openWebPage, webPageUrl } from '../../../lib/web';
@@ -10,17 +10,11 @@ import { useTheme } from '../../../theme';
 import { Action, Card, Copy, EmptyState, FilterChip, ListPage, Notice, Pressable } from '../../../ui';
 import { RequestActions, RequestSheet } from '../../customer-notifications/router';
 import { shipmentLabel, type Portal } from '../interactor';
-import { Figures } from '../view';
-import { SoftBarChart } from './chart';
+import { Hero } from '../view';
+import { SoftBarChart, TrendAreaChart } from './chart';
 import { CounterPass } from './barcode';
 import { DashedLine, Deck } from './deck';
-import { BusinessArt } from './art';
-import { SolidBox } from '../../../solid-icons';
-import {
-  activeParcels, bookedAt, deliveredAt, emptyShipments, eventsOf, isActive, isLate, latestUpdate, matchesFilter,
-  newestParcels, parcelDate, parcelFilters, parcelPlaces, parcelStyles, ParcelTiles, parseParcelNumber, StatusPill, statusInfo,
-  statusOf, timestampOf, type ParcelFilter, type ParcelIcon, type Shipment,
-} from './parcels';
+import { activeParcels, bookedAt, deliveredAt, emptyShipments, eventsOf, isActive, isLate, latestUpdate, matchesFilter, newestParcels, parcelDate, parcelFilters, parcelPlaces, parcelStyles, ParcelTiles, parseParcelNumber, StatusPill, statusInfo, statusOf, timestampOf, type ParcelFilter, type Shipment } from './parcels';
 
 const periods = ['Monthly', 'By status'] as const;
 const statusGroups = [
@@ -106,8 +100,8 @@ function deckStops(shipment: Shipment, rib: Portal, today: string) {
 }
 
 function ParcelDeck({ shipments, rib, today, open }: { shipments: Shipment[]; rib: Portal; today: string; open: (number: number) => void }) {
-  return <Deck layout="logistics" noun="parcel" cards={shipments.map(shipment => ({
-    id: String(shipment.number), revision: shipment, icon: SolidBox, title: '#' + shipment.number, label: `Parcel #${shipment.number}`,
+  return <Deck noun="parcel" cards={shipments.map(shipment => ({
+    id: String(shipment.number), revision: shipment, title: '#' + shipment.number, label: `Parcel #${shipment.number}`,
     pill: <StatusPill status={shipment.status} variant="outline" />, status: statusInfo(shipment).label,
     stops: deckStops(shipment, rib, today), open: () => open(shipment.number),
   }))} />;
@@ -133,6 +127,13 @@ export function ShipmentsHome({ rib, home, openParcel, showParcels, openPass, co
     return { label, value, figure: value, caption, accessibilityLabel: caption + ', ' + value };
   }), [shipments]);
   return <>
+    <Hero place={rib.profile.business} note={recentOnly}
+      lead={{ label: 'Parcels on the way', value: active.length, open: () => showParcels('In delivery') }}
+      items={[
+        { label: 'Arriving', value: active.filter(item => statusOf(item) === 'out_for_delivery').length, caption: 'Out for delivery', open: () => showParcels('In delivery') },
+        { label: 'Delivered', value: delivered, caption: 'Received', open: () => showParcels('Delivered') },
+        { label: 'All parcels', value: shipments.length, caption: 'In your list', open: () => showParcels('All') },
+      ]} />
     <Entrance><ParcelSearch shipments={shipments} open={openParcel} /></Entrance>
     {active.length ? <Entrance>
       <View style={[parcelStyles.row, styles.wrap, { justifyContent: 'space-between' }]}>
@@ -146,24 +147,19 @@ export function ShipmentsHome({ rib, home, openParcel, showParcels, openPass, co
       {active.length > 1 ? <ParcelDeck shipments={active.slice(1)} rib={rib} today={today} open={openParcel} /> : null}
     </Entrance> : shipments.length ? <Entrance>
       <Card style={parcelStyles.row}>
-        <BusinessArt layout="logistics" width={96} />
         <View style={{ flex: 1 }}><Copy heading>Nothing on the way</Copy><Copy muted>Parcels you book will show up here.</Copy></View>
       </Card>
     </Entrance> : <EmptyState text="No parcels yet." />}
     <RequestActions rib={rib} />
     <CounterPass code={code} open={openPass} />
-    <Figures items={[
-      { label: 'In delivery', value: active.length, caption: recentOnly, icon: Truck, open: () => showParcels('In delivery') },
-      { label: 'Delivered', value: delivered, caption: recentOnly, icon: PackageCheck, open: () => showParcels('Delivered') },
-    ]} />
-    <SoftBarChart key={period} title={period === 'Monthly' ? 'Deliveries per month' : 'Recent shipments by status'}
-      bars={period === 'Monthly' ? monthBars : statusBars} selectedIndex={period === 'Monthly' ? 5 : 0}
-      period={period} periods={periods} onPeriod={setPeriod} unit={period === 'Monthly' ? 'delivered' : 'parcels'} />
+    {period === 'Monthly'
+      ? <TrendAreaChart key={period} title="Deliveries per month" points={monthBars} formatValue={value => value + ' delivered'} period={period} periods={periods} onPeriod={setPeriod} />
+      : <SoftBarChart key={period} title="Recent shipments by status" bars={statusBars} selectedIndex={0} period={period} periods={periods} onPeriod={setPeriod} unit="parcels" />}
   </>;
 }
 
 /** Left to right, like the pictures: booked dot, green line, ring where the parcel is now, dashes to the last dot.
- *  Without a known position (returned, cancelled, not tracked yet) only charcoal dots and dashes. */
+ *  Without a known position (returned, cancelled, not tracked yet) only blue dots and dashes. */
 function RouteLine({ shipment, lead = false }: { shipment: Shipment; lead?: boolean }) {
   const c = useTheme();
   const { progress } = statusInfo(shipment);
@@ -204,7 +200,6 @@ const ParcelCard = memo(function ParcelCard({ shipment, rib, today, open, lead =
     onPress={() => open(shipment.number)}>
     <Card style={{ gap: 0 }}>
       <View style={[parcelStyles.row, { gap: 12 }]}>
-        <View style={[styles.tile, { backgroundColor: c.chip, borderColor: c.line }]}><SolidBox size={22} color={c.chipInk} /></View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={[styles.number, { color: c.ink }]}>#{shipment.number}</Text>
           {about ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: c.muted }}>{about}</Text> : null}
@@ -305,10 +300,9 @@ function Timeline({ shipment, rib, due }: { shipment: Shipment; rib: Portal; due
   </View>;
 }
 
-function Place({ label, text, icon: Icon }: { label: string; text: string; icon: ParcelIcon }) {
+function Place({ label, text }: { label: string; text: string }) {
   const c = useTheme();
   return <View style={[parcelStyles.row, { gap: 12, marginTop: 4 }]}>
-    <View style={[styles.tile, { backgroundColor: c.chip, borderColor: c.line }]}><Icon size={20} color={c.chipInk} /></View>
     <View style={{ flex: 1 }}>
       <Text style={{ color: c.muted, fontSize: 13, lineHeight: 18 }}>{label}</Text>
       <Text style={{ color: c.ink, fontSize: 15, lineHeight: 20 }}>{text}</Text>
@@ -364,15 +358,14 @@ export function ShipmentDetail({ shipment, rib, close, deliveryChange }: {
     <ListPage><EntranceGroup>
       <Entrance><DetailHeader title={number} /></Entrance>
       <Entrance><ParcelTiles items={[
-        { label: 'Share tracking link', icon: Share2, loading: sharing, onPress: () => void share() },
-        ...(active && deliveryChange ? [{ label: 'Change this delivery', icon: SolidBox, onPress: () => setChanging(true) }] : []),
+        { label: 'Share tracking link', loading: sharing, onPress: () => void share() },
+        ...(active && deliveryChange ? [{ label: 'Change this delivery', onPress: () => setChanging(true) }] : []),
       ]} /></Entrance>
       <Notice text={error} />
       {shared ? <View accessibilityLiveRegion="polite" style={parcelStyles.row}>
         <Check size={16} color={c.success} /><Copy muted>Tracking link shared</Copy>
       </View> : null}
       <Entrance><Card style={[parcelStyles.row, { gap: 12 }]}>
-        <View style={[styles.tile, { backgroundColor: c.chip, borderColor: c.line }]}><SolidBox size={22} color={c.chipInk} /></View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={[styles.number, { color: c.ink }]}>{number}</Text>
           {contents ? <Text style={{ color: c.muted, fontSize: 13, lineHeight: 18 }}>{contents}</Text> : null}
@@ -396,8 +389,8 @@ export function ShipmentDetail({ shipment, rib, close, deliveryChange }: {
       <Entrance><Card><Copy heading>Route</Copy><Timeline shipment={shipment} rib={rib} due={due} /></Card></Entrance>
       {origin || delivery ? <Entrance><Card>
         <Copy heading>Delivery</Copy>
-        {origin ? <Place label="From" text={origin} icon={SolidBox} /> : null}
-        {delivery ? <Place label="To" text={delivery} icon={MapPin} /> : null}
+        {origin ? <Place label="From" text={origin} /> : null}
+        {delivery ? <Place label="To" text={delivery} /> : null}
       </Card></Entrance> : null}
       <Entrance><Action label="Open full tracking" onPress={track} /></Entrance>
     </EntranceGroup></ListPage>

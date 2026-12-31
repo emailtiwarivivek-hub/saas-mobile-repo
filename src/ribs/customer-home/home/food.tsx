@@ -1,26 +1,23 @@
 /** Café, restaurant and hotel: Home and the Profile figures. */
 import { CountUp, Entrance, EntranceGroup, RefreshRow } from '../../../motion';
-import { createElement, useCallback, useState } from 'react';
-import { Check, ChevronRight, Coffee, Eye, EyeOff, Star, Wifi } from '../../../icons';
+import { useCallback, useState } from 'react';
+import { Check, ChevronRight, Eye, EyeOff } from '../../../icons';
 import { FlatList, StyleSheet, View, type ListRenderItem } from 'react-native';
 import { message } from '../../../lib/api';
 import type { Home, Menu, OrderSummary, StayCharge } from '../../../lib/portal';
 import { Text, TextInput } from '../../../text';
 import { Action, Card, Copy, DateGroupCard, DetailSheet, EmptyState, HeroFigure, IconButton, LedgerRow, ListPage, Notice, PeriodPill, Pressable, SectionLink } from '../../../ui';
 import { hiddenFigure, setBalanceHidden, space, type, useBalanceHidden, useTheme } from '../../../theme';
-import { SolidBed, SolidBook, SolidCalendar, SolidFood, SolidReceipt, SolidWallet } from '../../../solid-icons';
 import { TableBookings } from '../../customer-booking/view';
 import { RequestActions } from '../../customer-notifications/router';
-import { Figures, Section } from '../view';
+import { Figures, Hero, Section } from '../view';
 import type { Item } from '../../customer-menu/interactor';
-import { iconFor } from '../../customer-menu/router';
 import { statusFill } from '../../../verticals';
 import { openOrder, shipmentLabel, type Portal } from '../interactor';
-import { BusinessArt } from './art';
 import { Deck, DeckPill, type DeckCard } from './deck';
-import { StatusPill, type ParcelIcon } from './parcels';
+import { StatusPill } from './parcels';
 import { dayDiff, bounded, groupByDay } from './shared';
-import { SoftBarChart } from './chart';
+import { TrendAreaChart } from './chart';
 import { ordersThisMonth, popularDishes, spending, SpendingInsightsSheet, type SpendPeriod } from './insights';
 import { WalletActivitySheet, type ActivityTab } from './wallet';
 
@@ -103,19 +100,12 @@ function checkoutSummary(rib: Portal, checkOut: string | null | undefined) {
   return countdown;
 }
 
-function guideIconFor(title: string): ParcelIcon {
-  if (/wi-?fi|internet|network/i.test(title)) return Wifi;
-  if (/breakfast|dining|meal|restaurant|cafe|coffee|bar/i.test(title)) return Coffee;
-  if (/hour|time|check-?in|check-?out|schedule/i.test(title)) return SolidCalendar;
-  return SolidBook;
-}
 
 function BalanceEye({ hidden }: { hidden: boolean }) {
-  const c = useTheme();
   const Icon = hidden ? EyeOff : Eye;
   return (
-    <IconButton label={hidden ? 'Show balances' : 'Hide balances'} onPress={() => setBalanceHidden(!hidden)}>
-      <Icon size={20} color={c.ink} />
+    <IconButton dark label={hidden ? 'Show balances' : 'Hide balances'} onPress={() => setBalanceHidden(!hidden)}>
+      <Icon size={20} color="#ffffff" />
     </IconButton>
   );
 }
@@ -136,13 +126,12 @@ function StayChargesSheet({ rib, stay, charges, close }: {
   const renderCharge = useCallback<ListRenderItem<StayCharge>>(({ item }) => (
     <Entrance>
       <LedgerRow
-        icon={<SolidReceipt size={18} color={c.muted} />}
         title={'Charge #' + item.number}
         meta={parseTimestamp(item.created_at) === null ? undefined : rib.timestamp(item.created_at)}
         amount={hidden ? hiddenFigure : rib.money(item.amount)}
       />
     </Entrance>
-  ), [c.muted, hidden, rib]);
+  ), [hidden, rib]);
   return (
     <DetailSheet close={close}>
       <EntranceGroup>
@@ -264,9 +253,6 @@ function VenueGuide({ outlet }: { outlet?: Menu['outlets'][number] }) {
                   onPress={() => setSelectedPageId(key)}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44, paddingVertical: space.sm }}
                 >
-                  <View style={[styles.squareTile, { backgroundColor: c.tile, ...c.edge }]}>
-                    {createElement(guideIconFor(title), { size: 20, color: c.primary })}
-                  </View>
                   <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '500', color: c.ink }}>
                     {title}
                   </Text>
@@ -319,9 +305,8 @@ function HomeSpending({ rib, home, orders, outlet, reorder, folio }: {
           </Card>
         </Entrance>
       ) : (
-        // Daily/monthly spend reads as bars: a line turns sparse days into cliff spikes.
-        <SoftBarChart key={period} title={title} bars={bars} period={label} onPeriod={folio ? undefined : togglePeriod}
-          lowerIsBetter formatChange={rib.money} />
+        <TrendAreaChart key={period} title={title} points={bars} formatValue={rib.money} period={label} onPeriod={folio ? undefined : togglePeriod}
+          lowerIsBetter />
       )}
       <Entrance><Action label="Insights ›" onPress={() => setInsights(true)} compact /></Entrance>
       {insights ? <SpendingInsightsSheet rib={rib} home={home} orders={orders} outlet={outlet} folio={folio}
@@ -346,9 +331,6 @@ function OrderAgain({ rib, items, reorder }: { rib: Portal; items: Item[]; reord
                 onPress={() => reorder(item)}
                 style={styles.ledgerRow}
               >
-                <View style={[styles.squareTile, { backgroundColor: c.tile, ...c.edge }]}>
-                  {createElement(iconFor(item.category + ' ' + item.name), { size: 20, color: c.primary })}
-                </View>
                 <Text numberOfLines={2} style={[type.label, styles.ledgerName, { color: c.ink }]}>{item.name}</Text>
                 <Leader />
                 <Text numberOfLines={1} style={[type.label, type.mono, { fontWeight: '600', color: c.ink }]}>{rib.money(item.price)}</Text>
@@ -366,7 +348,6 @@ function RecentOrders({ rib, orders, orderHistory, orderFood, openDetail, orderL
   rib: Portal; orders: OrderSummary[]; orderHistory: () => void; orderFood: () => void; openDetail: (number: number) => void;
   orderLabel?: string;
 }) {
-  const c = useTheme();
   const hidden = useBalanceHidden();
   const groups = groupByDay(orders.filter(order => !openOrder(order)).slice(0, 3), order => order.created_at, rib);
   if (!groups.length && orders.length) return null;
@@ -385,7 +366,7 @@ function RecentOrders({ rib, orders, orderHistory, orderFood, openDetail, orderL
           ))}>
             {group.items.map(order => (
               <RefreshRow key={order.number} revision={order}>
-                <LedgerRow icon={<SolidReceipt size={18} color={c.primary} />} title={'Order #' + order.number}
+                <LedgerRow title={'Order #' + order.number}
                   meta={[order.outlet, rib.clock(Date.parse(order.created_at)).time].filter(Boolean).join(' · ')}
                   amount={hidden ? hiddenFigure : rib.money(order.total)} chip={shipmentLabel(order.status)} chipTone={statusFill(order.status)}
                   onPress={() => openDetail(order.number)} />
@@ -406,7 +387,6 @@ function stayCard(rib: Portal, stay: Stay, status: string, open?: () => void): D
   return {
     id: 'stay-' + stay.id,
     title: stay.room?.trim() ? 'Room ' + stay.room.trim() : stay.status === 'current' ? 'Current stay' : 'Upcoming stay',
-    icon: SolidBed,
     status,
     pill: <DeckPill label={status} />,
     stops: [{ caption: 'Check-in', place: date(stay.check_in) }, { caption: 'Check-out', place: date(stay.check_out) }],
@@ -436,7 +416,6 @@ function StayKeyCard({ rib, stay, hidden, open }: { rib: Portal; stay: Stay; hid
     <Entrance>
       <View style={[styles.row, { minHeight: 44, marginBottom: space.sm }]}>
         <Text accessibilityRole="header" style={[c.heading, styles.fill, { color: c.ink }]}>My stay</Text>
-        <BalanceEye hidden={hidden} />
       </View>
       <Pressable
         accessibilityRole="button"
@@ -454,9 +433,6 @@ function StayKeyCard({ rib, stay, hidden, open }: { rib: Portal; stay: Stay; hid
             </View>
           </View>
           <View style={styles.keyRoomRow}>
-            <View style={[styles.squareTile, { backgroundColor: c.tile, ...c.edge }]}>
-              <SolidBed size={20} color={c.primary} />
-            </View>
             <View style={styles.fill}>
               <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>{room ? 'Room' : 'Stay'}</Text>
               <Text numberOfLines={1} style={[type.mono, styles.keyRoom, { color: c.ink }]}>{room || 'Current stay'}</Text>
@@ -521,11 +497,10 @@ export function FoodHome({
     .sort((a, b) => (parseTimestamp(b.created_at) ?? 0) - (parseTimestamp(a.created_at) ?? 0)) : [];
   const checkOut = calendarDay(rib, stay?.check_out);
   const balance = home.wallet_balance;
-  const figure = balance ?? home.spend_by_month?.find(entry => entry.month === month)?.amount;
+  const spent = home.spend_by_month?.find(entry => entry.month === month)?.amount;
   const points = home.points_balance;
   const pointsLabel = points == null ? undefined : hidden ? hiddenFigure : points + ' pts';
   const payment = outlet ? outlet.payment_mode === 'account' ? 'Charged to account' : 'Pay at counter' : undefined;
-  const hasWalletCard = !hotel && (live.length > 0 || figure != null || points != null);
   const cards: DeckCard[] = live.slice(0, 3).map(order => {
     const status = shipmentLabel(order.status);
     const placed = parseTimestamp(order.created_at);
@@ -534,7 +509,6 @@ export function FoodHome({
     return {
       id: 'order-' + order.number,
       title: 'Order #' + order.number,
-      icon: SolidReceipt,
       status,
       pill: <StatusPill status={order.status} variant="outline" />,
       stops: [
@@ -546,23 +520,10 @@ export function FoodHome({
     };
   });
   cards.push(...upcoming.map(s => stayCard(rib, s, 'Upcoming')));
-  if (hasWalletCard) cards.push({
-    id: 'wallet',
-    title: balance == null ? 'Spending this month' : 'Wallet balance',
-    icon: SolidWallet,
-    status: pointsLabel,
-    pill: pointsLabel ? <DeckPill label={pointsLabel} /> : undefined,
-    stops: [
-      { caption: payment, place: figure == null ? '—' : hidden ? hiddenFigure : rib.shortMoney(figure) },
-      { caption: 'Loyalty points', place: pointsLabel ?? '—' },
-    ],
-    plain: true,
-    open: walletActivity,
-  });
   // Several outlets are the shelves; with one outlet its categories are.
   const shelves = outlets.length > 1
-    ? outlets.map(o => ({ key: o.outlet_id, label: o.outlet, icon: o.outlet + ' ' + (o.items[0]?.category ?? ''), count: o.items.length, press: () => shopOutlet(o.outlet_id) }))
-    : [...new Set(outlet?.items.map(i => i.category))].map(x => ({ key: x, label: x, icon: x, count: outlet?.items.filter(i => i.category === x).length ?? 0, press: () => shopCategory(x) }));
+    ? outlets.map(o => ({ key: o.outlet_id, label: o.outlet, count: o.items.length, press: () => shopOutlet(o.outlet_id) }))
+    : [...new Set(outlet?.items.map(i => i.category))].map(x => ({ key: x, label: x, count: outlet?.items.filter(i => i.category === x).length ?? 0, press: () => shopCategory(x) }));
   const restaurant = rib.profile.vertical === 'restaurant';
   const cafeteria = rib.profile.vertical === 'cafeteria';
   const orderLabel = hotel ? 'Room service' : restaurant ? 'Order from menu' : 'Order food';
@@ -574,9 +535,9 @@ export function FoodHome({
     : [balance != null ? rib.shortMoney(balance) : null, pointsLabel].filter(Boolean).join(' · ') || undefined;
   const requestActions = (
     <RequestActions rib={rib} first={[
-      { label: orderLabel, detail: orderDetail, icon: SolidFood, onPress: orderFood },
-      ...(stay ? [{ label: 'Towels & cleaning', icon: SolidBed, onPress: () => setStaySheet('housekeeping') }] : []),
-      ...(hotel ? [] : [{ label: 'Wallet activity', detail: walletDetail, icon: SolidWallet, onPress: walletActivity }]),
+      { label: orderLabel, detail: orderDetail, onPress: orderFood },
+      ...(stay ? [{ label: 'Towels & cleaning', onPress: () => setStaySheet('housekeeping') }] : []),
+      ...(hotel ? [] : [{ label: 'Wallet activity', detail: walletDetail, onPress: walletActivity }]),
     ]} />
   );
   // A restaurant leads with its table booking, right after live orders/shortcuts and
@@ -590,9 +551,6 @@ export function FoodHome({
         <View key={shelf.key} style={styles.shelf}><Pressable accessibilityRole="button"
           accessibilityLabel={'Shop ' + shelf.label + ', ' + shelf.count + (shelf.count === 1 ? ' item' : ' items')} onPress={shelf.press}
           style={[styles.shelfCard, { borderRadius: c.cardRadius, backgroundColor: c.paper, ...c.edge }]}>
-          <View style={[styles.squareTile, { backgroundColor: c.tile, ...c.edge }]}>
-            {createElement(iconFor(shelf.icon), { size: 22, color: c.primary })}
-          </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text numberOfLines={2} style={{ fontSize: 14, lineHeight: 18, fontWeight: '600', color: c.ink }}>{shelf.label}</Text>
             <Text style={[type.mono, { fontSize: 12, lineHeight: 16, color: c.muted }]}>{shelf.count} {shelf.count === 1 ? 'item' : 'items'}</Text>
@@ -602,21 +560,19 @@ export function FoodHome({
     </View>
   </View></Entrance> : null;
   // The stay key card already leads for a current stay, so an empty deck adds nothing then.
-  const deckSection = hotel && stay && !cards.length ? null : (
+  const deckSection = !cards.length && (stay || !hotel) ? null : (
     <Entrance>
       <View style={[styles.row, { minHeight: 44, marginBottom: space.sm }]}>
         <Text accessibilityRole="header" style={[c.heading, styles.fill, { color: c.ink }]}>
-          {live.length ? `Active orders (${live.length})` : hotel ? stay ? 'Upcoming stay' : 'My stay' : 'My wallet'}
+          {live.length ? `Active orders (${live.length})` : stay ? 'Upcoming stay' : 'My stay'}
         </Text>
         {live.length ? <SectionLink label="View all" onPress={orderHistory} /> : null}
-        {!stay && (!hotel || live.length > 0) ? <BalanceEye hidden={hidden} /> : null}
       </View>
-      {cards.length ? <Deck layout={rib.config.layout} noun={hotel ? 'stay or order' : 'order or wallet card'} cards={cards} /> : (
+      {cards.length ? <Deck noun={hotel ? 'stay or order' : 'order'} cards={cards} /> : (
         <Card style={styles.row}>
-          <BusinessArt layout={rib.config.layout} width={96} />
           <View style={styles.fill}>
-            <Copy heading>{hotel ? 'No stay or order in progress' : 'Spending this month'}</Copy>
-            <Copy muted>{hotel ? outlet?.outlet || rib.profile.business : 'No wallet activity yet.'}</Copy>
+            <Copy heading>No stay or order in progress</Copy>
+            <Copy muted>{outlet?.outlet || rib.profile.business}</Copy>
           </View>
         </Card>
       )}
@@ -626,20 +582,32 @@ export function FoodHome({
   const leadsWithStatus = live.length > 0 || !!stay;
   return (
     <>
+      {hotel ? <Hero place={rib.profile.business} corner={<BalanceEye hidden={hidden} />}
+        lead={stay ? { label: 'Bill so far', value: hidden ? hiddenFigure : rib.shortMoney(stay.bill), a11yValue: hidden ? hiddenFigure : rib.money(stay.bill), open: viewCharges }
+          : { label: 'Next stay', value: upcoming[0] ? rib.date(calendarDay(rib, upcoming[0].check_in) ?? today) : 'None booked' }}
+        note={stay ? 'Settle at front desk at check-out' : undefined}
+        items={stay ? [
+          { label: 'Room', value: stay.room || '—' },
+          { label: 'Nights left', value: checkOut ? dayDiff(checkOut, today) : '—' },
+          { label: 'Charges', value: charges.length, open: viewCharges },
+        ] : []} />
+        : <Hero place={rib.profile.business} corner={<BalanceEye hidden={hidden} />}
+          lead={{ label: 'Spent this month', value: hidden ? hiddenFigure : rib.money(spent ?? 0), open: walletActivity }}
+          note={[outlet?.outlet, payment].filter(Boolean).join(' · ') || undefined}
+          items={[
+            balance != null && { label: 'Wallet', value: hidden ? hiddenFigure : rib.shortMoney(balance), a11yValue: hidden ? hiddenFigure : rib.money(balance), open: walletActivity },
+            mealPlan ? { label: 'Meals today', value: home.plan_meals?.length ?? 0 }
+              : { label: 'Orders', value: ordersThisMonth(rib, orders), a11yValue: ordersThisMonth(rib, orders) + ' this month', open: orderHistory },
+            points != null && { label: 'Points', value: hidden ? hiddenFigure : points, open: () => setActivity('points') },
+          ]} />}
       {stay ? <StayKeyCard rib={rib} stay={stay} hidden={hidden} open={viewCharges} /> : null}
       {leadsWithStatus ? <>{deckSection}{requestActions}</> : <>{requestActions}{deckSection}</>}
       {restaurant ? tableBookings : null}
       {cafeteria ? <>{orderAgain}{shelvesSection}</> : null}
       {hotel ? stay && (
         <>
-          <Figures items={[
-            { label: 'Nights left', value: checkOut ? dayDiff(checkOut, today) : '—', icon: SolidBed },
-            { label: 'Bill so far', value: hidden ? hiddenFigure : <CountUp amount={stay.bill} format={rib.shortMoney} />,
-              a11yValue: hidden ? hiddenFigure : rib.money(stay.bill), caption: 'Settle at front desk at check-out.',
-              icon: SolidReceipt, open: viewCharges },
-          ]} />
           <Entrance><Card>
-            <LedgerRow title="Stay charges" icon={<SolidReceipt size={18} color={c.primary} />}
+            <LedgerRow title="Stay charges"
               meta={outlet?.site || outlet?.outlet || rib.profile.business} amount={String(charges.length)} onPress={viewCharges} />
           </Card></Entrance>
           <HomeSpending rib={rib} home={home} orders={orders} outlet={outlet} reorder={reorder}
@@ -648,13 +616,6 @@ export function FoodHome({
         </>
       ) : (
         <>
-          {!hasWalletCard && payment ? <Entrance><Card><Copy muted>{payment}</Copy></Card></Entrance> : null}
-          <Figures items={[
-            mealPlan ? { label: 'Meals today', value: home.plan_meals?.length ?? 0, icon: SolidFood }
-              : { label: 'Orders this month', value: ordersThisMonth(rib, orders), open: orderHistory },
-            { label: 'Loyalty points', value: points == null ? '—' : hidden ? hiddenFigure : points, icon: Star,
-              open: () => setActivity('points') },
-          ]} />
           {restaurant ? null : tableBookings}
           <HomeSpending rib={rib} home={home} orders={orders} outlet={outlet} reorder={reorder} />
           {activity ? <WalletActivitySheet rib={rib} home={home} orders={orders} initialTab={activity} close={() => setActivity(null)} /> : null}

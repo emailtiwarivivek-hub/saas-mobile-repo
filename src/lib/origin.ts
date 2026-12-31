@@ -29,7 +29,8 @@ function isLocalHost(host: string): boolean {
 export function resolveOrigin(...configured: (string | undefined)[]): string {
   for (const value of configured) {
     const cleaned = value?.trim().replace(/\/+$/, '');
-    if (cleaned) return cleaned;
+    // Sign-in tokens go to this address, so an installed app never uses one without encryption.
+    if (cleaned && (__DEV__ || /^https:\/\//i.test(cleaned))) return cleaned;
   }
   if (!__DEV__) return DEFAULT_ORIGIN;
   // In a browser the server is on the machine the page came from, whatever Wi-Fi that is.

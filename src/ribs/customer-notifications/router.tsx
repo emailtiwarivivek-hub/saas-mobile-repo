@@ -3,7 +3,7 @@ import { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWi
 import * as SecureStore from 'expo-secure-store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BedDouble, CalendarDays, Check, ChevronRight, ClipboardList, Clock, Dumbbell, GraduationCap, MessageSquare, Package, Pill, ReceiptText, Stethoscope, Truck } from '../../icons';
+import { Check, ChevronRight } from '../../icons';
 import { message } from '../../lib/api';
 import type { HelpRequest, Home, RequestInput, Requests } from '../../lib/portal';
 import { Entrance, EntranceGroup, Refreshing, RefreshRow } from '../../motion';
@@ -17,20 +17,20 @@ import { ParcelTiles, type ParcelIcon, type ParcelTile, StatusPill, parcelStyles
 import { ordersOf, shipmentLabel, type Portal } from '../customer-home/interactor';
 
 /** `subject` names the request and fills its Subject box; with `example` the box starts empty and shows that instead. */
-type RequestCategory = { label: string; icon: typeof ClipboardList; subject?: string; example?: string; dates?: boolean };
+type RequestCategory = { label: string; subject?: string; example?: string; dates?: boolean };
 const requestCategories = new Map<string, RequestCategory>([
-  ['order_issue', { label: 'Order issue', icon: ClipboardList }],
-  ['housekeeping', { label: 'Housekeeping', icon: ClipboardList }],
-  ['student_leave', { label: 'Student leave', icon: ClipboardList, example: 'e.g. Sick leave', dates: true }],
-  ['freeze_membership', { label: 'Freeze membership', icon: ClipboardList, dates: true }],
-  ['general', { label: 'General', icon: ClipboardList }],
-  ['appointment', { label: 'Appointment', icon: Stethoscope, subject: 'Request an appointment', dates: true }],
-  ['late_checkout', { label: 'Late check-out', icon: Clock, subject: 'Request late check-out' }],
-  ['extend_stay', { label: 'Extend stay', icon: BedDouble, subject: 'Extend my stay', dates: true }],
-  ['trainer_question', { label: 'Trainer question', icon: Dumbbell, subject: 'Question for a trainer' }],
-  ['teacher_message', { label: 'Teacher message', icon: GraduationCap, subject: 'Message for a teacher', example: 'e.g. Help with fractions' }],
-  ['pickup', { label: 'Pickup', icon: Truck, subject: 'Request a pickup', dates: true }],
-  ['delivery_change', { label: 'Delivery change', icon: Package, subject: 'Change a delivery' }],
+  ['order_issue', { label: 'Order issue' }],
+  ['housekeeping', { label: 'Housekeeping' }],
+  ['student_leave', { label: 'Student leave', example: 'e.g. Sick leave', dates: true }],
+  ['freeze_membership', { label: 'Freeze membership', dates: true }],
+  ['general', { label: 'General' }],
+  ['appointment', { label: 'Appointment', subject: 'Request an appointment', dates: true }],
+  ['late_checkout', { label: 'Late check-out', subject: 'Request late check-out' }],
+  ['extend_stay', { label: 'Extend stay', subject: 'Extend my stay', dates: true }],
+  ['trainer_question', { label: 'Trainer question', subject: 'Question for a trainer' }],
+  ['teacher_message', { label: 'Teacher message', subject: 'Message for a teacher', example: 'e.g. Help with fractions' }],
+  ['pickup', { label: 'Pickup', subject: 'Request a pickup', dates: true }],
+  ['delivery_change', { label: 'Delivery change', subject: 'Change a delivery' }],
 ]);
 function subjectFor(category: string) {
   const { subject = '', example } = requestCategories.get(category) ?? {};
@@ -42,7 +42,7 @@ const tabs = [
   { value: 'requests', label: 'Requests' },
 ] satisfies { value: NotificationsTab; label: string }[];
 
-type Update = { id: string; at: number; title: string; status?: string; detail?: string; icon: typeof ReceiptText; parcel?: { number: number; status: string } };
+type Update = { id: string; at: number; title: string; status?: string; detail?: string; parcel?: { number: number; status: string } };
 type Seen = { update: number; reminderDay: string };
 const emptyUpdates: Update[] = [];
 const noTiles: ParcelTile[] = [];
@@ -60,7 +60,7 @@ function reminders(rib: Portal, home: Home | undefined, day: string, time: strin
     .filter(({ booking, at }) => at && (booking.on_date > day || (booking.on_date === day && at > time)))
     .sort((a, b) => a.booking.on_date.localeCompare(b.booking.on_date) || a.at.localeCompare(b.at))[0];
   if (nextClass) result.push({
-    id: 'class', title: 'Upcoming class', icon: CalendarDays,
+    id: 'class', title: 'Upcoming class',
     detail: nextClass.booking.name + ' · ' + rib.date(nextClass.booking.on_date) + ' · ' + nextClass.at,
   });
   const weekday = new Date(day).getUTCDay() || 7;
@@ -68,7 +68,7 @@ function reminders(rib: Portal, home: Home | undefined, day: string, time: strin
   const nextLesson = lessons.map(lesson => ({ lesson, at: timeOf(lesson.starts_at) }))
     .filter(({ at }) => at > time).sort((a, b) => a.at.localeCompare(b.at))[0];
   if (nextLesson) result.push({
-    id: 'lesson', title: 'Upcoming lesson', icon: CalendarDays,
+    id: 'lesson', title: 'Upcoming lesson',
     detail: nextLesson.lesson.subject + ' · ' + nextLesson.at,
   });
   const tomorrow = new Date(Date.parse(day) + 86400000).toISOString().slice(0, 10);
@@ -78,7 +78,7 @@ function reminders(rib: Portal, home: Home | undefined, day: string, time: strin
       return rx.times.filter(t => date !== day || t.slice(0, 5) >= time).map(t => ({ name: rx.medicine, time: t.slice(0, 5) }));
     }).sort((a, b) => a.time.localeCompare(b.time))[0];
     if (!dose) continue;
-    result.push({ id: 'dose', title: 'Upcoming dose', icon: Pill, detail: dose.name + ' · ' + rib.date(date) + ' · ' + dose.time });
+    result.push({ id: 'dose', title: 'Upcoming dose', detail: dose.name + ' · ' + rib.date(date) + ' · ' + dose.time });
     break;
   }
   const due = [
@@ -88,7 +88,7 @@ function reminders(rib: Portal, home: Home | undefined, day: string, time: strin
   if (due.length > 0) {
     const first = due[0]!;
     const more = due.length > 1 ? ' · ' + (due.length - 1) + ' more' : '';
-    result.push({ id: 'due', title: 'Payment reminder', icon: ReceiptText,
+    result.push({ id: 'due', title: 'Payment reminder',
       detail: first.title + ' · ' + dueText(rib, first.due_on) + more + (home.online_payment_available && !('due' in first) ? '. Pay online or at the ' : '. Pay at the ') + rib.config.desk + '.' });
   }
   return result;
@@ -99,7 +99,7 @@ export function useCustomerNotifications(rib: Portal, home: Home | undefined, ho
     queryKey: rib.requestsKey,
     queryFn: rib.listRequests,
     enabled: active,
-    refetchInterval: active ? 30000 : false,
+    refetchInterval: active ? (tab === null ? 120000 : 30000) : false,
     retry: false,
   });
   const [orders, setOrders] = useState<{ home?: Home; updates: (Update & { status: string })[] }>({ updates: [] });
@@ -111,7 +111,7 @@ export function useCustomerNotifications(rib: Portal, home: Home | undefined, ho
       const old = previous.get(id);
       if (old?.status === order.status) return old;
       return { id, at: old ? homeUpdatedAt : Date.parse(order.created_at), status: order.status,
-        title: 'Order #' + order.number, icon: ReceiptText };
+        title: 'Order #' + order.number };
     }) });
   }
   const updates = useMemo<Update[]>(() => {
@@ -121,13 +121,12 @@ export function useCustomerNotifications(rib: Portal, home: Home | undefined, ho
         id: `parcel-${parcel.track_token}-${event.at}-${event.status}-${index}`,
         at: Date.parse(event.at),
         title: 'Parcel #' + parcel.number + ' · ' + shipmentLabel(event.status),
-        icon: Package,
         parcel: { number: parcel.number, status: event.status },
       }));
     }) ?? emptyUpdates;
     const replies = requests.data?.requests?.flatMap(request => request.reply && request.replied_at ? [{
       id: 'reply-' + request.id, at: Date.parse(request.replied_at), title: 'Reply to request #' + request.number,
-      detail: request.subject + ' · ' + request.reply, icon: MessageSquare,
+      detail: request.subject + ' · ' + request.reply,
     }] : []) ?? emptyUpdates;
     return [...orders.updates, ...parcels, ...replies].filter(row => Number.isFinite(row.at)).sort(byTime);
   }, [home?.shipments, orders.updates, requests.data]);
@@ -284,13 +283,11 @@ function RequestForm({ rib, categories, submit, sending, error, cancel, preset, 
       <View style={styles.chips}>
         {categories.map(key => {
           const option = requestCategories.get(key);
-          const Icon = option?.icon ?? ClipboardList;
           const selected = key === category;
           const color = selected ? c.ctaInk : c.ink;
           return <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected, disabled: sending }}
             disabled={sending} onPress={() => changeCategory(key)}
             style={[styles.category, { borderColor: selected ? c.cta : c.line, backgroundColor: selected ? c.cta : c.paper, borderRadius: c.buttonRadius }]}>
-            <Icon size={16} color={color} />
             <Text style={[type.label, styles.confirmationText, { color }]}>{option?.label ?? shipmentLabel(key)}</Text>
           </Pressable>;
         })}
@@ -387,7 +384,7 @@ export function CustomerNotificationsSheet({ rib, tab, change, close, notificati
       {item.items.map(row => row.parcel && openParcel
         ? <ParcelUpdate key={row.id} parcel={row.parcel} time={rib.clock(row.at).time} open={followParcel} />
         : <Card key={row.id} style={{ paddingVertical: space.sm }}>
-          <InfoRow icon={row.icon} label={row.title} subtitle={[rib.clock(row.at).time, row.detail].filter(Boolean).join(' · ')}
+          <InfoRow label={row.title} subtitle={[rib.clock(row.at).time, row.detail].filter(Boolean).join(' · ')}
             trailing={row.status ? <StatusPill status={row.status} /> : undefined} />
         </Card>)}
     </DateGroupCard></Entrance>, [rib, openParcel, followParcel]);
@@ -412,7 +409,7 @@ export function CustomerNotificationsSheet({ rib, tab, change, close, notificati
             contentContainerStyle={styles.list}
             ListHeaderComponent={<>{retry}{upcoming.length > 0 ? <Entrance><Card>
               <Copy heading>Reminders</Copy>
-              {upcoming.map(row => <InfoRow key={row.id} icon={row.icon} label={row.title} subtitle={row.detail}
+              {upcoming.map(row => <InfoRow key={row.id} label={row.title} subtitle={row.detail}
                 onPress={() => openReminder(row.id)} trailing={<ChevronRight size={18} color={c.muted} />} />)}
             </Card></Entrance> : null}</>}
             ListEmptyComponent={loading ? <Skeleton /> : !error && upcoming.length === 0 ? <EmptyState text="No updates yet." /> : undefined} /> :

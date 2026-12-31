@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Entrance } from '../../../motion';
 import { Text } from '../../../text';
-import { useTheme, white } from '../../../theme';
+import { useTheme } from '../../../theme';
 import { Pressable } from '../../../ui';
 import { parcelTones } from '../../../verticals';
 import { parcelStyles } from './parcels';
@@ -62,5 +62,5 @@ export function CounterPass({ code, open }: { code?: string | null; open: () => 
 
 const styles = StyleSheet.create({
   pass: { gap: 8, paddingVertical: 16 },
-  barcode: { backgroundColor: white, borderRadius: 14, borderCurve: 'continuous', paddingVertical: 12, paddingHorizontal: 8 },
+  barcode: { backgroundColor: '#ffffff', borderRadius: 14, borderCurve: 'continuous', paddingVertical: 12, paddingHorizontal: 8 },
 });

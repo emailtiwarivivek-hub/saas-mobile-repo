@@ -3,10 +3,10 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform, useColorScheme, type TextStyle, type ViewStyle } from 'react-native';
 import type { VerticalConfig } from './verticals';
 
-/** The customer's appearance choice; 'system' follows the phone. Saved on the device; dark until they choose. */
+/** The customer's appearance choice; 'system' follows the phone. Saved on the device; light until they choose. */
 export type ThemeMode = 'system' | 'light' | 'dark';
 const modeKey = 'blade.theme';
-let mode: ThemeMode = 'dark';
+let mode: ThemeMode = 'light';
 let modeTouched = false;
 const listeners = new Set<() => void>();
 const publish = (next: ThemeMode) => { mode = next; listeners.forEach(l => l()); };
@@ -45,7 +45,7 @@ export async function restoreThemeMode() {
   try {
     const saved = Platform.OS === 'web' ? localStorage.getItem(modeKey) : await SecureStore.getItemAsync(modeKey);
     if (!modeTouched && (saved === 'system' || saved === 'light' || saved === 'dark')) publish(saved);
-  } catch { /* Keep the dark appearance. */ }
+  } catch { /* Keep the light appearance. */ }
 }
 export function setThemeMode(next: ThemeMode) {
   modeTouched = true;
@@ -59,17 +59,11 @@ export function setThemeMode(next: ThemeMode) {
   void SecureStore.setItemAsync(modeKey, next).catch(() => undefined);
 }
 
-// Reference system (Schedule Management Platform): white cards (`paper`) on a white page in
-// light mode — separated only by a 1px pale-grey hairline (`edge`/`line`) and spacing, never
-// grey fills and never shadows. Charcoal primary and hero, coral selection accent, near-black
-// ink. `tile`/`chip` is the stronger pale-grey icon square/pill that sits on a white card.
-// Dark mode is Spotify-like black: near-black page, black/charcoal cards separated by tone
-// step and a dark hairline, white ink, muted grey secondary, white primary and coral accents, no shadows.
-const light = { dark: false, page: '#ffffff', paper: '#ffffff', tile: '#f2f2f2', chip: '#f2f2f2', chipInk: '#111111', ink: '#111111', muted: '#5a5a5a', subtle: '#636363', line: '#e4e4e4', focus: '#ff6b3d', cta: '#212121', ctaInk: '#ffffff', success: '#178a5b', danger: '#c93a22' };
-const dark = { dark: true, page: '#181818', paper: '#282828', tile: '#363636', chip: '#363636', chipInk: '#ffffff', ink: '#ffffff', muted: '#b3b3b3', subtle: '#a7a7a7', line: '#404040', focus: '#ff8a5c', cta: '#ffffff', ctaInk: '#111111', success: '#55c48d', danger: '#ff8a70' };
-export const white = '#ffffff';
-/** White fill used for the selected segment/chip on dark business screens, with navy ink. */
-export const labelledTabColors = { fill: '#ffffff', ink: '#111111', inactive: white };
+// The whole palette lives here. Light: indigo header, blue buttons, links and selection, off-white page, white cards, near-black text.
+// Dark: near-black page, dark cards, the same blue buttons, and the header a step deeper. `soft`/`softLine` is the pale highlighted tile.
+// `tile`/`chip` is the quiet fill that sits on a card; `accent` marks what is selected or open.
+const light = { dark: false, page: '#f6f6f9', paper: '#ffffff', tile: '#ededf2', chip: '#ededf2', chipInk: '#17171c', ink: '#17171c', muted: '#5c5c68', subtle: '#666672', line: '#e3e3ea', focus: '#2563eb', cta: '#2563eb', ctaInk: '#ffffff', primary: '#2563eb', accent: '#2563eb', accentInk: '#ffffff', soft: '#e8f0ff', softLine: '#c0d5fd', header: '#5354e0', headerMuted: '#e9e9ff', success: '#15803d', danger: '#c93a22' };
+const dark = { dark: true, page: '#0f0f14', paper: '#1c1c24', tile: '#2a2a35', chip: '#2a2a35', chipInk: '#ffffff', ink: '#ffffff', muted: '#b8b8c6', subtle: '#a9a9b8', line: '#383845', focus: '#7fb0ff', cta: '#2563eb', ctaInk: '#ffffff', primary: '#7fb0ff', accent: '#7fb0ff', accentInk: '#17171c', soft: '#1d2c4d', softLine: '#345086', header: '#4041b8', headerMuted: '#e0e0fb', success: '#55c48d', danger: '#ff8a70' };
 export const BusinessStyle = createContext<VerticalConfig | null>(null);
 /** True inside a business's dark focal band: text and lines switch to the band's ink. */
 export const OnBand = createContext(false);
@@ -92,20 +86,15 @@ export function useTheme() {
 function buildTheme(base: Base, design: VerticalConfig | null, onBand: boolean) {
   const theme = {
     ...base,
-    ...design?.palette?.[base.dark ? 'dark' : 'light'],
     /** Business screens: sheets use the page colour. Cards are flat fills with a 1px edge in both modes. */
     flat: !!design,
-    page: design ? base.dark ? design.darkPage : design.page : base.page,
-    paper: design ? base.dark ? design.darkSurface : design.surface : base.paper,
     cardRadius: design?.radius ?? radius,
     buttonRadius: design?.buttonRadius ?? 12,
     display: design?.display,
     heading: { ...type.heading, ...design?.heading } as TextStyle,
     bodySize: design?.bodySize ?? 16,
-    // On dark pages a black primary would vanish, so it becomes the page ink.
-    primary: base.dark ? '#ffffff' : '#212121',
     onBand,
-    /** 1px hairline, no shadow: pale-grey on white (light), dark charcoal on black cards (dark). */
+    /** 1px hairline, no shadow: pale grey in light, dark grey in dark. */
     edge: { borderWidth: 1, borderColor: base.line } as ViewStyle,
   };
   if (!onBand || !design) return theme;
@@ -130,7 +119,7 @@ function relativeLuminance(hex: string) {
   return 0.2126 * linearChannel(n >> 16) + 0.7152 * linearChannel((n >> 8) & 255) + 0.0722 * linearChannel(n & 255);
 }
 
-const darkInk = '#0b0b0c';
+const darkInk = '#111111';
 const darkInkLuminance = relativeLuminance(darkInk);
 
 export function isDark(hex: string) {

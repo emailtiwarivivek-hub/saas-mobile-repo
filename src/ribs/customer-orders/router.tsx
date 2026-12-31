@@ -1,9 +1,7 @@
-import { createElement, memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Star } from '../../icons';
-import { SolidChat, SolidReceipt } from '../../solid-icons';
 import { statusFill } from '../../verticals';
 import { StatusPill } from '../customer-home/home/parcels';
-import Svg, { Path } from 'react-native-svg';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../text';
 import { Action, EmptyState, Pressable, Card, ConfirmDialog, DateGroupCard, DetailSheet, FilterChip, LedgerRow, ListPage, Notice, SearchField } from '../../ui';
@@ -13,7 +11,6 @@ import type { OrderSummary } from '../../lib/portal';
 import { ApiError, message } from '../../lib/api';
 import { buildReceiptHtml, pdfLabel, shareReceipt, type ReceiptLine } from '../../lib/receipt';
 import { openWebPage } from '../../lib/web';
-import { iconFor } from '../customer-menu/router';
 import { groupByDay, type DayGroup } from '../customer-home/home/shared';
 import { openOrder, type Portal } from '../customer-home/interactor';
 
@@ -99,16 +96,6 @@ function TrackingBar({ status }: { status: keyof typeof stageLabels }) {
     </View>)}
   </View>;
 }
-/** The business's square badge: its art in Blade blue on a pale tile. */
-function Badge({ rib, size = 48 }: { rib: Portal; size?: number }) {
-  const c = useTheme();
-  return <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
-    style={{ width: size, height: size, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
-    <Svg width={size * 0.62} height={size * 0.6} viewBox="0 0 44 42">
-      <Path d={rib.config.art} fill="none" stroke={c.primary} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
-    </Svg>
-  </View>;
-}
 function Line({ name, value, strong, color }: { name: string; value: string; strong?: boolean; color?: string }) {
   const c = useTheme();
   return <View style={[row, { minHeight: 38, borderTopWidth: 1, borderColor: c.line }]}>
@@ -136,7 +123,6 @@ function Ticket({
   if (!open) {
     const card = <Card style={{ paddingVertical: 12, gap: 12 }}>
       <View style={[row, { gap: 12 }]}>
-        <Badge rib={rib} size={40} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[type.text, type.mono, { fontWeight: '600', color: cancelled ? c.muted : c.ink }]}>#{order.number}</Text>
           <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>{when}</Text>
@@ -157,7 +143,6 @@ function Ticket({
     <View>
       <Card style={{ padding: 16, gap: 0 }}>
         <View style={[row, { gap: 16, paddingBottom: 16 }]}>
-          <Badge rib={rib} />
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={[type.heading, type.mono, { fontSize: 18, lineHeight: 24, color: c.ink }]}>#{order.number}</Text>
             <Text style={[type.text, { color: c.muted }]}>{when}</Text>
@@ -223,8 +208,6 @@ const OrderLedgerRow = memo(function OrderLedgerRow({
   return (
     <Entrance>
       <LedgerRow
-        icon={<SolidReceipt size={18} color={color} />}
-        iconColor={color}
         title={title}
         meta={time}
         amount={amount}
@@ -314,9 +297,6 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
         <Text style={[type.label, { color: c.muted }]}>{count} {count === 1 ? 'item' : 'items'}</Text>
       </View>
       {order.items.map((item, i) => <View key={i} style={[row, { gap: 12, alignItems: 'flex-start' }]}>
-        <View style={{ width: 52, height: 52, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile, ...c.edge }}>
-          {createElement(iconFor(item.name), { size: 24, color: c.primary })}
-        </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[type.text, { color: c.ink, fontWeight: '500' }]}>{item.name}</Text>
           {(!!item.options || item.free_qty > 0) && <Text style={[type.label, { fontWeight: '400', color: c.muted }]}>
@@ -329,7 +309,6 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
       </View>)}
     </Card>
     {!!order.note && <Card style={[row, { alignItems: 'flex-start' }]}>
-      <SolidChat size={18} color={c.primary} />
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={[type.label, { color: c.muted }]}>Note for the kitchen</Text>
         <Text style={[type.text, { color: c.ink }]}>{order.note}</Text>

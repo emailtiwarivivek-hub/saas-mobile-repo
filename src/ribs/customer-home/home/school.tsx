@@ -7,7 +7,6 @@ import { Entrance, CountUp, RefreshRow } from '../../../motion';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 import { Text } from '../../../text';
-import { SolidBook, SolidCalendar, SolidWallet } from '../../../solid-icons';
 import { message } from '../../../lib/api';
 import type { Due, Home, Homework, Lesson } from '../../../lib/portal';
 import { buildReceiptHtml, sharedLabel, shareLabel, shareReceipt } from '../../../lib/receipt';
@@ -15,11 +14,10 @@ import { Action, EmptyState, Pressable, Card, Checkbox, Copy, DetailSheet, HeroF
 import { hiddenFigure, space, type, useBalanceHidden, useTheme } from '../../../theme';
 import { showToast } from '../../../toast';
 import { RequestActions } from '../../customer-notifications/router';
-import { Figures, Section } from '../view';
+import { Hero, Section } from '../view';
 import { type Portal } from '../interactor';
 import { dueText, lessonsOn, shortDay, total } from './shared';
 import { SoftBarChart, TrendAreaChart } from './chart';
-import { BusinessArt } from './art';
 import { PayDue, payable } from './pay';
 import { Deck, DeckPill, type DeckCard } from './deck';
 
@@ -91,7 +89,7 @@ export function TimetableRouter({ rib, home, day = null }: { rib: Portal; home: 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayStrip}>
           {days.map((d) => {
             const isSelected = d.weekday === active.weekday;
-            const fg = isSelected ? '#111111' : c.ink;
+            const fg = isSelected ? c.accentInk : c.ink;
             const isToday = d.weekday === today;
             return (
               <View key={d.weekday} style={styles.daySlot}>
@@ -102,7 +100,7 @@ export function TimetableRouter({ rib, home, day = null }: { rib: Portal; home: 
                   accessibilityLabel={`${d.name}${isToday ? ', today' : ''}, ${d.lessons.length} ${d.lessons.length === 1 ? 'lesson' : 'lessons'}`}
                   onPress={() => setPicked(d.weekday)}
                   style={[styles.dayCell, {
-                    backgroundColor: isSelected ? '#ff6b3d' : d.lessons.length ? c.chip : c.paper, borderWidth: isSelected || d.lessons.length ? 0 : 1,
+                    backgroundColor: isSelected ? c.accent : d.lessons.length ? c.chip : c.paper, borderWidth: isSelected || d.lessons.length ? 0 : 1,
                     borderColor: isSelected || isToday ? c.primary : c.line,
                   }]}
                 >
@@ -208,7 +206,6 @@ export function FeesRouter({ rib, home }: { rib: Portal; home: Home }) {
         revisions={home.fee_schedules}
         rows={home.fee_schedules?.map((f) => (
           <LedgerRow key={f.title + '/' + f.next_due_on}
-            icon={<SolidWallet size={18} color={c.chipInk} />} iconBg={c.chip}
             title={f.title}
             meta={'Next due ' + rib.date(f.next_due_on) + ' · Every ' + (f.every_months === 1 ? 'month' : f.every_months + ' months')}
             amount={hidden ? hiddenFigure : rib.money(f.amount)} />
@@ -444,7 +441,6 @@ export function SchoolHome({ rib, home, timetable, fees }: {
       return {
         id,
         title: lesson.subject,
-        icon: SolidBook,
         pill: <DeckPill label={status} />,
         status,
         stops: [
@@ -470,33 +466,32 @@ export function SchoolHome({ rib, home, timetable, fees }: {
   const feesDetail = !firstDue ? 'All clear' : firstDue < clock.day ? 'Overdue' : dueText(rib, firstDue);
   return (
     <>
+      <Hero place={rib.profile.business}
+        note={recorded + (recorded === 1 ? ' school day' : ' school days') + (onLeave ? ' · ' + onLeave + ' on leave' : '')}
+        lead={{ label: 'Attendance', value: attended !== null ? percent(attended) : '—', a11yValue: attended !== null ? percent(attended) : 'No attendance recorded',
+          detail: recorded > 0 ? recordedDays.map(day => <Copy key={day.on_date}>{rib.date(day.on_date)} · {attendanceLabels[day.status]}</Copy>) : undefined }}
+        items={[
+          { label: 'Lessons today', value: lessons.length, open: () => timetable() },
+          { label: 'Fees due', value: hidden ? hiddenFigure : rib.shortMoney(amount), a11yValue: hidden ? hiddenFigure : rib.money(amount), open: fees },
+          home.homework && { label: 'Homework', value: home.homework.filter(item => !item.done).length, a11yValue: home.homework.filter(item => !item.done).length + ' to do' },
+        ]} />
       <RequestActions rib={rib} first={[
-        { label: 'Timetable', detail: timetableDetail, icon: SolidCalendar, onPress: () => timetable() },
-        { label: 'Fees', detail: feesDetail, icon: SolidWallet, onPress: fees },
+        { label: 'Timetable', detail: timetableDetail, onPress: () => timetable() },
+        { label: 'Fees', detail: feesDetail, onPress: fees },
       ]} />
       <Entrance>
         <View style={[styles.inline, { justifyContent: 'space-between' }]}>
           <Text accessibilityRole="header" style={[c.heading, { color: c.ink }]}>Next lessons</Text>
           <SectionLink label="Full timetable" onPress={() => timetable()} />
         </View>
-        {cards.length ? <Deck layout={rib.config.layout} noun="lesson" cards={cards} /> :
+        {cards.length ? <Deck noun="lesson" cards={cards} /> :
           <Card style={styles.inline}>
-            <BusinessArt layout={rib.config.layout} width={96} />
             <View style={styles.body}>
               <Copy heading>No upcoming lessons</Copy>
               <Copy muted>No lessons scheduled.</Copy>
             </View>
           </Card>}
       </Entrance>
-      <Figures items={[
-        { label: 'Attendance', icon: SolidCalendar,
-          value: attended !== null ? <CountUp amount={attended} format={percent} /> : '—',
-          a11yValue: attended !== null ? percent(attended) : 'No attendance recorded',
-          caption: recorded + (recorded === 1 ? ' school day' : ' school days') + (onLeave ? ' · ' + onLeave + ' on leave' : ''),
-          detail: recorded > 0 ? recordedDays.map(day => <Copy key={day.on_date}>{rib.date(day.on_date)} · {attendanceLabels[day.status]}</Copy>) : undefined },
-        { label: 'Fees due', icon: SolidWallet, value: hidden ? hiddenFigure : <CountUp amount={amount} format={rib.shortMoney} />, a11yValue: hidden ? hiddenFigure : rib.money(amount),
-          caption: amount === 0 ? 'All clear' : (home.online_payment_available ? 'Pay online or at the ' : 'Pay at the ') + rib.config.desk, open: fees },
-      ]} />
       {attendance ? <AttendanceCard rib={rib} days={recordedDays} today={clock.day} /> : null}
       {home.exam_marks?.length ? <ExamMarks key={home.exam_marks[0].exam} marks={home.exam_marks} /> : null}
       <Section title="Today’s lessons" revisions={lessons}
@@ -514,11 +509,11 @@ export function SchoolHome({ rib, home, timetable, fees }: {
                 const isToday = i + 1 === today;
                 return (
                   <View key={name} accessible={false} style={[styles.weekCell, {
-                    backgroundColor: isToday ? '#ff6b3d' : count ? c.chip : c.paper, borderWidth: isToday || count ? 0 : 1,
+                    backgroundColor: isToday ? c.accent : count ? c.chip : c.paper, borderWidth: isToday || count ? 0 : 1,
                     borderColor: isToday ? c.primary : count ? c.chipInk : c.line,
                   }]}>
-                    <Text style={[type.caption, { color: isToday ? '#111111' : c.muted, fontWeight: '600' }]}>{name.slice(0, 3)}</Text>
-                    <Text style={[type.text, type.mono, { color: isToday ? '#111111' : count ? c.ink : c.subtle, fontWeight: '600' }]}>{count}</Text>
+                    <Text style={[type.caption, { color: isToday ? c.accentInk : c.muted, fontWeight: '600' }]}>{name.slice(0, 3)}</Text>
+                    <Text style={[type.text, type.mono, { color: isToday ? c.accentInk : count ? c.ink : c.subtle, fontWeight: '600' }]}>{count}</Text>
                   </View>
                 );
               })}

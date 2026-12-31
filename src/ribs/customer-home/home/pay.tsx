@@ -22,7 +22,7 @@ function usePaymentLink() {
     try {
       const { url } = await makeLink();
       try {
-        if (!/^https?:\/\//i.test(url)) throw new Error('not a web address');
+        if (!(__DEV__ ? /^https?:\/\//i : /^https:\/\//i).test(url)) throw new Error('not a web address');
         await Linking.openURL(url);
       } catch {
         setError('Couldn’t open the payment page in your browser. Please try again.');

@@ -7,7 +7,7 @@ import { IconButton } from '../../ui';
 import { IntroType } from '../../text';
 import { size, space, useTheme } from '../../theme';
 import { Sheet, useCloseSheet } from '../../motion';
-import { Artwork, introBackdrop, IntroBrand } from '../welcome/art';
+import { Artwork, IntroBrand } from '../welcome/art';
 
 export function AuthLayout({ children, back }: { children: ReactNode; back?: () => void }) {
   const c = useTheme();
@@ -20,7 +20,7 @@ export function AuthLayout({ children, back }: { children: ReactNode; back?: () 
     const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboard(false));
     return () => { show.remove(); hide.remove(); };
   }, [ios]);
-  return <View style={[styles.root, { backgroundColor: introBackdrop(c.dark) }]}>
+  return <View style={[styles.root, { backgroundColor: c.header }]}>
     <StatusBar style="light" />
     <KeyboardAvoidingView behavior={ios ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} style={styles.fill}>
     <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="never" alwaysBounceVertical={false} contentContainerStyle={styles.scrollContent}>
@@ -44,7 +44,7 @@ export function AuthLayout({ children, back }: { children: ReactNode; back?: () 
           paddingLeft: insets.left + 24,
           paddingRight: insets.right + 24,
           paddingBottom: keyboard ? 16 : Math.max(24, insets.bottom + 12),
-          backgroundColor: c.dark ? c.paper : '#ffffff',
+          backgroundColor: c.paper,
         }]}><IntroType.Provider value>{children}</IntroType.Provider></View>
       </Sheet>
     </ScrollView>

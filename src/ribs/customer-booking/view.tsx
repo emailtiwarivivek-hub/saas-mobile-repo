@@ -3,7 +3,6 @@ import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Minus, Plus } from '../../icons';
-import { SolidCalendar } from '../../solid-icons';
 import { message } from '../../lib/api';
 import type { Home, TableBooking, TableBookingInput } from '../../lib/portal';
 import { Entrance, EntranceGroup, RefreshRow } from '../../motion';
@@ -178,9 +177,6 @@ export function TableBookings({ rib, home }: { rib: Portal; home: Home }) {
       const upcoming = start.day > now.day || (start.day === now.day && start.time > now.time);
       return <Entrance key={booking.id}><RefreshRow revision={booking}><Card>
         <View style={styles.bookingRow}>
-          <View style={[styles.squareTile, { backgroundColor: c.tile, ...c.edge }]}>
-            <SolidCalendar size={20} color={c.primary} />
-          </View>
           <View style={styles.bookingBody}>
             <Copy heading>{booking.site}</Copy>
             <Text style={[type.label, type.mono, { fontWeight: '400', color: c.muted }]}>{bookingDetails(rib, booking)}</Text>

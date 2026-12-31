@@ -24,7 +24,11 @@ export class CustomerLoggedInInteractor extends Store<{ me: PortalMe | null; sel
   logout = async () => {
     if (this.state.busy) return;
     this.update({ busy: true, error: '' });
-    try { await this.deps.api.request('/api/portal/logout', 'POST', {}); await this.deps.session.clear(); }
+    try {
+      // Offline, the server can't be told, but this phone must still forget the session.
+      await this.deps.api.request('/api/portal/logout', 'POST', {}).catch(() => undefined);
+      await this.deps.session.clear();
+    }
     catch (e) { this.update({ error: message(e) }); }
     finally { this.update({ busy: false }); }
   };

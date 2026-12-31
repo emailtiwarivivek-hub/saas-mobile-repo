@@ -1,41 +1,29 @@
 /** The drawing on the get-started and sign-in screens: one counter ticket, presented plainly.
- *  The 3D business objects sit on the ticket like items on a receipt — no orbit, no pastel
- *  circles, no floating. The ticket carries the one signature move (the diagonal Blade cut,
- *  as on the deck focal card) and a perforated divider; everything else is flat and quiet. */
-import { QrCode } from '../../icons';
+ *  Words only, no pictures. The ticket carries the one signature move, the diagonal Blade cut. */
 import { useMemo, useState } from 'react';
 import { Animated, Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Art, type ArtName } from '../../art';
 import { Text } from '../../text';
 import { space, useTheme } from '../../theme';
 
 // A web loop marked for the native driver stops after one round.
 export const NATIVE = Platform.OS !== 'web';
-/** Pale blue ambience behind the ticket in light mode; the page colour in dark mode. */
-export const introBackdrop = (dark: boolean) => (dark ? '#181818' : '#212121');
 const TICKET_HEIGHT = 316;
 
-const places: { icon: ArtName; label: string }[] = [
-  { icon: 'cup', label: 'Café' }, { icon: 'cutlery', label: 'Restaurant' },
-  { icon: 'bell', label: 'Hotel' }, { icon: 'dumbbell', label: 'Gym' },
-  { icon: 'books', label: 'School' }, { icon: 'medicine', label: 'Pharmacy' },
-  { icon: 'parcel', label: 'Courier' },
-];
-const activity: { icon: ArtName; name: string; detail: string; status: string }[] = [
-  { icon: 'cup', name: 'Café order #248', detail: 'Pickup counter', status: 'Ready 9:47' },
-  { icon: 'dumbbell', name: 'HIIT class', detail: 'Coach Kabir', status: 'Booked · 7:00 AM' },
-  { icon: 'parcel', name: 'Parcel BL48291', detail: 'Koramangala', status: 'Out for delivery' },
+const places = ['Café', 'Restaurant', 'Hotel', 'Gym', 'School', 'Pharmacy', 'Courier'];
+const activity: { name: string; detail: string; status: string }[] = [
+  { name: 'Café order #248', detail: 'Pickup counter', status: 'Ready 9:47' },
+  { name: 'HIIT class', detail: 'Coach Kabir', status: 'Booked · 7:00 AM' },
+  { name: 'Parcel BL48291', detail: 'Koramangala', status: 'Out for delivery' },
 ];
 
-function Row({ icon, name, detail, status }: (typeof activity)[number]) {
+function Row({ name, detail, status }: (typeof activity)[number]) {
   const c = useTheme();
   return <View style={[styles.row, { borderBottomColor: c.line }]}>
-    <Art name={icon} size={40} />
     <View style={styles.rowText}>
       <Text numberOfLines={1} style={[styles.rowName, { color: c.ink }]}>{name}</Text>
       <Text numberOfLines={1} style={[styles.rowDetail, { color: c.muted }]}>{detail}</Text>
     </View>
-    <Text numberOfLines={1} style={[styles.rowStatus, { color: c.dark ? c.ink : '#111111' }]}>{status}</Text>
+    <Text numberOfLines={1} style={[styles.rowStatus, { color: c.ink }]}>{status}</Text>
   </View>;
 }
 
@@ -43,18 +31,13 @@ function Row({ icon, name, detail, status }: (typeof activity)[number]) {
 function TicketFace({ page }: { page: number }) {
   const c = useTheme();
   if (page === 0) return <View style={styles.grid}>
-    {places.map(({ icon, label }) => <View key={label} style={styles.place}>
-      <Art name={icon} size={52} /><Text style={[styles.placeLabel, { color: c.muted }]}>{label}</Text>
-    </View>)}
+    {places.map(label => <Text key={label} style={[styles.place, { color: c.ink }]}>{label}</Text>)}
   </View>;
   if (page === 1) return <View>{activity.map(row => <Row key={row.name} {...row} />)}</View>;
   return <View>
-    <View style={styles.pass}>
-      <QrCode size={76} color={c.ink} strokeWidth={1.6} />
-      <Text style={[styles.passLabel, { color: c.muted }]}>Show at the desk</Text>
-    </View>
-    <Row icon="wallet" name="Wallet balance" detail="Café and restaurant" status="₹1,250" />
-    <Row icon="bill" name="Term 2 fees" detail="School" status="Due 5 Jan" />
+    <Row name="Your pass" detail="Show at the desk" status="Ready" />
+    <Row name="Wallet balance" detail="Café and restaurant" status="₹1,250" />
+    <Row name="Term 2 fees" detail="School" status="Due 5 Jan" />
   </View>;
 }
 
@@ -77,14 +60,14 @@ export function Artwork({ swipe }: { swipe?: Animated.Value }) {
   return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden
     style={styles.stage} onLayout={event => setHeight(event.nativeEvent.layout.height)}>
     {fit ? <View style={[styles.ticket, {
-      width: 342, height: TICKET_HEIGHT, backgroundColor: c.dark ? c.paper : '#ffffff',
+      width: 342, height: TICKET_HEIGHT, backgroundColor: c.paper,
       left: (width - 342) / 2, top: (height - TICKET_HEIGHT) / 2, transform: [{ scale: fit }],
     }]}>
       {/* The Blade cut: one diagonal corner, backdrop-coloured so it reads as a cut in both modes. */}
-      <View style={[styles.cut, { backgroundColor: introBackdrop(c.dark) }]} />
+      <View style={[styles.cut, { backgroundColor: c.header }]} />
       <View style={styles.head}>
         <Text style={[styles.kicker, { color: c.muted }]}>BLADE</Text>
-        <View style={[styles.dot, { backgroundColor: '#ff6b3d' }]} />
+        <View style={[styles.dot, { backgroundColor: c.accent }]} />
       </View>
       {faces.map(page => <Animated.View key={page} style={[styles.face, {
         opacity: swipe
@@ -125,13 +108,10 @@ const styles = StyleSheet.create({
   faceTitle: { fontSize: 21, lineHeight: 27, fontWeight: '700', letterSpacing: -0.3 },
   perforation: { borderTopWidth: 1, borderStyle: 'dashed', marginVertical: space.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.md },
-  place: { width: '25%', alignItems: 'center', gap: 2 },
-  placeLabel: { fontSize: 11, lineHeight: 14, fontWeight: '500' },
+  place: { width: '50%', fontSize: 16, lineHeight: 24, fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm, borderBottomWidth: 1 },
   rowText: { flex: 1, minWidth: 0, gap: 1 },
   rowName: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
   rowDetail: { fontSize: 13, lineHeight: 17 },
   rowStatus: { fontSize: 13, lineHeight: 17, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  pass: { alignItems: 'center', gap: space.sm, paddingVertical: space.sm },
-  passLabel: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
 });

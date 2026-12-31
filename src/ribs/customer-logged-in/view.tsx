@@ -3,7 +3,6 @@ import { ArrowLeft, LogOut } from '../../icons';
 import { ActivityIndicator, BackHandler, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Ellipse } from 'react-native-svg';
 import { Sheet, useCloseSheet } from '../../motion';
 import { Action, Brand, IconButton, Notice } from '../../ui';
 import { size, space, useTheme } from '../../theme';
@@ -19,15 +18,11 @@ export function CustomerLoggedInView({ children, busy, error, back, logout, retr
     const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
     return () => sub.remove();
   }, [busy, logout]);
-  // Profile picking sits on the same illustrated header as Home (charcoal; black in dark mode),
-  // with the white sheet overlapping it below; Brand and the icon buttons read white on it.
-  return <View style={{ width: '100%', maxWidth: size.page, alignSelf: 'center', flex: 1, backgroundColor: logout ? (c.dark ? '#181818' : '#212121') : c.page }}>
+  // Profile picking sits on the same flat header as Home,
+  // with the sheet overlapping it below; Brand and the icon buttons read white on it.
+  return <View style={{ width: '100%', maxWidth: size.page, alignSelf: 'center', flex: 1, backgroundColor: logout ? c.header : c.page }}>
     {logout && <StatusBar style="light" />}
     {logout && <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: insets.top + space.lg, paddingHorizontal: space.lg, paddingBottom: space.lg, gap: space.md, overflow: 'hidden' }}>
-      <Svg pointerEvents="none" aria-hidden style={{ position: 'absolute', right: -30, top: -24 }} width={190} height={130} viewBox="0 0 190 130">
-        <Ellipse cx={140} cy={30} rx={85} ry={60} fill={c.dark ? '#282828' : '#2c2c2c'} />
-        <Circle cx={168} cy={92} r={30} fill="#ffffff" opacity={c.dark ? 0.08 : 0.12} />
-      </Svg>
       {back && <IconButton dark disabled={busy} label={backLabel} onPress={close}><ArrowLeft color="#fff" /></IconButton>}<Brand />
       <View style={{ flex: 1 }} /><IconButton dark disabled={busy} label="Sign out" onPress={logout}><LogOut color="#fff" /></IconButton>
     </View>}

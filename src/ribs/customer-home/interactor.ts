@@ -16,6 +16,7 @@ export function ordersOf(home?: Home) {
 export class CustomerHomeInteractor {
   readonly config;
   private readonly currencyFormat;
+  private readonly shortCurrencyFormat;
   private readonly dateFormat;
   private readonly clockFormat;
   private readonly calendarDateFormat = new Intl.DateTimeFormat(undefined, {
@@ -34,6 +35,7 @@ export class CustomerHomeInteractor {
   ) {
     this.config = verticalConfig(profile.vertical, profile.kind);
     this.currencyFormat = new Intl.NumberFormat(undefined, { style: 'currency', currency: profile.currency });
+    this.shortCurrencyFormat = new Intl.NumberFormat(undefined, { style: 'currency', currency: profile.currency, notation: 'compact', maximumFractionDigits: 1 });
     this.dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: profile.timezone });
     this.clockFormat = new Intl.DateTimeFormat('en-GB', {
       timeZone: profile.timezone,
@@ -74,8 +76,7 @@ export class CustomerHomeInteractor {
   menu = () => this.deps.api.request<Menu>(this.base + '/menu');
   money = (amount: number) => this.currencyFormat.format(amount);
   /** For the small figure tiles: exact, and short (₹1.5M) only from 1,00,000 so a figure never wraps. */
-  shortMoney = (amount: number) => Math.abs(amount) < 100000 ? this.money(amount) :
-    new Intl.NumberFormat(undefined, { style: 'currency', currency: this.profile.currency, notation: 'compact', maximumFractionDigits: 1 }).format(amount);
+  shortMoney = (amount: number) => Math.abs(amount) < 100000 ? this.money(amount) : this.shortCurrencyFormat.format(amount);
   date = (value: string) =>
     (value.length === 10 ? this.calendarDateFormat : this.dateFormat).format(new Date(value));
   /** Weekday, day and month of a calendar date, for day buttons. */

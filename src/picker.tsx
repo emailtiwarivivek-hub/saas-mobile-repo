@@ -1,6 +1,6 @@
 import { memo, useCallback } from 'react';
 import { Entrance, EntranceGroup, Refreshing, RefreshRow } from './motion';
-import { Card, EmptyState, Pressable, VerticalMark } from './ui';
+import { Card, EmptyState, Pressable } from './ui';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { Text } from './text';
 import { Check, ChevronRight } from './icons';
@@ -19,12 +19,11 @@ const ChoiceRow = memo(function ChoiceRow({ item, current, busy, choose }: {
   return <Entrance><RefreshRow revision={revision}>
     <Pressable accessibilityRole="button" disabled={busy} accessibilityState={{ selected: current, disabled: busy }} onPress={() => choose(item.id)}>
       <Card style={styles.row}>
-        <VerticalMark config={config} />
         <View style={styles.label}>
           <Text style={[type.text, { color: c.ink, fontWeight: '600' }]}>{item.name}</Text>
           <Text style={[type.label, { color: c.muted }]}>{config.name}{item.detail ? ' · ' + item.detail : ''}</Text>
         </View>
-        {current ? <Check size={20} color={c.dark ? config.tint : config.accent} /> : <ChevronRight size={20} color={c.muted} />}
+        {current ? <Check size={20} color={c.accent} /> : <ChevronRight size={20} color={c.muted} />}
       </Card>
     </Pressable>
   </RefreshRow></Entrance>;
