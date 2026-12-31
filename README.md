@@ -13,11 +13,11 @@ EXPO_PUBLIC_WEB_URL=https://blade.example.com
 
 On the Android emulator with `--localhost` or offline, set `EXPO_PUBLIC_API_URL=http://10.0.2.2:3000` in `.env.local`. Tracking links use the web origin, which defaults to the API origin.
 
-## Crash reporting
+## Error reports
 
-Set `EXPO_PUBLIC_SENTRY_DSN` in `.env.local` and restart Expo to enable Sentry. Leave it unset or empty to turn reporting off. Expo Go and web can report JavaScript errors. Crashes in native code require a real app build.
+Set `EXPO_PUBLIC_POSTHOG_KEY` (the project key, `phc_...`) in `.env.local` and restart Expo to send JavaScript errors to PostHog. For a project in the US also set `EXPO_PUBLIC_POSTHOG_HOST=https://us.i.posthog.com`. Leave the key out to turn reporting off. In PostHog's error tracking settings turn on **Enable exception autocapture**, or it ignores errors nobody caught. Only errors are sent, with a random id for each install, never what people do in the app. The web test target reports fewer errors than a phone and forgets unsent ones when it closes. Crashes in native code are not reported.
 
-For readable release traces, set `SENTRY_ORG`, `SENTRY_PROJECT` and the secret `SENTRY_AUTH_TOKEN` in the build environment so Sentry can upload source maps and debug symbols. Without the token the build skips the upload.
+For readable release traces, set `HOG_PERSONAL_API_KEY` (a service account key that may write error tracking), `HOG_PROJECT_ID` and `HOG_HOST=https://eu.posthog.com` in the build environment, and install the `hog` command there. The build then uploads the source maps. Without the upload key it skips them.
 
 ## Navigation
 

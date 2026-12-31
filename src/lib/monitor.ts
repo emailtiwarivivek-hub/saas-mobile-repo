@@ -1,49 +1,32 @@
-import { ApiError } from './apiError';
+import { Platform } from 'react-native';
 import { cleanEvent } from './cleanEvent';
 
-let capture: typeof import('@sentry/react-native').captureException | undefined;
+let capture: ((error: unknown) => void) | undefined;
 
 export function startMonitoring() {
-  if (!process.env.EXPO_PUBLIC_SENTRY_DSN || capture) return;
+  if (!process.env.EXPO_PUBLIC_POSTHOG_KEY || capture) return;
 
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- load synchronously only with a DSN
-  const Sentry: typeof import('@sentry/react-native') = require('@sentry/react-native');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- load synchronously only with a key
+  const { PostHog }: typeof import('posthog-react-native') = require('posthog-react-native');
   let sent = 0;
-  Sentry.init({
-    dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
-    environment: __DEV__ ? 'development' : 'production',
-    enableNativeNagger: false,
-    sendDefaultPii: false,
-    sendClientReports: false,
-    enableAutoSessionTracking: false,
-    enableAutoPerformanceTracing: false,
-    enableWatchdogTerminationTracking: false,
-    enableAppHangTracking: false,
-    enableNdkAppHangTracking: false,
-    enableLogs: false,
-    enableMetrics: false,
-    attachScreenshot: false,
-    attachViewHierarchy: false,
-    enableMemoryIntrospection: false,
-    maxBreadcrumbs: 0,
-    enableAutoBreadcrumbTracking: false,
-    enableNetworkBreadcrumbs: false,
-    enableNetworkEventBreadcrumbs: false,
-    enableActivityLifecycleBreadcrumbs: false,
-    enableAppLifecycleBreadcrumbs: false,
-    enableSystemEventBreadcrumbs: false,
-    enableAppComponentBreadcrumbs: false,
-    // Native crashes bypass JS beforeSend. Discard sensitive native messages
-    // there while letting JS messages through to the scrubber below.
-    ignoreErrors: [/.*(?:@|:\/\/|[a-fA-F\d]{8}-(?:[a-fA-F\d]{4}-){3}[a-fA-F\d]{12}|\d(?:[\s+-]*\d){5,}).*/],
-    integrations: defaults => defaults.filter(i => !['Breadcrumbs', 'HttpContext', 'InboundFilters'].includes(i.name)),
-    beforeSend(event, hint) {
-      if (hint.originalException instanceof ApiError || sent >= 10) return null;
-      sent++;
-      return cleanEvent(event);
+  const posthog = new PostHog(process.env.EXPO_PUBLIC_POSTHOG_KEY, {
+    host: process.env.EXPO_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com',
+    errorTracking: { autocapture: { uncaughtExceptions: true, unhandledRejections: true, console: false } },
+    flushAt: 1, // send at once instead of in groups
+    persistence: Platform.OS === 'web' ? 'memory' : 'file', // on a phone, a crash is saved and sent at the next start
+    // Errors only: nothing about what people do in the app.
+    captureAppLifecycleEvents: false,
+    disableRemoteFeatureFlags: true,
+    disableSurveys: true,
+    setDefaultPersonProperties: false,
+    personProfiles: 'never',
+    before_send(event) {
+      const cleaned = sent < 10 ? cleanEvent(event) : null;
+      if (cleaned) sent++;
+      return cleaned;
     },
   });
-  capture = Sentry.captureException;
+  capture = error => posthog.captureException(error);
 }
 
 export function report(error: unknown) {

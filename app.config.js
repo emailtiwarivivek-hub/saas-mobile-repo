@@ -1,4 +1,4 @@
-// Sentry's build steps (they upload source maps) only when crash reports are on, so other builds need no Sentry account.
-module.exports = ({ config }) => process.env.EXPO_PUBLIC_SENTRY_DSN
-  ? { ...config, plugins: [...config.plugins, ['@sentry/react-native', { disableAutoUpload: !process.env.SENTRY_AUTH_TOKEN }]] }
+// PostHog's build step uploads source maps. It fails a build without a login, so it runs only when there is an upload key.
+module.exports = ({ config }) => process.env.EXPO_PUBLIC_POSTHOG_KEY && process.env.HOG_PERSONAL_API_KEY
+  ? { ...config, plugins: [...config.plugins, 'posthog-react-native/expo'] }
   : config;
