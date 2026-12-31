@@ -29,6 +29,7 @@ import Svg, { Circle, Ellipse } from 'react-native-svg';
 import { ReminderSync } from '../customer-reminders/sync';
 import type { buildCustomerHome } from './builder';
 import { openOrder, ordersOf, shipmentLabel } from './interactor';
+import { usePaymentLink } from './home/pay';
 import { FoodFigures, FoodHome, orderedNames } from './home/food';
 import { GymHome } from './home/gym';
 import { FeesRouter, SchoolHome, TimetableRouter } from './home/school';
@@ -143,11 +144,15 @@ export function CustomerHomeRouter({
       setRefreshing(false);
     }
   };
-  const placed = (order: { number: number }) => {
+  const payment = usePaymentLink();
+  const placed = (order: { number: number; token: string }, payOnline: boolean) => {
     setReceipt(order.number);
     setTrackingError('');
     select('Home');
     void home.refetch();
+    if (payOnline) void payment.open(() => rib.payOrder(order.token)).then((opened) => {
+      if (!opened) showToast('Order placed, but the payment page didn’t open. Open the order to pay, or pay at the counter.', true);
+    });
   };
   const selectedOutlet = menu.data?.outlets.find((o) => o.outlet_id === outlet) ?? menu.data?.outlets[0];
   const reorderOrder = (order: OrderSummary) => {
@@ -249,6 +254,8 @@ export function CustomerHomeRouter({
         rib={rib}
         flow={flow}
         menu={menu.data}
+        wallet={data?.wallet_balance ?? 0}
+        online={!!data?.online_payment_available}
         initialItem={requestedItem}
         initialCategory={requestedCategory}
         consumeInitialItem={() => { requestItem(null); requestCategory(null); }}
@@ -267,6 +274,7 @@ export function CustomerHomeRouter({
       <CustomerOrdersRouter
         rib={rib}
         orders={orders}
+        online={!!data.online_payment_available}
         initialOrder={requestedOrder}
         consumeInitialOrder={() => requestOrder(null)}
         orderFood={() => select('Order')}

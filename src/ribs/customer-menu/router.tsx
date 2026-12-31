@@ -8,7 +8,7 @@ import {
   Leaf, Percent, Pizza, Salad, Sandwich, Soup, Star, Tag, Wine,
 } from '../../icons';
 import { AddStepper, Checkbox, EmptyState, Pressable, Action, Card, Chip, Copy, DetailSheet, FilterChip, HeroFigure, ListPage, Notice, SearchField } from '../../ui';
-import { space, type, useTheme } from '../../theme';
+import { space, type, useBalanceHidden, useTheme } from '../../theme';
 import type { Menu, PlaceOrderResponse } from '../../lib/portal';
 import type { Portal } from '../customer-home/interactor';
 import { SolidFood, SolidReceipt } from '../../solid-icons';
@@ -17,7 +17,7 @@ import { useStore } from '../core';
 import {
   MenuInteractor, cartTotals, favouritesKey, isItemInPeriod, itemMealPeriodName, lineTotal, outletTags, parseFavourites,
   quantityLimitError, resolveMealPeriod, tagLabel, trimFavourites, unit, validOptionIds,
-  type Favourite, type Item, type Outlet,
+  type Favourite, type Item, type Outlet, type PayWith,
 } from './interactor';
 
 const sameOptionIds = (a: readonly string[], b: readonly string[]) => {
@@ -419,24 +419,36 @@ function BillRow({ label, value, strong, icon }: { label: string; value: string;
   );
 }
 
+const payLabels: Record<PayWith, string> = { counter: 'At the counter', online: 'Online', wallet: 'Wallet' };
+const waysToPay = (outlet: Outlet, wallet: number, online: boolean): PayWith[] => outlet.payment_mode !== 'cash' ? []
+  : ['counter', ...(online ? ['online' as const] : []), ...(wallet > 0 ? ['wallet' as const] : [])];
+
 function CartSheet({
   rib,
   flow,
   outlet,
+  wallet,
+  online,
   close,
   placed,
 }: {
   rib: Portal;
   flow: MenuInteractor;
   outlet: Outlet;
+  wallet: number;
+  online: boolean;
   close: () => void;
-  placed: (r: PlaceOrderResponse) => void;
+  placed: (r: PlaceOrderResponse, payOnline: boolean) => void;
 }) {
   const c = useTheme();
   const { cart, busy, error } = useStore(flow);
   const terms = outlet.pages.filter((p) => p.is_terms);
   const { subtotal, tax, total } = cartTotals(cart.lines);
   const shake = useBump(error, true);
+  const hidden = useBalanceHidden();
+  const ways = waysToPay(outlet, wallet, online);
+  // The wallet may have been emptied, or online payment switched off, since it was picked.
+  const pay = ways.includes(cart.pay) ? cart.pay : 'counter';
   const count = cart.lines.reduce((sum, line) => sum + line.qty, 0);
   return (
     <DetailSheet close={close} locked={busy}>
@@ -453,7 +465,7 @@ function CartSheet({
                   <View style={{ flex: 1 }}>
                     <Text numberOfLines={1} style={{ fontSize: 16, lineHeight: 21, fontWeight: '600', color: c.ink }}>Your order from {outlet.outlet}</Text>
                     <Text style={{ fontSize: 12, lineHeight: 16, color: c.muted }}>
-                      {count} {count === 1 ? 'item' : 'items'} · {outlet.payment_mode === 'cash' ? 'Pay at the counter' : 'Charge to account'}
+                      {count} {count === 1 ? 'item' : 'items'}{ways.length > 1 ? '' : ' · ' + (outlet.payment_mode === 'cash' ? 'Pay at the counter' : 'Charge to account')}
                     </Text>
                   </View>
                 </View>
@@ -515,6 +527,19 @@ function CartSheet({
                   );
                 })}
             </Card>
+            {ways.length > 1 && <Card>
+              <Text accessibilityRole="header" style={{ fontSize: 16, lineHeight: 21, fontWeight: '600', color: c.ink }}>How would you like to pay?</Text>
+              <View style={wrap}>
+                {ways.map((way) => (
+                  <Chip key={way} label={way === 'wallet' && !hidden ? 'Wallet · ' + rib.money(wallet) : payLabels[way]} selected={pay === way}
+                    onPress={busy ? undefined : () => flow.change({ pay: way })} />
+                ))}
+              </View>
+              <Copy muted>{pay === 'online' ? 'We place your order, then open a secure payment page in your browser.'
+                : pay === 'counter' ? 'Pay at the counter when you get your order.'
+                : wallet < total ? 'Your wallet may not cover this order. Top it up, or pay another way.'
+                : 'Taken from your wallet when you place the order.'}</Copy>
+            </Card>}
             {terms.map((p) => (
               <Card key={p.id}>
                 <Copy heading>{p.title}</Copy>
@@ -545,8 +570,8 @@ function CartSheet({
         </View>
         <Action primary label={busy ? 'Placing order' : 'Place order'} loading={busy} disabled={cart.lines.length === 0}
           onPress={async () => {
-            const receipt = await flow.place(outlet, rib.clock());
-            if (receipt) placed(receipt);
+            const receipt = await flow.place(outlet, rib.clock(), pay);
+            if (receipt) placed(receipt, pay === 'online');
           }}
         />
       </View>
@@ -613,6 +638,8 @@ export function CustomerMenuRouter({
   rib,
   flow,
   menu,
+  wallet,
+  online,
   placed,
   refresh,
   refreshing,
@@ -626,7 +653,10 @@ export function CustomerMenuRouter({
   initialCategory?: string | null;
   consumeInitialItem: () => void;
   menu: Menu;
-  placed: (r: PlaceOrderResponse) => void;
+  /** What is in the customer's wallet, and whether the business takes online payment. */
+  wallet: number;
+  online: boolean;
+  placed: (r: PlaceOrderResponse, payOnline: boolean) => void;
   refresh: () => void;
   refreshing: boolean;
   /** Shown above the outlet and grid, e.g. the live order on Home. */
@@ -929,7 +959,7 @@ export function CustomerMenuRouter({
                   <View style={rowStyle}>
                     <View style={{ width: 8, height: 8, borderRadius: 4, borderCurve: 'continuous', backgroundColor: outlet.open ? c.success : c.muted }} />
                     <Text numberOfLines={1} style={{ flex: 1, fontSize: 12, lineHeight: 16, color: c.muted }}>
-                      {selected && activeFilter.kind !== 'usuals' ? outlet.outlet + ' · ' : ''}{outlet.open ? 'Open' : 'Closed'} · {outlet.payment_mode === 'cash' ? 'Pay at the counter' : 'Charge to account'}
+                      {selected && activeFilter.kind !== 'usuals' ? outlet.outlet + ' · ' : ''}{outlet.open ? 'Open' : 'Closed'}{waysToPay(outlet, wallet, online).length > 1 ? '' : ' · ' + (outlet.payment_mode === 'cash' ? 'Pay at the counter' : 'Charge to account')}
                     </Text>
                   </View>
                 </View>
@@ -1089,10 +1119,12 @@ export function CustomerMenuRouter({
           rib={rib}
           flow={flow}
           outlet={outlet}
+          wallet={wallet}
+          online={online}
           close={() => showCart(false)}
-          placed={(receipt) => {
+          placed={(receipt, payOnline) => {
             showCart(false);
-            placed(receipt);
+            placed(receipt, payOnline);
           }}
         />
       )}

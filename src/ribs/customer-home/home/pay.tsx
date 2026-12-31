@@ -9,7 +9,7 @@ import { FitnessField } from '../../customer-fitness/view';
 import type { Portal } from '../interactor';
 
 // Home reloads by itself when the app comes back to the front, so the new balance shows after paying.
-function usePaymentLink() {
+export function usePaymentLink() {
   const busyRef = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -38,6 +38,15 @@ function usePaymentLink() {
     }
   }
   return { busy, error, setError, open };
+}
+
+export function PayOrder({ rib, number, token }: { rib: Portal; number: number; token: string }) {
+  const { busy, error, open } = usePaymentLink();
+  return <View style={{ gap: space.sm }}>
+    <Action primary label="Pay online" accessibilityLabel={'Pay order ' + number + ' online'} loading={busy} onPress={() => void open(() => rib.payOrder(token))} />
+    <Notice text={error} />
+    <Copy muted>Opens a secure payment page in your browser. You can also pay at the counter.</Copy>
+  </View>;
 }
 
 /** A due too small for an online payment (under ₹1) has no button. */

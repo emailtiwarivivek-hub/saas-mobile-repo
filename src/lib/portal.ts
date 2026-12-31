@@ -51,7 +51,7 @@ export type OrderSummary = {
   tax?: number;
   total: number;
   to_pay?: number; // Total minus the meal allowance and points used
-  payment_mode?: 'cash' | 'card' | 'upi' | 'wallet' | 'account';
+  payment_mode?: 'cash' | 'card' | 'upi' | 'wallet' | 'account' | 'online';
   created_at: Timestamp;
   items: {
     name: string;
@@ -140,7 +140,7 @@ export type Pass = {
 };
 
 export type Home = {
-  online_payment_available?: boolean; // Dues and wallet top-ups can be paid online
+  online_payment_available?: boolean; // Dues, wallet top-ups and food orders can be paid online
   notices?: Notice[]; // Newest first
   homework?: Homework[]; // School student: due soonest first, plus the last 14 days
   table_bookings?: TableBooking[]; // Cafe and restaurant: upcoming, soonest first
@@ -335,6 +335,7 @@ export type PlaceOrderRequest = {
   coupon_code?: string;
   fields?: Record<string, string>; // Menu field key → answer
   agree_terms?: boolean;
+  pay_with?: 'wallet'; // Left out: at the counter, or online once the order is placed
 };
 
 export type PlaceOrderResponse = { number: number; total: number; token: string };

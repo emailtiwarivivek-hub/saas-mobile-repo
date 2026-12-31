@@ -237,8 +237,9 @@ export function validOptionIds(item: Item, optionIds: readonly string[]): string
   });
   return ok ? unique : null;
 }
-type Cart = { lines: Line[]; note: string; coupon: string; fields: Record<string, string>; agree: boolean };
-const empty = (): Cart => ({ lines: [], note: '', coupon: '', fields: {}, agree: false });
+export type PayWith = 'counter' | 'online' | 'wallet';
+type Cart = { lines: Line[]; note: string; coupon: string; fields: Record<string, string>; agree: boolean; pay: PayWith };
+const empty = (): Cart => ({ lines: [], note: '', coupon: '', fields: {}, agree: false, pay: 'counter' });
 export class MenuInteractor extends Store<{
   cart: Cart; outlet: string; busy: boolean; error: string;
   tokens: Record<number, string>; pending: PlaceOrderResponse | null;
@@ -279,7 +280,7 @@ export class MenuInteractor extends Store<{
     else this.change({ lines: this.state.cart.lines.map((l, i) => (i === index ? { ...l, qty: Math.min(100, qty) } : l)) });
   };
   remove = (index: number) => this.change({ lines: this.state.cart.lines.filter((_, i) => i !== index) });
-  place = async (outlet: Outlet, clock?: { day: string; time: string }): Promise<PlaceOrderResponse | undefined> => {
+  place = async (outlet: Outlet, clock?: { day: string; time: string }, pay: PayWith = 'counter'): Promise<PlaceOrderResponse | undefined> => {
     const { cart, busy } = this.state;
     if (busy) return;
     const items = new Map(outlet.items.map((item) => [item.id, item]));
@@ -337,6 +338,7 @@ export class MenuInteractor extends Store<{
       coupon_code: cart.coupon.trim() || undefined,
       fields: Object.fromEntries(Object.keys(cart.fields).sort().map((key) => [key, cart.fields[key]])),
       agree_terms: cart.agree || undefined,
+      pay_with: pay === 'wallet' ? pay : undefined,
     };
     const json = JSON.stringify(body);
     const attempts = this.attempts.get(outlet.outlet_id) ?? new Map<string, string>();

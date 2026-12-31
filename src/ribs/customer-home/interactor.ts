@@ -70,6 +70,7 @@ export class CustomerHomeInteractor {
   cancelOrder = (number: number) =>
     this.deps.api.request<{ status: 'cancelled' }>(this.base + '/orders/' + number + '/cancel', 'POST');
   payBill = (id: string) => this.deps.api.request<{ url: string }>(this.base + '/bills/' + encodeURIComponent(id) + '/payment_link', 'POST');
+  payOrder = (token: string) => this.deps.api.request<{ url: string }>('/api/public/feedback/' + encodeURIComponent(token) + '/pay', 'POST');
   topUp = (amount_paise: number) => this.deps.api.request<{ url: string }>(this.base + '/wallet/payment_link', 'POST', { amount_paise });
   menu = () => this.deps.api.request<Menu>(this.base + '/menu');
   money = (amount: number) => this.currencyFormat.format(amount);

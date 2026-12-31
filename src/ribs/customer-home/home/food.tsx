@@ -35,7 +35,7 @@ export function FoodFigures({ rib, home, orders, outlet, hotel, orderHistory }: 
   const rows = (charges?: StayCharge[]) => charges?.map(charge => (
     <Copy key={charge.number}>#{charge.number} · {money(charge.amount)} · {rib.timestamp(charge.created_at)}</Copy>
   ));
-  const payment = outlet ? outlet.payment_mode === 'account' ? 'Charge to account' : 'Pay at the counter' : undefined;
+  const payment = outlet ? outlet.payment_mode === 'account' ? 'Charge to account' : home.online_payment_available || home.wallet_balance ? undefined : 'Pay at the counter' : undefined;
   const today = rib.clock().day;
   const checkOut = calendarDay(rib, stay?.check_out);
   const nights = checkOut ? dayDiff(checkOut, today) : undefined;
@@ -524,7 +524,7 @@ export function FoodHome({
   const figure = balance ?? home.spend_by_month?.find(entry => entry.month === month)?.amount;
   const points = home.points_balance;
   const pointsLabel = points == null ? undefined : hidden ? hiddenFigure : points + ' pts';
-  const payment = outlet ? outlet.payment_mode === 'account' ? 'Charged to account' : 'Pay at counter' : undefined;
+  const payment = outlet ? outlet.payment_mode === 'account' ? 'Charged to account' : home.online_payment_available || home.wallet_balance ? undefined : 'Pay at counter' : undefined;
   const hasWalletCard = !hotel && (live.length > 0 || figure != null || points != null);
   const cards: DeckCard[] = live.slice(0, 3).map(order => {
     const status = shipmentLabel(order.status);

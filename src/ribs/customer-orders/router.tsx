@@ -14,12 +14,13 @@ import { ApiError, message } from '../../lib/api';
 import { buildReceiptHtml, pdfLabel, shareReceipt, type ReceiptLine } from '../../lib/receipt';
 import { openWebPage } from '../../lib/web';
 import { iconFor } from '../customer-menu/router';
+import { PayOrder } from '../customer-home/home/pay';
 import { groupByDay, type DayGroup } from '../customer-home/home/shared';
 import { openOrder, type Portal } from '../customer-home/interactor';
 
 const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-const paymentLabels = { cash: 'Cash', card: 'Card', upi: 'UPI', wallet: 'Wallet', account: 'Account' } as const;
+const paymentLabels = { cash: 'Cash', card: 'Card', upi: 'UPI', wallet: 'Wallet', account: 'Account', online: 'Online' } as const;
 
 function receiptErrorText(error: unknown, fallback: string) {
   return error instanceof Error && error.message ? error.message : fallback;
@@ -279,7 +280,7 @@ function OrderReceipt({ rib, order }: { rib: Portal; order: OrderSummary }) {
   );
 }
 
-function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: OrderSummary; token?: string; reorder?: () => void }) {
+function DetailTicket({ rib, order, token, online, reorder }: { rib: Portal; order: OrderSummary; token?: string; online: boolean; reorder?: () => void }) {
   const c = useTheme();
   const hidden = useBalanceHidden();
   const money = (amount: number) => hidden ? hiddenFigure : rib.money(amount);
@@ -293,6 +294,8 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
   const count = order.items.reduce((n, item) => n + item.qty, 0);
   // Only cash is still owed, and only until the order is handed over.
   const toPay = openOrder(order) && order.payment_mode === 'cash' ? order.to_pay : undefined;
+  const prepaid = order.payment_mode === 'online' ? cancelled ? 'You paid online. The business will send your money back.' : 'Paid online'
+    : order.payment_mode === 'wallet' ? cancelled ? 'The money is back in your wallet.' : 'Paid from your wallet' : '';
   const covered = toPay === undefined ? 0 : Math.round((order.total - toPay) * 100) / 100;
   // Cards on the sheet, like a delivery app's cart: status, items, note, bill.
   return <Entrance><RefreshRow revision={order}><View style={{ gap: 12 }}>
@@ -354,7 +357,9 @@ function DetailTicket({ rib, order, token, reorder }: { rib: Portal; order: Orde
       )}
       {covered > 0 && <Line name="Meal allowance and points" value={'−' + money(covered)} color={accent} />}
       <Line strong name={toPay === undefined ? 'Total' : 'To pay'} value={money(toPay ?? order.total)} color={cancelled ? c.muted : toPay === undefined ? c.ink : c.success} />
+      {!!prepaid && <Text style={[type.label, { color: cancelled ? c.muted : c.success }]}>{prepaid}</Text>}
     </Card>
+    {online && !!token && toPay !== undefined && toPay >= 1 && <PayOrder rib={rib} number={order.number} token={token} />}
     {!openOrder(order) ? <OrderReceipt key={order.number} rib={rib} order={order} /> : null}
     {order.status === 'delivered' && reorder && <Action primary label="Reorder" onPress={reorder} />}
     {openOrder(order) && !!token && <View>
@@ -501,6 +506,7 @@ function CancelOrder({ rib, order, refresh }: { rib: Portal; order: OrderSummary
 export function CustomerOrdersRouter({
   rib,
   orders,
+  online,
   tokens,
   refresh,
   refreshing,
@@ -512,6 +518,7 @@ export function CustomerOrdersRouter({
 }: {
   rib: Portal;
   orders: OrderSummary[];
+  online: boolean;
   tokens: Record<number, string>;
   refresh: () => void;
   refreshing: boolean;
@@ -710,6 +717,7 @@ export function CustomerOrdersRouter({
               rib={rib}
               order={order}
               token={tokens[order.number] ?? order.track_token}
+              online={online}
               reorder={reorder ? () => { select(null); reorder(order); } : undefined}
             />
             {!!error && (
